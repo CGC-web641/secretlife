@@ -20,20 +20,20 @@ export function Sidebar() {
           <span className="bg-white text-ink px-2 py-1 rounded-l">SE<span className="text-blush">C</span>RET</span>
           <span className="border border-white px-2 py-1 rounded-r border-l-0">LIFE</span>
         </div>
-        <p className="mt-2 text-[10px] uppercase tracking-[0.3em] text-white/50">Vendor portal</p>
+        <p className="mt-2 text-[10px] uppercase tracking-[0.3em] text-white/70">Vendor portal</p>
       </div>
-      <nav className="flex-1 px-3 py-5 space-y-1">
+      <nav aria-label="Vendor portal" className="flex-1 space-y-1 px-3 py-5">
         {items.map(({ href, label, icon: Icon }) => {
           const active = href === "/admin" ? path === href : path.startsWith(href);
           return (
-            <Link key={href} href={href} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-white/10 text-white" : "text-white/60 hover:text-white hover:bg-white/5"}`}>
+            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/5 hover:text-white"}`}>
               <Icon size={18} strokeWidth={1.75} />{label}
               {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-blush" />}
             </Link>
           );
         })}
       </nav>
-      <Link href="/" target="_blank" className="m-3 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-white/60 hover:text-white"><ExternalLink size={16} /> View store</Link>
+      <Link href="/" target="_blank" className="m-3 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-white/70 hover:text-white"><ExternalLink size={16} /> View store<span className="sr-only"> (opens in a new tab)</span></Link>
     </aside>
   );
 }
@@ -41,10 +41,10 @@ export function Sidebar() {
 export function MobileNav() {
   const path = usePathname();
   return (
-    <nav className="lg:hidden sticky top-0 z-20 flex gap-1 overflow-x-auto bg-ink px-3 py-2">
+    <nav aria-label="Vendor portal" className="sticky top-0 z-20 flex gap-1 overflow-x-auto bg-ink px-3 py-2 lg:hidden">
       {items.map(({ href, label }) => {
         const active = href === "/admin" ? path === href : path.startsWith(href);
-        return <Link key={href} href={href} className={`whitespace-nowrap rounded-md px-3 py-1.5 text-xs ${active ? "bg-white text-ink" : "text-white/70"}`}>{label}</Link>;
+        return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`whitespace-nowrap rounded-md px-3 py-3 text-xs ${active ? "bg-white text-ink" : "text-white/80"}`}>{label}</Link>;
       })}
     </nav>
   );

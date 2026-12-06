@@ -1,138 +1,257 @@
-// Mock data for the UI. Replace with your database / API (e.g. Prisma + Postgres, Supabase, or Shopify Storefront API).
+// Mock data for the UI. Replace with a real database / API later.
+// Business: personalised photo frames (customer sends photos -> designer edits -> print -> frame -> deliver) + ready-made wall art.
 
-export type Size = "UK 6 - XS" | "UK 8 - S" | "UK 10 - M" | "UK 12 - L" | "UK 14 - XL" | "UK 16 - XXL";
-export const ALL_SIZES: Size[] = ["UK 6 - XS", "UK 8 - S", "UK 10 - M", "UK 12 - L", "UK 14 - XL", "UK 16 - XXL"];
+/* ------------------------------------------------------------------ */
+/* Types                                                               */
+/* ------------------------------------------------------------------ */
+export type FrameSize = { id: string; label: string; dims: string; widthIn: number; heightIn: number; basePrice: number; active: boolean };
+export type FrameColour = { id: string; name: string; hex: string; surcharge: number; active: boolean };
+export type AddOn = { id: string; name: string; description: string; price: number; active: boolean };
+
+export type TextField = "names" | "date" | "message" | "title";
+export const TEXT_FIELD_SHORT: Record<TextField, string> = { names: "Names", date: "Date", message: "Message", title: "Title" };
+export const TEXT_FIELD_LABELS: Record<TextField, string> = {
+  names: "Name(s) to print",
+  date: "Special date",
+  message: "Short message / quote",
+  title: "Title (e.g. Happy 25th)",
+};
 
 export type Category = {
   id: string;
   name: string;
   slug: string;
+  type: "occasion" | "collection";
   description: string;
   image: string;
   visible: boolean;
-  featured: boolean; // shown in "Shop the Collections" on the home page
-  sizeGuideId: string;
+  featured: boolean; // shown on the home page "Shop by Occasion" grid
 };
 
 export type Product = {
   id: string;
   slug: string;
   name: string;
-  categoryId: string;
-  price: number;
-  compareAtPrice?: number; // set => product is on special offer
+  kind: "personalised" | "wall-art";
+  categoryIds: string[];
   images: string[];
   description: string;
-  details: string[];
-  modelNote?: string;
-  stock: Partial<Record<Size, number>>;
+  included: string[];
+  sizePrices: { sizeId: string; price: number }[]; // available sizes with selling price
+  colourIds: string[]; // available frame colours
+  photoSlots: number; // how many photos the customer must upload (0 for wall art)
+  textFields: TextField[]; // personalisation text the customer can enter
+  discountPct?: number; // set => on special offer
   isNew: boolean;
   status: "active" | "draft";
   createdAt: string;
 };
 
-export type SizeGuide = {
-  id: string;
+export type OrderStage = "new" | "designing" | "proof_sent" | "production" | "shipped";
+export const STAGES: { id: OrderStage; label: string; short: string; hint: string }[] = [
+  { id: "new", label: "New · Photos received", short: "New", hint: "Payment confirmed and photos uploaded. Ready to design." },
+  { id: "designing", label: "In design", short: "Designing", hint: "Designer is editing the photos." },
+  { id: "proof_sent", label: "Awaiting approval", short: "Proof sent", hint: "Digital proof sent to the customer." },
+  { id: "production", label: "Printing & framing", short: "Production", hint: "Approved. Printing and framing." },
+  { id: "shipped", label: "Shipped", short: "Shipped", hint: "Handed over to the courier." },
+];
+
+export type OrderItem = {
+  productId: string;
   name: string;
-  unit: "in" | "cm";
-  columns: string[];
-  rows: { size: string; values: string[] }[];
-  note?: string;
+  image: string;
+  sizeLabel: string;
+  colour: string;
+  qty: number;
+  price: number;
+  photos: string[]; // customer uploads
+  personalisation: Partial<Record<TextField, string>>;
+  instructions?: string;
 };
 
-export type OrderStatus = "confirmed" | "shipped";
 export type Order = {
   id: string;
   number: string;
   createdAt: string;
-  status: OrderStatus;
+  neededBy?: string; // occasion date the customer needs it by
+  occasion?: string;
+  stage: OrderStage;
   payment: "Cash on Delivery" | "Card" | "Bank Transfer";
-  customer: { name: string; email: string; phone: string };
+  customer: { name: string; email: string; phone: string; whatsapp?: boolean };
   shipping: { address: string; apartment?: string; city: string; district: string; postalCode?: string };
-  items: { productId: string; name: string; size: Size; qty: number; price: number; image: string }[];
+  items: OrderItem[];
+  addOns: string[];
+  giftMessage?: string;
   shippingFee: number;
-  note?: string;
+  proof?: { image: string; sentAt: string; revisions: number; customerNote?: string };
   shipment?: { courier: string; tracking: string; shippedAt: string };
 };
 
-export const categories: Category[] = [
-  { id: "c1", name: "Dresses", slug: "dresses", description: "Effortless silhouettes for every occasion.", image: "/placeholders/p1.svg", visible: true, featured: true, sizeGuideId: "sg1" },
-  { id: "c2", name: "Tops", slug: "tops", description: "Shirts, blouses and everyday tops.", image: "/placeholders/p2.svg", visible: true, featured: true, sizeGuideId: "sg2" },
-  { id: "c3", name: "Skirts", slug: "skirts", description: "Midi, mini and maxi skirts.", image: "/placeholders/p3.svg", visible: true, featured: true, sizeGuideId: "sg3" },
-  { id: "c4", name: "Sets", slug: "sets", description: "Coordinated two-piece sets.", image: "/placeholders/p4.svg", visible: true, featured: true, sizeGuideId: "sg1" },
-  { id: "c5", name: "Pants", slug: "pants", description: "Tailored and relaxed trousers.", image: "/placeholders/p5.svg", visible: false, featured: false, sizeGuideId: "sg3" },
+/* ------------------------------------------------------------------ */
+/* Options                                                             */
+/* ------------------------------------------------------------------ */
+export const frameSizes: FrameSize[] = [
+  { id: "s1", label: "Small", dims: "6 × 8 in", widthIn: 6, heightIn: 8, basePrice: 2490, active: true },
+  { id: "s2", label: "A4", dims: "8.3 × 11.7 in", widthIn: 8.3, heightIn: 11.7, basePrice: 3490, active: true },
+  { id: "s3", label: "Medium", dims: "12 × 16 in", widthIn: 12, heightIn: 16, basePrice: 5490, active: true },
+  { id: "s4", label: "A3", dims: "11.7 × 16.5 in", widthIn: 11.7, heightIn: 16.5, basePrice: 5990, active: true },
+  { id: "s5", label: "Large", dims: "16 × 20 in", widthIn: 16, heightIn: 20, basePrice: 7990, active: true },
+  { id: "s6", label: "Statement", dims: "20 × 30 in", widthIn: 20, heightIn: 30, basePrice: 12490, active: true },
 ];
 
-const s = (xs = 3, sm = 5, m = 6, l = 4, xl = 2, xxl = 1): Partial<Record<Size, number>> => ({
-  "UK 6 - XS": xs, "UK 8 - S": sm, "UK 10 - M": m, "UK 12 - L": l, "UK 14 - XL": xl, "UK 16 - XXL": xxl,
-});
+export const frameColours: FrameColour[] = [
+  { id: "black", name: "Matte Black", hex: "#1d1d1d", surcharge: 0, active: true },
+  { id: "white", name: "Soft White", hex: "#f3f1ec", surcharge: 0, active: true },
+  { id: "oak", name: "Natural Oak", hex: "#c49a6c", surcharge: 300, active: true },
+  { id: "walnut", name: "Walnut", hex: "#6b4a33", surcharge: 300, active: true },
+  { id: "gold", name: "Antique Gold", hex: "#c8a24a", surcharge: 600, active: true },
+];
+
+export const addOns: AddOn[] = [
+  { id: "giftwrap", name: "Gift wrapping", description: "Wrapped with a ribbon and a handwritten card", price: 450, active: true },
+  { id: "express", name: "Express design", description: "Proof within 6 hours (normally 24 hours)", price: 750, active: true },
+  { id: "mount", name: "Wall-mount kit", description: "Hooks and nails included", price: 250, active: true },
+];
+
+/* ------------------------------------------------------------------ */
+/* Catalogue                                                           */
+/* ------------------------------------------------------------------ */
+export const categories: Category[] = [
+  { id: "c1", name: "Birthday", slug: "birthday", type: "occasion", description: "Personalised birthday frames for every age.", image: "/placeholders/f-birthday-white.svg", visible: true, featured: true },
+  { id: "c2", name: "Anniversary", slug: "anniversary", type: "occasion", description: "Celebrate your love story, framed forever.", image: "/placeholders/f-couple-oak.svg", visible: true, featured: true },
+  { id: "c3", name: "Graduation", slug: "graduation", type: "occasion", description: "Honour every achievement.", image: "/placeholders/f-graduate-black.svg", visible: true, featured: true },
+  { id: "c4", name: "Wedding", slug: "wedding", type: "occasion", description: "Your big day, beautifully preserved.", image: "/placeholders/f-wedding-white.svg", visible: true, featured: true },
+  { id: "c5", name: "Baby & Family", slug: "baby-family", type: "occasion", description: "Little moments that matter most.", image: "/placeholders/f-baby-oak.svg", visible: true, featured: true },
+  { id: "c6", name: "Wall Art", slug: "wall-art", type: "collection", description: "Ready-made prints to style your walls.", image: "/placeholders/a-abstract-oak.svg", visible: true, featured: true },
+  { id: "c7", name: "For Someone Special", slug: "someone-special", type: "occasion", description: "Gifts that say what words can't.", image: "/placeholders/f-names-black.svg", visible: false, featured: false },
+];
+
+const sp = (...ids: string[]) => ids.map((id) => ({ sizeId: id, price: frameSizes.find((s) => s.id === id)!.basePrice }));
 
 export const products: Product[] = [
-  { id: "p1", slug: "laced-lace-up-back-shirt", name: "Laced Lace-Up Back Shirt", categoryId: "c2", price: 3790, images: ["/placeholders/p2.svg", "/placeholders/p10.svg", "/placeholders/p8.svg"], description: "A crisp white shirt with a striking lace-up back detail, bringing a modern twist to a versatile wardrobe staple. Style it with denim for an easy daytime look or pair it with tailored pieces for a more polished finish.", details: ["100% cotton", "Lace-up back with tie", "Relaxed fit", "Hand wash cold"], modelNote: "Model is wearing UK 6", stock: s(), isNew: true, status: "active", createdAt: "2026-11-28" },
-  { id: "p2", slug: "rosette-midi-dress", name: "Rosette Midi Dress", categoryId: "c1", price: 6490, images: ["/placeholders/p1.svg", "/placeholders/p9.svg", "/placeholders/p6.svg"], description: "A flowing midi dress with a soft rosette neckline and a cinched waist that moves beautifully.", details: ["Viscose blend", "Concealed back zip", "Fully lined", "Dry clean recommended"], modelNote: "Model is wearing UK 8", stock: s(2, 4, 5, 3, 1, 0), isNew: true, status: "active", createdAt: "2026-11-30" },
-  { id: "p3", slug: "sage-pleated-skirt", name: "Sage Pleated Skirt", categoryId: "c3", price: 4290, compareAtPrice: 5390, images: ["/placeholders/p3.svg", "/placeholders/p11.svg"], description: "Knife pleats in a calming sage tone, finished with an elasticated back waist for comfort.", details: ["Polyester crepe", "Elastic back waist", "Midi length"], modelNote: "Model is wearing UK 6", stock: s(1, 3, 2, 2, 0, 0), isNew: false, status: "active", createdAt: "2026-10-12" },
-  { id: "p4", slug: "secret-garden-co-ord-set", name: "Secret Garden Co-ord Set", categoryId: "c4", price: 7890, images: ["/placeholders/p4.svg", "/placeholders/p12.svg"], description: "A cropped button-up top with matching wide-leg trousers in a botanical print.", details: ["Linen blend", "Top + trousers", "Side pockets"], stock: s(), isNew: true, status: "active", createdAt: "2026-11-25" },
-  { id: "p5", slug: "blush-wrap-dress", name: "Blush Wrap Dress", categoryId: "c1", price: 5590, compareAtPrice: 6990, images: ["/placeholders/p6.svg", "/placeholders/p14.svg"], description: "A true wrap dress in a soft blush hue with fluttered sleeves.", details: ["Chiffon", "Self-tie waist", "Lined bodice"], modelNote: "Model is wearing UK 8", stock: s(0, 2, 3, 1, 1, 0), isNew: false, status: "active", createdAt: "2026-09-20" },
-  { id: "p6", slug: "ivory-puff-sleeve-blouse", name: "Ivory Puff Sleeve Blouse", categoryId: "c2", price: 3290, images: ["/placeholders/p10.svg", "/placeholders/p2.svg"], description: "Romantic puff sleeves and a sweetheart neckline in airy ivory cotton.", details: ["Cotton poplin", "Smocked back", "Regular fit"], stock: s(4, 4, 4, 3, 2, 1), isNew: true, status: "active", createdAt: "2026-11-29" },
-  { id: "p7", slug: "midnight-satin-slip-skirt", name: "Midnight Satin Slip Skirt", categoryId: "c3", price: 3990, compareAtPrice: 4890, images: ["/placeholders/p7.svg", "/placeholders/p15.svg"], description: "A bias-cut satin slip skirt that drapes like a dream.", details: ["Satin", "Bias cut", "Elastic waist"], stock: s(2, 2, 3, 2, 1, 1), isNew: false, status: "active", createdAt: "2026-10-01" },
-  { id: "p8", slug: "linen-shirt-dress", name: "Linen Shirt Dress", categoryId: "c1", price: 5990, images: ["/placeholders/p9.svg", "/placeholders/p1.svg"], description: "A breezy belted shirt dress made for long, warm days.", details: ["100% linen", "Removable belt", "Button front"], stock: s(3, 3, 3, 3, 2, 2), isNew: true, status: "active", createdAt: "2026-12-01" },
-  { id: "p9", slug: "heartline-knit-top", name: "Heartline Knit Top", categoryId: "c2", price: 2890, compareAtPrice: 3590, images: ["/placeholders/p13.svg", "/placeholders/p5.svg"], description: "A fitted ribbed knit with a delicate heart-shaped neckline.", details: ["Cotton-rich rib knit", "Stretch fit"], stock: s(5, 5, 4, 3, 0, 0), isNew: false, status: "active", createdAt: "2026-08-15" },
-  { id: "p10", slug: "olive-two-piece-set", name: "Olive Two-Piece Set", categoryId: "c4", price: 8290, images: ["/placeholders/p12.svg", "/placeholders/p4.svg"], description: "Vest and tailored shorts in a rich olive suiting fabric.", details: ["Suiting blend", "Vest + shorts", "Lined"], stock: s(1, 2, 2, 1, 0, 0), isNew: true, status: "draft", createdAt: "2026-12-02" },
+  { id: "p1", slug: "classic-photo-frame", name: "Classic Personalised Photo Frame", kind: "personalised", categoryIds: ["c1", "c2", "c3", "c5"],
+    images: ["/placeholders/f-couple-oak.svg", "/placeholders/f-couple-black.svg", "/placeholders/f-family-white.svg"],
+    description: "Send us your favourite photo and our designers will retouch, colour-correct and print it on premium matte paper, finished in a frame of your choice. You'll get a digital proof to approve before we print.",
+    included: ["Professional photo retouching", "Premium 230gsm matte print", "Wooden frame with acrylic glass", "Free digital proof before printing"],
+    sizePrices: sp("s1", "s2", "s3", "s5"), colourIds: ["black", "white", "oak", "walnut", "gold"], photoSlots: 1, textFields: ["title", "date"], isNew: true, status: "active", createdAt: "2026-12-01" },
+  { id: "p2", slug: "birthday-memory-frame", name: "Birthday Memory Frame", kind: "personalised", categoryIds: ["c1"],
+    images: ["/placeholders/f-birthday-white.svg", "/placeholders/f-birthday-gold.svg"],
+    description: "A playful birthday design with the name, age and date printed alongside your photo. Perfect for milestone birthdays.",
+    included: ["Custom birthday layout", "Name, age and date printed", "Free digital proof"],
+    sizePrices: sp("s2", "s3", "s4"), colourIds: ["white", "gold", "black"], photoSlots: 1, textFields: ["names", "title", "date"], discountPct: 10, isNew: true, status: "active", createdAt: "2026-11-29" },
+  { id: "p3", slug: "anniversary-names-frame", name: "Anniversary Names & Date Print", kind: "personalised", categoryIds: ["c2", "c4", "c7"],
+    images: ["/placeholders/f-names-black.svg", "/placeholders/f-anniversary-walnut.svg"],
+    description: "An elegant typographic print with your names, your special date and a short message — with an optional photo.",
+    included: ["Elegant typography design", "Optional photo", "Free digital proof"],
+    sizePrices: sp("s2", "s3", "s5"), colourIds: ["black", "walnut", "gold"], photoSlots: 1, textFields: ["names", "date", "message"], discountPct: 20, isNew: false, status: "active", createdAt: "2026-10-10" },
+  { id: "p4", slug: "graduation-frame", name: "Graduation Achievement Frame", kind: "personalised", categoryIds: ["c3"],
+    images: ["/placeholders/f-graduate-black.svg", "/placeholders/f-graduate-walnut.svg"],
+    description: "Celebrate the big achievement with a graduation portrait, the graduate's name, degree and university printed beneath.",
+    included: ["Portrait retouching", "Name, degree and year printed", "Free digital proof"],
+    sizePrices: sp("s2", "s3", "s4", "s5"), colourIds: ["black", "walnut", "gold"], photoSlots: 1, textFields: ["names", "title", "date"], isNew: true, status: "active", createdAt: "2026-11-25" },
+  { id: "p5", slug: "four-photo-collage-frame", name: "Four-Photo Collage Frame", kind: "personalised", categoryIds: ["c1", "c2", "c5"],
+    images: ["/placeholders/f-collage-oak.svg", "/placeholders/f-family-white.svg"],
+    description: "Tell the whole story — four of your photos arranged in a clean collage layout with an optional caption.",
+    included: ["Collage layout by our designer", "Up to 4 photos", "Free digital proof"],
+    sizePrices: sp("s3", "s4", "s5", "s6"), colourIds: ["oak", "white", "black"], photoSlots: 4, textFields: ["title"], discountPct: 15, isNew: false, status: "active", createdAt: "2026-09-18" },
+  { id: "p6", slug: "wedding-day-frame", name: "Wedding Day Frame", kind: "personalised", categoryIds: ["c4"],
+    images: ["/placeholders/f-wedding-white.svg", "/placeholders/f-wedding-gold.svg"],
+    description: "A timeless frame for your wedding portrait, finished with your names and wedding date.",
+    included: ["Fine-art retouching", "Names and date printed", "Free digital proof"],
+    sizePrices: sp("s3", "s5", "s6"), colourIds: ["white", "gold", "walnut"], photoSlots: 1, textFields: ["names", "date"], isNew: true, status: "active", createdAt: "2026-11-30" },
+  { id: "p7", slug: "baby-milestone-frame", name: "Baby Milestone Frame", kind: "personalised", categoryIds: ["c5"],
+    images: ["/placeholders/f-baby-oak.svg", "/placeholders/f-family-white.svg"],
+    description: "Capture your little one's first moments with their name, birth date and weight printed beside the photo.",
+    included: ["Soft pastel layout", "Name, date and weight printed", "Free digital proof"],
+    sizePrices: sp("s1", "s2", "s3"), colourIds: ["white", "oak"], photoSlots: 2, textFields: ["names", "date", "message"], isNew: false, status: "active", createdAt: "2026-08-20" },
+  { id: "p8", slug: "sage-botanical-print", name: "Sage Botanical Wall Art", kind: "wall-art", categoryIds: ["c6"],
+    images: ["/placeholders/a-botanical-oak.svg", "/placeholders/a-botanical-white.svg"],
+    description: "A calm botanical line print in sage tones, ready to hang. Great for living rooms and bedrooms.",
+    included: ["Museum-grade print", "Framed and ready to hang"],
+    sizePrices: sp("s2", "s3", "s5"), colourIds: ["oak", "white", "black"], photoSlots: 0, textFields: [], isNew: true, status: "active", createdAt: "2026-12-02" },
+  { id: "p9", slug: "terracotta-arch-print", name: "Terracotta Arch Wall Art", kind: "wall-art", categoryIds: ["c6"],
+    images: ["/placeholders/a-abstract-oak.svg", "/placeholders/a-abstract-black.svg"],
+    description: "Warm mid-century shapes in terracotta and blush. Pairs beautifully with the Sage Botanical print.",
+    included: ["Museum-grade print", "Framed and ready to hang"],
+    sizePrices: sp("s2", "s3", "s5", "s6"), colourIds: ["oak", "black"], photoSlots: 0, textFields: [], discountPct: 25, isNew: false, status: "active", createdAt: "2026-10-05" },
+  { id: "p10", slug: "ella-sunset-print", name: "Ella Sunset Wall Art", kind: "wall-art", categoryIds: ["c6"],
+    images: ["/placeholders/a-landscape-walnut.svg", "/placeholders/a-landscape-black.svg"],
+    description: "Golden-hour hills inspired by Ella. A warm, minimal landscape for any room.",
+    included: ["Museum-grade print", "Framed and ready to hang"],
+    sizePrices: sp("s3", "s5", "s6"), colourIds: ["walnut", "black"], photoSlots: 0, textFields: [], isNew: true, status: "draft", createdAt: "2026-12-03" },
+  { id: "p11", slug: "golden-hour-abstract-print", name: "Golden Hour Abstract Wall Art", kind: "wall-art", categoryIds: ["c6"],
+    images: ["/placeholders/a-abstract-black.svg", "/placeholders/a-landscape-black.svg"],
+    description: "A bold, warm abstract in terracotta and blush with a matte black frame — a modern statement for any room.",
+    included: ["Museum-grade print", "Framed and ready to hang"],
+    sizePrices: sp("s3", "s5", "s6"), colourIds: ["black", "oak"], photoSlots: 0, textFields: [], isNew: true, status: "active", createdAt: "2026-11-27" },
 ];
 
-export const sizeGuides: SizeGuide[] = [
-  { id: "sg1", name: "Dresses & Sets", unit: "in", columns: ["Bust", "Waist", "Hip", "Length"], note: "Measurements are body measurements. If you are between sizes, choose the larger size.", rows: [
-    { size: "UK 6 - XS", values: ["32", "25", "35", "44"] }, { size: "UK 8 - S", values: ["34", "27", "37", "44.5"] },
-    { size: "UK 10 - M", values: ["36", "29", "39", "45"] }, { size: "UK 12 - L", values: ["38", "31", "41", "45.5"] },
-    { size: "UK 14 - XL", values: ["40", "33", "43", "46"] }, { size: "UK 16 - XXL", values: ["42", "35", "45", "46.5"] } ] },
-  { id: "sg2", name: "Tops & Shirts", unit: "in", columns: ["Bust", "Shoulder", "Sleeve", "Length"], rows: [
-    { size: "UK 6 - XS", values: ["33", "14", "22", "24"] }, { size: "UK 8 - S", values: ["35", "14.5", "22.5", "24.5"] },
-    { size: "UK 10 - M", values: ["37", "15", "23", "25"] }, { size: "UK 12 - L", values: ["39", "15.5", "23.5", "25.5"] },
-    { size: "UK 14 - XL", values: ["41", "16", "24", "26"] }, { size: "UK 16 - XXL", values: ["43", "16.5", "24.5", "26.5"] } ] },
-  { id: "sg3", name: "Skirts & Bottoms", unit: "in", columns: ["Waist", "Hip", "Length"], rows: [
-    { size: "UK 6 - XS", values: ["25", "35", "30"] }, { size: "UK 8 - S", values: ["27", "37", "30.5"] },
-    { size: "UK 10 - M", values: ["29", "39", "31"] }, { size: "UK 12 - L", values: ["31", "41", "31.5"] },
-    { size: "UK 14 - XL", values: ["33", "43", "32"] }, { size: "UK 16 - XXL", values: ["35", "45", "32.5"] } ] },
-];
-
+/* ------------------------------------------------------------------ */
+/* Orders                                                              */
+/* ------------------------------------------------------------------ */
 export const orders: Order[] = [
-  { id: "o1", number: "SL1024", createdAt: "2026-12-03T09:12:00", status: "confirmed", payment: "Cash on Delivery",
-    customer: { name: "Nethmi Perera", email: "nethmi.p@example.com", phone: "077 123 4567" },
+  { id: "o1", number: "SL2051", createdAt: "2026-12-06T08:42:00", neededBy: "2026-12-10", occasion: "Anniversary", stage: "new", payment: "Card",
+    customer: { name: "Nethmi Perera", email: "nethmi.p@example.com", phone: "077 123 4567", whatsapp: true },
     shipping: { address: "45/2, Temple Road", city: "Nugegoda", district: "Colombo", postalCode: "10250" },
-    items: [{ productId: "p1", name: "Laced Lace-Up Back Shirt", size: "UK 6 - XS", qty: 1, price: 3790, image: "/placeholders/p2.svg" }], shippingFee: 400, note: "Please call before delivery." },
-  { id: "o2", number: "SL1023", createdAt: "2026-12-03T08:40:00", status: "confirmed", payment: "Card",
-    customer: { name: "Ishara Fernando", email: "ishara.f@example.com", phone: "071 987 6543" },
+    items: [{ productId: "p3", name: "Anniversary Names & Date Print", image: "/placeholders/f-names-black.svg", sizeLabel: "Medium · 12 × 16 in", colour: "Walnut", qty: 1, price: 4630,
+      photos: ["/placeholders/cust-1.svg"], personalisation: { names: "Nethmi & Kasun", date: "12 June 2021", message: "Five years, a lifetime to go" }, instructions: "Please make the background a little warmer." }],
+    addOns: ["Gift wrapping"], giftMessage: "Happy 5th anniversary my love ♥", shippingFee: 400 },
+  { id: "o2", number: "SL2050", createdAt: "2026-12-05T19:10:00", neededBy: "2026-12-08", occasion: "Birthday", stage: "new", payment: "Cash on Delivery",
+    customer: { name: "Ishara Fernando", email: "ishara.f@example.com", phone: "071 987 6543", whatsapp: true },
     shipping: { address: "12, Lake Drive", apartment: "Apt 3B", city: "Kandy", district: "Kandy", postalCode: "20000" },
-    items: [{ productId: "p2", name: "Rosette Midi Dress", size: "UK 8 - S", qty: 1, price: 6490, image: "/placeholders/p1.svg" }, { productId: "p9", name: "Heartline Knit Top", size: "UK 8 - S", qty: 2, price: 2890, image: "/placeholders/p13.svg" }], shippingFee: 400 },
-  { id: "o3", number: "SL1022", createdAt: "2026-12-02T19:05:00", status: "confirmed", payment: "Bank Transfer",
+    items: [{ productId: "p5", name: "Four-Photo Collage Frame", image: "/placeholders/f-collage-oak.svg", sizeLabel: "Large · 16 × 20 in", colour: "Natural Oak", qty: 1, price: 7047,
+      photos: ["/placeholders/cust-2.svg", "/placeholders/cust-4.svg", "/placeholders/cust-7.svg", "/placeholders/cust-5.svg"], personalisation: { title: "Amma's 60th ♥" } }],
+    addOns: ["Express design"], shippingFee: 400 },
+  { id: "o3", number: "SL2049", createdAt: "2026-12-05T11:30:00", neededBy: "2026-12-14", occasion: "Graduation", stage: "designing", payment: "Bank Transfer",
     customer: { name: "Dilini Jayasuriya", email: "dilini.j@example.com", phone: "076 555 1212" },
     shipping: { address: "No. 8, Galle Road", city: "Mount Lavinia", district: "Colombo" },
-    items: [{ productId: "p4", name: "Secret Garden Co-ord Set", size: "UK 10 - M", qty: 1, price: 7890, image: "/placeholders/p4.svg" }, { productId: "p6", name: "Ivory Puff Sleeve Blouse", size: "UK 10 - M", qty: 1, price: 3290, image: "/placeholders/p10.svg" }, { productId: "p7", name: "Midnight Satin Slip Skirt", size: "UK 10 - M", qty: 1, price: 3990, image: "/placeholders/p7.svg" }], shippingFee: 0 },
-  { id: "o4", number: "SL1021", createdAt: "2026-12-01T14:22:00", status: "shipped", payment: "Cash on Delivery",
-    customer: { name: "Sachini Wickramasinghe", email: "sachini.w@example.com", phone: "070 222 3344" },
+    items: [{ productId: "p4", name: "Graduation Achievement Frame", image: "/placeholders/f-graduate-black.svg", sizeLabel: "A3 · 11.7 × 16.5 in", colour: "Matte Black", qty: 1, price: 5990,
+      photos: ["/placeholders/cust-3.svg"], personalisation: { names: "Sanduni Jayasuriya", title: "BSc (Hons) Computer Science — University of Moratuwa", date: "2026" } }],
+    addOns: [], shippingFee: 400 },
+  { id: "o4", number: "SL2048", createdAt: "2026-12-04T15:02:00", neededBy: "2026-12-12", occasion: "Birthday", stage: "proof_sent", payment: "Card",
+    customer: { name: "Sachini Wickramasinghe", email: "sachini.w@example.com", phone: "070 222 3344", whatsapp: true },
     shipping: { address: "221, Main Street", city: "Negombo", district: "Gampaha", postalCode: "11500" },
-    items: [{ productId: "p5", name: "Blush Wrap Dress", size: "UK 8 - S", qty: 1, price: 5590, image: "/placeholders/p6.svg" }], shippingFee: 400,
-    shipment: { courier: "Koombiyo", tracking: "KB55120934", shippedAt: "2026-12-02T10:00:00" } },
-  { id: "o5", number: "SL1020", createdAt: "2026-11-30T11:10:00", status: "shipped", payment: "Card",
+    items: [{ productId: "p2", name: "Birthday Memory Frame", image: "/placeholders/f-birthday-white.svg", sizeLabel: "A4 · 8.3 × 11.7 in", colour: "Soft White", qty: 1, price: 3490,
+      photos: ["/placeholders/cust-2.svg"], personalisation: { names: "Kavindu", title: "Happy 25th", date: "15 December 2026" } }],
+    addOns: ["Gift wrapping"], shippingFee: 400,
+    proof: { image: "/placeholders/proof-2.svg", sentAt: "2026-12-05T10:00:00", revisions: 0 } },
+  { id: "o5", number: "SL2047", createdAt: "2026-12-03T09:20:00", neededBy: "2026-12-09", stage: "production", payment: "Card",
     customer: { name: "Tharushi Silva", email: "tharushi.s@example.com", phone: "072 444 9090" },
     shipping: { address: "3/1, Hill Street", city: "Galle", district: "Galle", postalCode: "80000" },
-    items: [{ productId: "p3", name: "Sage Pleated Skirt", size: "UK 6 - XS", qty: 1, price: 4290, image: "/placeholders/p3.svg" }], shippingFee: 400,
-    shipment: { courier: "Domex", tracking: "DX88231001", shippedAt: "2026-12-01T09:30:00" } },
+    items: [{ productId: "p1", name: "Classic Personalised Photo Frame", image: "/placeholders/f-couple-oak.svg", sizeLabel: "Medium · 12 × 16 in", colour: "Natural Oak", qty: 2, price: 5790,
+      photos: ["/placeholders/cust-1.svg"], personalisation: { title: "Us", date: "2019" } },
+      { productId: "p8", name: "Sage Botanical Wall Art", image: "/placeholders/a-botanical-oak.svg", sizeLabel: "A4 · 8.3 × 11.7 in", colour: "Natural Oak", qty: 1, price: 3790, photos: [], personalisation: {} }],
+    addOns: ["Wall-mount kit"], shippingFee: 0,
+    proof: { image: "/placeholders/proof-1.svg", sentAt: "2026-12-04T09:00:00", revisions: 1, customerNote: "Approved — love it!" } },
+  { id: "o6", number: "SL2046", createdAt: "2026-12-01T14:22:00", stage: "shipped", payment: "Cash on Delivery",
+    customer: { name: "Ravindu Bandara", email: "ravindu.b@example.com", phone: "075 333 8080" },
+    shipping: { address: "18, Peradeniya Road", city: "Kandy", district: "Kandy", postalCode: "20000" },
+    items: [{ productId: "p9", name: "Terracotta Arch Wall Art", image: "/placeholders/a-abstract-oak.svg", sizeLabel: "Medium · 12 × 16 in", colour: "Natural Oak", qty: 1, price: 4343, photos: [], personalisation: {} }],
+    addOns: [], shippingFee: 400,
+    shipment: { courier: "Koombiyo", tracking: "KB55120934", shippedAt: "2026-12-03T10:00:00" } },
 ];
 
-// ---- helpers ----
-export const formatRs = (n: number) => `Rs ${n.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/* ------------------------------------------------------------------ */
+/* Helpers                                                             */
+/* ------------------------------------------------------------------ */
+export const formatRs = (n: number) => `Rs ${Math.round(n).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const sizeById = (id: string) => frameSizes.find((s) => s.id === id);
+export const colourById = (id: string) => frameColours.find((c) => c.id === id);
 export const getProduct = (slug: string) => products.find((p) => p.slug === slug && p.status === "active");
 export const getCategory = (slug: string) => categories.find((c) => c.slug === slug && c.visible);
-export const categoryById = (id: string) => categories.find((c) => c.id === id);
 export const activeProducts = () => products.filter((p) => p.status === "active");
+export const fromPrice = (p: Product) => Math.min(...p.sizePrices.map((s) => s.price));
+export const salePrice = (price: number, p: Product) => (p.discountPct ? Math.round(price * (1 - p.discountPct / 100)) : price);
 export const newArrivals = () => activeProducts().filter((p) => p.isNew).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-export const specialOffers = () => activeProducts().filter((p) => p.compareAtPrice && p.compareAtPrice > p.price);
+export const specialOffers = () => activeProducts().filter((p) => p.discountPct);
 export const relatedProducts = (p: Product, n = 4) => {
-  const same = activeProducts().filter((x) => x.id !== p.id && x.categoryId === p.categoryId);
-  const others = activeProducts().filter((x) => x.id !== p.id && x.categoryId !== p.categoryId);
+  const same = activeProducts().filter((x) => x.id !== p.id && x.categoryIds.some((c) => p.categoryIds.includes(c)));
+  const others = activeProducts().filter((x) => x.id !== p.id && !same.includes(x));
   return [...same, ...others].slice(0, n);
 };
-export const totalStock = (p: Product) => Object.values(p.stock).reduce((a, b) => a + (b ?? 0), 0);
-export const orderTotal = (o: Order) => o.items.reduce((a, i) => a + i.price * i.qty, 0) + o.shippingFee;
+export const orderTotal = (o: Order) =>
+  o.items.reduce((a, i) => a + i.price * i.qty, 0) + o.shippingFee + o.addOns.reduce((a, n) => a + (addOns.find((x) => x.name === n)?.price ?? 0), 0);
+export const daysUntil = (iso?: string, from = "2026-12-06") => (iso ? Math.round((new Date(iso).getTime() - new Date(from).getTime()) / 86400000) : undefined);
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.secretlife.lk";
+export const FREE_DELIVERY = 12000;
+export const DELIVERY_FEE = 400;

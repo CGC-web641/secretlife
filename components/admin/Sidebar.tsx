@@ -1,14 +1,14 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FolderTree, Shirt, Ruler, PackageCheck, ExternalLink } from "lucide-react";
+import { LayoutDashboard, FolderTree, Frame, SlidersHorizontal, PackageCheck, ExternalLink } from "lucide-react";
 
 const items = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
-  { href: "/admin/categories", label: "Categories", icon: FolderTree },
-  { href: "/admin/products", label: "Clothing", icon: Shirt },
-  { href: "/admin/size-guides", label: "Size Guides", icon: Ruler },
   { href: "/admin/orders", label: "Orders", icon: PackageCheck },
+  { href: "/admin/products", label: "Frames & Wall Art", icon: Frame },
+  { href: "/admin/categories", label: "Occasions", icon: FolderTree },
+  { href: "/admin/options", label: "Sizes & Frames", icon: SlidersHorizontal },
 ];
 
 export function Sidebar() {

@@ -1,29 +1,52 @@
 "use client";
 import { createContext, useContext, useState } from "react";
+import type { TextField } from "@/lib/data";
 
-export type CartLine = { slug: string; name: string; price: number; size: string; qty: number; image: string };
+export type UploadedPhoto = { name: string; url: string; size?: number };
+export type CartLine = {
+  key: string;
+  slug: string;
+  name: string;
+  image: string;
+  kind: "personalised" | "wall-art";
+  sizeLabel: string;
+  colourName: string;
+  colourHex: string;
+  unitPrice: number;
+  qty: number;
+  photoSlots: number;
+  textFields: TextField[];
+  photos: (UploadedPhoto | null)[]; // one entry per slot; null = not uploaded yet
+  personalisation: Partial<Record<TextField, string>>;
+  instructions?: string;
+};
+
 type Ctx = {
   lines: CartLine[]; count: number; subtotal: number; open: boolean;
-  setOpen: (v: boolean) => void; add: (l: CartLine) => void; update: (i: number, qty: number) => void; remove: (i: number) => void;
+  setOpen: (v: boolean) => void;
+  add: (l: Omit<CartLine, "key">) => void;
+  update: (key: string, patch: Partial<CartLine>) => void;
+  remove: (key: string) => void;
+  clear: () => void;
+  replaceAll: (l: CartLine[]) => void;
 };
 const CartCtx = createContext<Ctx | null>(null);
 
+/** In-memory cart. Uploaded photos are object URLs for preview only —
+ *  in production upload them to storage (S3 / Cloudinary / Supabase) and keep the returned URLs. */
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [open, setOpen] = useState(false);
-  const add = (l: CartLine) => {
-    setLines((prev) => {
-      const i = prev.findIndex((p) => p.slug === l.slug && p.size === l.size);
-      if (i >= 0) return prev.map((p, j) => (j === i ? { ...p, qty: p.qty + l.qty } : p));
-      return [...prev, l];
-    });
-    setOpen(true);
-  };
-  const update = (i: number, qty: number) => setLines((p) => p.map((l, j) => (j === i ? { ...l, qty: Math.max(1, qty) } : l)));
-  const remove = (i: number) => setLines((p) => p.filter((_, j) => j !== i));
+  const add = (l: Omit<CartLine, "key">) => { setLines((p) => [...p, { ...l, key: `${l.slug}-${Date.now()}` }]); setOpen(true); };
+  const update = (key: string, patch: Partial<CartLine>) => setLines((p) => p.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+  const remove = (key: string) => setLines((p) => p.filter((l) => l.key !== key));
   const count = lines.reduce((a, l) => a + l.qty, 0);
-  const subtotal = lines.reduce((a, l) => a + l.qty * l.price, 0);
-  return <CartCtx.Provider value={{ lines, count, subtotal, open, setOpen, add, update, remove }}>{children}</CartCtx.Provider>;
+  const subtotal = lines.reduce((a, l) => a + l.qty * l.unitPrice, 0);
+  return (
+    <CartCtx.Provider value={{ lines, count, subtotal, open, setOpen, add, update, remove, clear: () => setLines([]), replaceAll: setLines }}>
+      {children}
+    </CartCtx.Provider>
+  );
 }
 
 export const useCart = () => {
@@ -31,3 +54,5 @@ export const useCart = () => {
   if (!c) throw new Error("useCart must be used inside CartProvider");
   return c;
 };
+
+export const missingPhotos = (l: CartLine) => l.photos.filter((p) => !p).length;

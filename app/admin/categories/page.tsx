@@ -2,10 +2,10 @@
 import Image from "next/image";
 import { useState } from "react";
 import { GripVertical, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
-import { categories as seed, products, sizeGuides, type Category } from "@/lib/data";
+import { categories as seed, products, type Category } from "@/lib/data";
 import { Modal, PageHeader, Toggle } from "@/components/admin/ui";
 
-const empty: Category = { id: "", name: "", slug: "", description: "", image: "/placeholders/p8.svg", visible: true, featured: false, sizeGuideId: "sg1" };
+const empty: Category = { id: "", name: "", slug: "", type: "occasion", description: "", image: "/placeholders/f-family-white.svg", visible: true, featured: false };
 const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
 export default function CategoriesPage() {
@@ -22,13 +22,13 @@ export default function CategoriesPage() {
 
   return (
     <>
-      <PageHeader title="Categories" subtitle="Organise your clothing and choose which collections appear on the home page."
-        actions={<button className="abtn-dark" onClick={() => setEditing({ ...empty })}><Plus size={16} /> Add category</button>} />
+      <PageHeader title="Occasions & Collections" subtitle="Group your frames by occasion and choose which appear in “Shop by Occasion” on the home page."
+        actions={<button className="abtn-dark" onClick={() => setEditing({ ...empty })}><Plus size={16} /> Add occasion</button>} />
 
       <div className="card overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
-            <tr><th className="w-8" /><th className="px-4 py-3">Category</th><th className="px-4 py-3">Products</th><th className="px-4 py-3">Size guide</th><th className="px-4 py-3">Visible in store</th><th className="px-4 py-3">“Shop the Collections”</th><th className="px-4 py-3" /></tr>
+            <tr><th className="w-8" /><th className="px-4 py-3">Category</th><th className="px-4 py-3">Products</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Visible in store</th><th className="px-4 py-3">On home page</th><th className="px-4 py-3" /></tr>
           </thead>
           <tbody className="divide-y">
             {list.map((c) => (
@@ -40,8 +40,8 @@ export default function CategoriesPage() {
                     <div><p className="font-medium">{c.name}</p><p className="text-xs text-neutral-500">/collections/{c.slug}</p></div>
                   </div>
                 </td>
-                <td className="px-4 py-3 text-neutral-600">{products.filter((p) => p.categoryId === c.id).length}</td>
-                <td className="px-4 py-3 text-neutral-600">{sizeGuides.find((g) => g.id === c.sizeGuideId)?.name}</td>
+                <td className="px-4 py-3 text-neutral-600">{products.filter((p) => p.categoryIds.includes(c.id)).length}</td>
+                <td className="px-4 py-3"><span className={`badge ${c.type === "occasion" ? "bg-blush-soft text-blush-deep" : "bg-sage-soft text-sage-deep"}`}>{c.type === "occasion" ? "Occasion" : "Collection"}</span></td>
                 <td className="px-4 py-3"><Toggle label="Visible" checked={c.visible} onChange={(v) => patch(c.id, { visible: v, featured: v ? c.featured : false })} /></td>
                 <td className="px-4 py-3"><Toggle label="Featured" checked={c.featured} onChange={(v) => patch(c.id, { featured: v })} /></td>
                 <td className="px-4 py-3">
@@ -57,24 +57,24 @@ export default function CategoriesPage() {
       </div>
       <p className="mt-3 text-xs text-neutral-500">Drag rows to reorder how collections appear in the navigation and on the home page.</p>
 
-      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? "Edit category" : "New category"}
-        footer={<><button className="abtn-light" onClick={() => setEditing(null)}>Cancel</button><button className="abtn-dark" onClick={save} disabled={!editing?.name}>Save category</button></>}>
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? "Edit occasion" : "New occasion"}
+        footer={<><button className="abtn-light" onClick={() => setEditing(null)}>Cancel</button><button className="abtn-dark" onClick={save} disabled={!editing?.name}>Save</button></>}>
         {editing && (
           <div className="space-y-5">
-            <div><label className="label">Name</label><input className="input" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value, slug: editing.id ? editing.slug : slugify(e.target.value) })} placeholder="e.g. Dresses" /></div>
+            <div><label className="label">Name</label><input className="input" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value, slug: editing.id ? editing.slug : slugify(e.target.value) })} placeholder="e.g. Birthday" /></div>
             <div><label className="label">URL handle</label><div className="flex items-center rounded-lg border border-neutral-300 text-sm"><span className="px-3 text-neutral-400">/collections/</span><input className="flex-1 py-2 pr-3 outline-none" value={editing.slug} onChange={(e) => setEditing({ ...editing, slug: slugify(e.target.value) })} /></div></div>
             <div><label className="label">Description <span className="text-neutral-400">(used for SEO)</span></label><textarea rows={3} className="input" value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} /></div>
             <div><label className="label">Cover image</label>
               <div className="flex items-center gap-4">
-                <div className="relative h-24 w-[72px] overflow-hidden rounded bg-cream"><Image src={editing.image} alt="" fill sizes="72px" className="object-cover" /></div>
+                <div className="relative h-[90px] w-[72px] overflow-hidden rounded bg-cream"><Image src={editing.image} alt="" fill sizes="72px" className="object-cover" /></div>
                 <button className="abtn-light"><ImagePlus size={16} /> Upload image</button>
               </div>
             </div>
-            <div><label className="label">Default size guide</label>
-              <select className="input" value={editing.sizeGuideId} onChange={(e) => setEditing({ ...editing, sizeGuideId: e.target.value })}>{sizeGuides.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
+            <div><label className="label">Type</label>
+              <select className="input" value={editing.type} onChange={(e) => setEditing({ ...editing, type: e.target.value as Category["type"] })}><option value="occasion">Occasion (Birthday, Anniversary…)</option><option value="collection">Collection (Wall Art…)</option></select>
             </div>
             <div className="flex items-center justify-between rounded-lg border p-3"><div><p className="text-sm font-medium">Visible in store</p><p className="text-xs text-neutral-500">Show this category in the navigation</p></div><Toggle checked={editing.visible} onChange={(v) => setEditing({ ...editing, visible: v })} /></div>
-            <div className="flex items-center justify-between rounded-lg border p-3"><div><p className="text-sm font-medium">Feature on home page</p><p className="text-xs text-neutral-500">Appears under “Shop the Collections”</p></div><Toggle checked={editing.featured} onChange={(v) => setEditing({ ...editing, featured: v })} /></div>
+            <div className="flex items-center justify-between rounded-lg border p-3"><div><p className="text-sm font-medium">Feature on home page</p><p className="text-xs text-neutral-500">Appears under “Shop by Occasion”</p></div><Toggle checked={editing.featured} onChange={(v) => setEditing({ ...editing, featured: v })} /></div>
           </div>
         )}
       </Modal>

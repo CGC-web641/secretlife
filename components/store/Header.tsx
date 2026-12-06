@@ -8,11 +8,12 @@ import { useCart } from "./CartProvider";
 
 export const NAV = [
   { label: "New Arrivals", href: "/collections/new-arrivals" },
+  { label: "Birthday", href: "/collections/birthday" },
+  { label: "Anniversary", href: "/collections/anniversary" },
+  { label: "Graduation", href: "/collections/graduation" },
+  { label: "Wedding", href: "/collections/wedding" },
+  { label: "Wall Art", href: "/collections/wall-art" },
   { label: "Special Offers", href: "/collections/special-offers" },
-  { label: "Dresses", href: "/collections/dresses" },
-  { label: "Tops", href: "/collections/tops" },
-  { label: "Skirts", href: "/collections/skirts" },
-  { label: "Sets", href: "/collections/sets" },
 ];
 
 /**
@@ -54,7 +55,7 @@ export function Header() {
         </div>
       </div>
       <nav aria-label="Main" className={`hidden md:block ${tone}`}>
-        <ul className={`flex justify-center gap-10 pb-4 text-[13px] uppercase tracking-[0.2em]`}>
+        <ul className={`flex justify-center gap-8 pb-4 text-[12px] uppercase tracking-[0.2em]`}>
           {NAV.map((n) => (
             <li key={n.href}>
               <Link href={n.href} className={`pb-1 border-b border-transparent hover:border-current ${pathname === n.href ? "border-current" : ""}`}>{n.label}</Link>

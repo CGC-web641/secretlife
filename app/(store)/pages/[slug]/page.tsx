@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 const pages: Record<string, { title: string; body: string }> = {
-  shipping: { title: "Shipping & Delivery", body: "We deliver island-wide within 2–4 working days. A flat Rs 400 delivery fee applies, with free delivery on orders over Rs 12,000." },
-  returns: { title: "Returns & Exchanges", body: "Exchanges are accepted within 7 days of delivery for unworn items with tags attached. Contact us on WhatsApp to arrange an exchange." },
+  "how-it-works": { title: "How It Works", body: "1. Choose a frame, size and colour, and upload your photos. 2. Our designer edits your photos and sends a digital proof within 24 hours. 3. Approve the proof or request changes — two revisions are free. 4. We print on premium paper, frame by hand and deliver island-wide." },
+  "size-guide": { title: "Frame Size Guide", body: "Small (6 × 8 in) for desks, A4 (8.3 × 11.7 in) and Medium (12 × 16 in) for shelves and small walls, A3 and Large (16 × 20 in) for feature walls, and Statement (20 × 30 in) for living rooms. Use the size guide on any product page to see the sizes to scale." },
+  "photo-tips": { title: "Photo Tips", body: "Upload the original photo from your phone or camera — not a screenshot or a WhatsApp-forwarded copy. Choose well-lit photos with faces in focus. For Large and Statement sizes, photos of at least 3000px on the long side work best." },
+  shipping: { title: "Shipping & Delivery", body: "Personalised frames are printed within 2–3 days of proof approval, then delivered island-wide within 2–4 working days. A flat Rs 400 delivery fee applies, with free delivery on orders over Rs 12,000." },
   contact: { title: "Contact Us", body: "Message us on WhatsApp or Facebook — we usually reply within a few hours." },
 };
 type Props = { params: Promise<{ slug: string }> };

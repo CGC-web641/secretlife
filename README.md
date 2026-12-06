@@ -1,32 +1,43 @@
-# Secret Life — Storefront + Vendor Portal (UI)
+# Secret Life — Personalised Photo Frames & Wall Art (UI prototype)
 
-Next.js 15 (App Router) + React 19 + Tailwind CSS. Uses mock data in `lib/data.ts`.
+A UI prototype for **Secret Life** ("The place of secret hearts"). Customers upload photos for a birthday, anniversary, graduation, wedding or new baby. The studio edits the photos, sends a digital proof for approval, then prints, frames and delivers. The studio also sells ready-made **wall art**.
+
+The design follows **yarnndarn.lk**: a minimal, editorial look with letter-spaced uppercase type, a transparent header over the hero, and a two-column product page. It also borrows from **suwada.lk**: a "Shop by Occasion" quick-link row, a gift finder, a promise strip and gift-wrap options.
+
+Built with Next.js 15 (App Router), React 19, TypeScript and Tailwind CSS 3. **This is the UI only.** It uses mock data in `lib/data.ts` and has no backend.
 
 ## Run
 ```bash
 npm install
-npm run dev        # http://localhost:3000  (store)   http://localhost:3000/admin  (vendor portal)
+npm run dev
+# Store:         http://localhost:3000
+# Vendor portal: http://localhost:3000/admin
 ```
+Tip: open `/checkout` directly and click **Load sample cart** to preview checkout without adding items first.
 
-## Pages
-**Store** (`app/(store)`)
-- `/` Home: hero with transparent header, Shop the Collections, New Arrivals, Special Offers, brand story
-- `/products/[slug]` Product page in the Yarn & Darn layout. The header stays visible from the top of the page. Includes related products ("You may also like"). Koko/Mintpay is hidden.
-- `/collections/[slug]` covers each category plus `new-arrivals` and `special-offers`
-- `/size-guide` and `/pages/[slug]` (shipping, returns, contact)
+## Page map
+| Route | What it is |
+|---|---|
+| `/` | Home: hero, occasion quick links, Shop by Occasion, How it works, New Arrivals, Special Offers, Wall Art, gift finder, story, promise strip |
+| `/collections/[slug]` | `personalised`, `new-arrivals`, `special-offers`, plus each occasion (`birthday`, `anniversary`, `graduation`, `wedding`, `baby-family`, `wall-art`) |
+| `/products/[slug]` | Product page: gallery, size (price updates), frame colour, **photo upload slots**, text fields, designer notes, to-scale size guide, related products. The header is always visible and there is no Koko. |
+| `/checkout` | 3 steps: **1 Photos & details** (upload any missing photos, edit text, choose WhatsApp or email for the proof) → **2 Delivery** (address, occasion and needed-by date, gift wrap, express design, wall-mount kit) → **3 Payment** (card via PayHere, cash on delivery, bank transfer with slip upload) |
+| `/checkout/success` | Confirmation with a "what happens next" timeline |
+| `/pages/[slug]` | how-it-works, size-guide, photo-tips, shipping, contact |
+| `/admin` | Overview: KPIs, order pipeline, occasion deadlines, latest customer uploads, sales chart |
+| `/admin/orders` | Orders in 5 tabs: New (photos received) → In design → Awaiting approval → Printing & framing → Shipped. Each order shows the customer's photos (lightbox and download), the personalisation text, the needed-by date and the shipping details. Actions: send proof, approve or request changes, production checklist, ship with courier and tracking number. |
+| `/admin/products` | Frames & Wall Art: product type, required photo count, text fields, price per size, frame colours, discount, SEO preview |
+| `/admin/categories` | Occasions & Collections: which ones appear on the home page |
+| `/admin/options` | Sizes & Frames: shared frame sizes and default prices, frame colours and their extra charge, checkout extras |
 
-**Vendor portal** (`app/admin`, set to noindex)
-- `/admin` Overview · `/admin/categories` · `/admin/products` (Clothing) · `/admin/size-guides` · `/admin/orders` (Confirmed / Shipped tabs)
+## SEO
+- Product, collection and info pages are built at deploy time and refreshed every 5 minutes.
+- Each page sets its own title, description, canonical URL and link-preview details.
+- Google also gets structured data: the store, each product with its LKR price range, and breadcrumbs.
+- `sitemap.xml` and `robots.txt` are generated automatically. `/admin` and `/checkout` are excluded from search.
+- Fonts are self-hosted and images go through `next/image`, both of which help page speed.
 
-## SEO built in
-- Static generation (SSG) for every product and collection page, with ISR (`revalidate`)
-- Per-page `generateMetadata`: title, description, canonical URL, Open Graph
-- JSON-LD: `ClothingStore`, `Product` (price in LKR, stock status), `BreadcrumbList`
-- `sitemap.xml` and `robots.txt` are generated automatically (`/admin` is disallowed)
-- Self-hosted fonts and `next/image` (AVIF/WebP, lazy loading) for good Core Web Vitals
-
-## Before launch
-- Replace `/public/placeholders/*.svg` with real product photos (3:4 portrait). Then remove `dangerouslyAllowSVG` from `next.config.mjs`.
-- Set `NEXT_PUBLIC_SITE_URL` (for example `https://www.secretlife.lk`).
-- Replace `lib/data.ts` with a real backend, add admin authentication, and connect a payment gateway (PayHere, etc.).
-- Update the WhatsApp number (`94770000000`) and the social links in `components/store/Footer.tsx`.
+## Not built yet
+- Real photo storage (S3, Cloudinary or Supabase), a database, admin login, a PayHere integration, and sending email or WhatsApp notifications.
+- Uploaded photos currently exist only as in-browser previews.
+- Placeholder SVG mockups in `public/placeholders` need replacing with real product photos. After that, remove `dangerouslyAllowSVG` from `next.config.mjs`.

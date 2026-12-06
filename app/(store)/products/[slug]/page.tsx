@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { activeProducts, categoryById, getProduct, relatedProducts, sizeGuides, SITE_URL, totalStock } from "@/lib/data";
+import { activeProducts, categories, getProduct, relatedProducts, salePrice, SITE_URL } from "@/lib/data";
 import { ProductGallery } from "@/components/store/ProductGallery";
-import { ProductPurchase } from "@/components/store/ProductPurchase";
+import { ProductConfigurator } from "@/components/store/ProductConfigurator";
 import { ProductCard } from "@/components/store/ProductCard";
 import { SectionHeading } from "@/components/store/SectionHeading";
 
 type Props = { params: Promise<{ slug: string }> };
 
-// Pre-render every product page at build time (fast + fully crawlable). Use `revalidate` for ISR once data is live.
 export function generateStaticParams() {
   return activeProducts().map((p) => ({ slug: p.slug }));
 }
@@ -18,8 +17,9 @@ export const revalidate = 300;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = getProduct((await params).slug);
   if (!p) return {};
+  const title = p.kind === "personalised" ? `${p.name} — Custom Photo Frame Sri Lanka` : `${p.name} — Framed Print`;
   return {
-    title: p.name,
+    title,
     description: p.description.slice(0, 155),
     alternates: { canonical: `/products/${p.slug}` },
     openGraph: { title: p.name, description: p.description, images: p.images.map((url) => ({ url })) },
@@ -29,9 +29,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params }: Props) {
   const p = getProduct((await params).slug);
   if (!p) notFound();
-  const cat = categoryById(p.categoryId);
-  const guide = sizeGuides.find((g) => g.id === cat?.sizeGuideId);
-  const related = relatedProducts(p);
+  const cat = categories.find((c) => c.id === p.categoryIds[0]);
+  const prices = p.sizePrices.map((s) => salePrice(s.price, p));
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -41,14 +40,15 @@ export default async function ProductPage({ params }: Props) {
     description: p.description,
     sku: p.id,
     brand: { "@type": "Brand", name: "Secret Life" },
-    category: cat?.name,
+    category: p.kind === "personalised" ? "Personalised Photo Frames" : "Wall Art",
     offers: {
-      "@type": "Offer",
-      url: `${SITE_URL}/products/${p.slug}`,
+      "@type": "AggregateOffer",
       priceCurrency: "LKR",
-      price: p.price,
-      availability: totalStock(p) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      itemCondition: "https://schema.org/NewCondition",
+      lowPrice: Math.min(...prices),
+      highPrice: Math.max(...prices),
+      offerCount: prices.length,
+      availability: "https://schema.org/InStock",
+      url: `${SITE_URL}/products/${p.slug}`,
     },
   };
   const crumbs = {
@@ -63,29 +63,38 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <>
-      <nav aria-label="Breadcrumb" className="mx-auto max-w-7xl px-4 pt-6 md:px-8 text-[11px] uppercase tracking-[0.18em] text-neutral-500">
+      <nav aria-label="Breadcrumb" className="mx-auto max-w-7xl px-4 pt-6 text-[11px] uppercase tracking-[0.18em] text-neutral-500 md:px-8">
         <Link href="/" className="hover:text-ink">Home</Link>
-        {cat && <> <span className="mx-2">/</span><Link href={`/collections/${cat.slug}`} className="hover:text-ink">{cat.name}</Link></>}
+        {cat && <><span className="mx-2">/</span><Link href={`/collections/${cat.slug}`} className="hover:text-ink">{cat.name}</Link></>}
         <span className="mx-2">/</span><span className="text-ink">{p.name}</span>
       </nav>
 
       <section className="mx-auto grid max-w-7xl gap-10 px-4 py-8 md:grid-cols-2 md:gap-16 md:px-8">
-        <ProductGallery images={p.images} name={p.name} />
-        <div className="md:sticky md:top-36 md:self-start">
-          <ProductPurchase product={p} guide={guide} />
+        <div className="md:sticky md:top-36 md:self-start"><ProductGallery images={p.images} name={p.name} /></div>
+        <div>
+          <ProductConfigurator product={p} />
           <div className="mt-10 border-t">
-            <Accordion title="Details & Care"><ul className="list-disc pl-5 space-y-1">{p.details.map((d) => <li key={d}>{d}</li>)}</ul></Accordion>
-            <Accordion title="Delivery">Island-wide delivery within 2–4 working days. Rs 400 delivery fee; free on orders over Rs 12,000.</Accordion>
-            <Accordion title="Exchanges">Exchanges accepted within 7 days of delivery for unworn items with tags attached.</Accordion>
+            <Accordion title="What's included"><ul className="list-disc space-y-1 pl-5">{p.included.map((d) => <li key={d}>{d}</li>)}</ul></Accordion>
+            {p.kind === "personalised" && (
+              <Accordion title="How it works">
+                <ol className="list-decimal space-y-1 pl-5">
+                  <li>Upload your photo(s) and add your text.</li>
+                  <li>Our designer edits and sends a digital proof within 24 hours.</li>
+                  <li>Approve it or ask for changes (2 free revisions).</li>
+                  <li>We print, frame and deliver island-wide.</li>
+                </ol>
+              </Accordion>
+            )}
+            {p.kind === "personalised" && <Accordion title="Photo tips">Use the original photo from your phone or camera (not a screenshot or a WhatsApp-forwarded copy). Good, even lighting and faces in focus give the best results. We'll tell you if a photo is too low-resolution for the size you chose.</Accordion>}
+            <Accordion title="Delivery">Island-wide delivery in 2–4 working days after printing. Rs 400 delivery fee, free on orders over Rs 12,000. Need it by a specific date? Tell us at checkout.</Accordion>
           </div>
         </div>
       </section>
 
-      {/* RELATED PRODUCTS */}
       <section className="mx-auto max-w-7xl px-4 pt-16 md:px-8" aria-label="Related products">
-        <SectionHeading eyebrow="Complete the look" title="You may also like" />
+        <SectionHeading eyebrow="More to love" title="You may also like" />
         <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
-          {related.map((r) => <ProductCard key={r.id} p={r} />)}
+          {relatedProducts(p).map((r) => <ProductCard key={r.id} p={r} />)}
         </div>
       </section>
 

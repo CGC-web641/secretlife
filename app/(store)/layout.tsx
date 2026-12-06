@@ -1,16 +1,16 @@
 import { AnnouncementBar } from "@/components/store/AnnouncementBar";
 import { Header } from "@/components/store/Header";
 import { Footer } from "@/components/store/Footer";
-import { CartProvider } from "@/components/store/CartProvider";
 import { CartDrawer } from "@/components/store/CartDrawer";
 import { WhatsAppButton } from "@/components/store/WhatsAppButton";
 import { SITE_URL } from "@/lib/data";
 
 const orgJsonLd = {
   "@context": "https://schema.org",
-  "@type": "ClothingStore",
+  "@type": "Store",
   name: "Secret Life",
   slogan: "The place of secret hearts",
+  description: "Personalised photo frames and wall art — edited, printed and framed in Sri Lanka.",
   url: SITE_URL,
   logo: `${SITE_URL}/brand/secretlife-logo.png`,
   address: { "@type": "PostalAddress", addressCountry: "LK" },
@@ -19,7 +19,7 @@ const orgJsonLd = {
 
 export default function StoreLayout({ children }: { children: React.ReactNode }) {
   return (
-    <CartProvider>
+    <>
       <AnnouncementBar />
       <Header />
       <main>{children}</main>
@@ -27,6 +27,6 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
       <CartDrawer />
       <WhatsAppButton />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
-    </CartProvider>
+    </>
   );
 }

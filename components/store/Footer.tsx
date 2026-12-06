@@ -6,12 +6,12 @@ export function Footer() {
   return (
     <footer className="mt-24 border-t bg-cream">
       <div className="mx-auto grid max-w-7xl gap-12 px-6 py-16 md:grid-cols-4 md:px-8">
-        <div className="md:col-span-1"><Logo /><p className="mt-6 text-sm text-neutral-600 leading-relaxed">Thoughtfully made pieces for every chapter of your story.</p></div>
-        <FooterCol title="Shop" links={[["New Arrivals", "/collections/new-arrivals"], ["Special Offers", "/collections/special-offers"], ["Dresses", "/collections/dresses"], ["Tops", "/collections/tops"]]} />
-        <FooterCol title="Help" links={[["Size Guide", "/size-guide"], ["Shipping & Delivery", "/pages/shipping"], ["Returns & Exchanges", "/pages/returns"], ["Contact Us", "/pages/contact"]]} />
+        <div className="md:col-span-1"><Logo /><p className="mt-6 text-sm text-neutral-600 leading-relaxed">Your photos, lovingly edited, printed and framed — for every chapter of your story.</p></div>
+        <FooterCol title="Shop" links={[["Personalised Frames", "/collections/personalised"], ["Wall Art", "/collections/wall-art"], ["New Arrivals", "/collections/new-arrivals"], ["Special Offers", "/collections/special-offers"]]} />
+        <FooterCol title="Help" links={[["How It Works", "/pages/how-it-works"], ["Frame Size Guide", "/pages/size-guide"], ["Photo Tips", "/pages/photo-tips"], ["Shipping & Delivery", "/pages/shipping"], ["Contact Us", "/pages/contact"]]} />
         <div>
           <h3 className="eyebrow mb-5 text-ink">Join the secret</h3>
-          <p className="text-sm text-neutral-600">Be the first to know about new drops and offers.</p>
+          <p className="text-sm text-neutral-600">Get occasion reminders and exclusive offers.</p>
           <form className="mt-4 flex border-b border-ink">
             <label htmlFor="nl" className="sr-only">Email</label>
             <input id="nl" type="email" placeholder="Your email" className="flex-1 bg-transparent py-2 text-sm outline-none" />

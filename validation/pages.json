@@ -1,0 +1,898 @@
+{
+  "/": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Secret Life | Personalised Photo Frames & Wall Art in Sri Lanka",
+      "desc": "Turn your birthday, anniversary, graduation and wedding photos into beautifully edited, printed and framed keepsakes. Personalised photo frames and wall art with island-wide delivery in Sri Lanka.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Secret Life | Personalised Photo Frames & Wall Art in Sri Lanka",
+      "desc": "Turn your birthday, anniversary, graduation and wedding photos into beautifully edited, printed and framed keepsakes. Personalised photo frames and wall art with island-wide delivery in Sri Lanka.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/collections/personalised": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Personalised Photo Frames — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "Upload your photos — we edit, print and frame them for you.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Personalised Photo Frames — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "Upload your photos — we edit, print and frame them for you.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/collections/new-arrivals": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "New Arrivals — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "The latest frames and prints from Secret Life.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "New Arrivals — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "The latest frames and prints from Secret Life.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/collections/special-offers": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Special Offers — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "Limited-time prices on selected frames and wall art.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Special Offers — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "Limited-time prices on selected frames and wall art.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/collections/birthday": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Birthday — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "Personalised birthday frames for every age.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Birthday — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "Personalised birthday frames for every age.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/collections/anniversary": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Anniversary — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "Celebrate your love story, framed forever.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Anniversary — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "Celebrate your love story, framed forever.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/collections/graduation": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Graduation — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "Honour every achievement.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Graduation — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "Honour every achievement.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/collections/wedding": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Wedding — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "Your big day, beautifully preserved.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Wedding — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "Your big day, beautifully preserved.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/collections/baby-family": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Baby & Family — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "Little moments that matter most.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Baby & Family — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "Little moments that matter most.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/collections/wall-art": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Wall Art — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "Ready-made prints to style your walls.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Wall Art — Photo Frames & Gifts in Sri Lanka | Secret Life",
+      "desc": "Ready-made prints to style your walls.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/products/classic-photo-frame": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Classic Personalised Photo Frame — Custom Photo Frame Sri Lanka | Secret Life",
+      "desc": "Send us your favourite photo and our designers will retouch, colour-correct and print it on premium matte paper, finished in a frame of your choice.…",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Classic Personalised Photo Frame — Custom Photo Frame Sri Lanka | Secret Life",
+      "desc": "Send us your favourite photo and our designers will retouch, colour-correct and print it on premium matte paper, finished in a frame of your choice.…",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/products/birthday-memory-frame": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Birthday Memory Frame — Custom Photo Frame Sri Lanka | Secret Life",
+      "desc": "A playful birthday design with the name, age and date printed alongside your photo. Perfect for milestone birthdays.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Birthday Memory Frame — Custom Photo Frame Sri Lanka | Secret Life",
+      "desc": "A playful birthday design with the name, age and date printed alongside your photo. Perfect for milestone birthdays.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/products/anniversary-names-frame": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Anniversary Names & Date Print — Custom Photo Frame Sri Lanka | Secret Life",
+      "desc": "An elegant typographic print with your names, your special date and a short message — with an optional photo.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Anniversary Names & Date Print — Custom Photo Frame Sri Lanka | Secret Life",
+      "desc": "An elegant typographic print with your names, your special date and a short message — with an optional photo.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/products/graduation-frame": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Graduation Achievement Frame — Custom Photo Frame Sri Lanka | Secret Life",
+      "desc": "Celebrate the big achievement with a graduation portrait, the graduate's name, degree and university printed beneath.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Graduation Achievement Frame — Custom Photo Frame Sri Lanka | Secret Life",
+      "desc": "Celebrate the big achievement with a graduation portrait, the graduate's name, degree and university printed beneath.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/products/four-photo-collage-frame": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Four-Photo Collage Frame — Custom Photo Frame Sri Lanka | Secret Life",
+      "desc": "Tell the whole story — four of your photos arranged in a clean collage layout with an optional caption.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Four-Photo Collage Frame — Custom Photo Frame Sri Lanka | Secret Life",
+      "desc": "Tell the whole story — four of your photos arranged in a clean collage layout with an optional caption.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/products/wedding-day-frame": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Wedding Day Frame — Custom Photo Frame Sri Lanka | Secret Life",
+      "desc": "A timeless frame for your wedding portrait, finished with your names and wedding date.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Wedding Day Frame — Custom Photo Frame Sri Lanka | Secret Life",
+      "desc": "A timeless frame for your wedding portrait, finished with your names and wedding date.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/products/baby-milestone-frame": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Baby Milestone Frame — Custom Photo Frame Sri Lanka | Secret Life",
+      "desc": "Capture your little one's first moments with their name, birth date and weight printed beside the photo.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Baby Milestone Frame — Custom Photo Frame Sri Lanka | Secret Life",
+      "desc": "Capture your little one's first moments with their name, birth date and weight printed beside the photo.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/products/sage-botanical-print": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Sage Botanical Wall Art — Framed Print | Secret Life",
+      "desc": "A calm botanical line print in sage tones, ready to hang. Great for living rooms and bedrooms.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Sage Botanical Wall Art — Framed Print | Secret Life",
+      "desc": "A calm botanical line print in sage tones, ready to hang. Great for living rooms and bedrooms.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/products/terracotta-arch-print": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Terracotta Arch Wall Art — Framed Print | Secret Life",
+      "desc": "Warm mid-century shapes in terracotta and blush. Pairs beautifully with the Sage Botanical print.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Terracotta Arch Wall Art — Framed Print | Secret Life",
+      "desc": "Warm mid-century shapes in terracotta and blush. Pairs beautifully with the Sage Botanical print.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/products/golden-hour-abstract-print": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Golden Hour Abstract Wall Art — Framed Print | Secret Life",
+      "desc": "A bold, warm abstract in terracotta and blush with a matte black frame — a modern statement for any room.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Golden Hour Abstract Wall Art — Framed Print | Secret Life",
+      "desc": "A bold, warm abstract in terracotta and blush with a matte black frame — a modern statement for any room.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/pages/how-it-works": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "How It Works | Secret Life",
+      "desc": "How Secret Life personalised photo frames are made: upload your photos, approve a free digital proof, then we print, frame and deliver island-wide.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "How It Works | Secret Life",
+      "desc": "How Secret Life personalised photo frames are made: upload your photos, approve a free digital proof, then we print, frame and deliver island-wide.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/pages/size-guide": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Frame Size Guide | Secret Life",
+      "desc": "Frame sizes from Small (6 × 8 in) to Statement (20 × 30 in), and where each one works best in your home.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Frame Size Guide | Secret Life",
+      "desc": "Frame sizes from Small (6 × 8 in) to Statement (20 × 30 in), and where each one works best in your home.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/pages/photo-tips": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Photo Tips | Secret Life",
+      "desc": "How to choose photos that print beautifully: use originals, good light and sharp faces, especially for large frames.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Photo Tips | Secret Life",
+      "desc": "How to choose photos that print beautifully: use originals, good light and sharp faces, especially for large frames.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/pages/shipping": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Shipping & Delivery | Secret Life",
+      "desc": "Island-wide delivery in Sri Lanka within 2–4 working days of printing. Rs 400 delivery fee, free on orders over Rs 12,000.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Shipping & Delivery | Secret Life",
+      "desc": "Island-wide delivery in Sri Lanka within 2–4 working days of printing. Rs 400 delivery fee, free on orders over Rs 12,000.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/pages/contact": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Contact Us | Secret Life",
+      "desc": "Questions about a frame, a proof or your order? Message Secret Life on WhatsApp or Facebook.",
+      "robots": "",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Contact Us | Secret Life",
+      "desc": "Questions about a frame, a proof or your order? Message Secret Life on WhatsApp or Facebook.",
+      "robots": "",
+      "axe": []
+    }
+  },
+  "/checkout": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Checkout | Secret Life",
+      "desc": "Turn your birthday, anniversary, graduation and wedding photos into beautifully edited, printed and framed keepsakes. Personalised photo frames and wall art with island-wide delivery in Sri Lanka.",
+      "robots": "noindex, nofollow",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Checkout | Secret Life",
+      "desc": "Turn your birthday, anniversary, graduation and wedding photos into beautifully edited, printed and framed keepsakes. Personalised photo frames and wall art with island-wide delivery in Sri Lanka.",
+      "robots": "noindex, nofollow",
+      "axe": []
+    }
+  },
+  "/checkout/success?order=SL2052": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Order confirmed",
+      "desc": "Turn your birthday, anniversary, graduation and wedding photos into beautifully edited, printed and framed keepsakes. Personalised photo frames and wall art with island-wide delivery in Sri Lanka.",
+      "robots": "noindex, nofollow",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Order confirmed",
+      "desc": "Turn your birthday, anniversary, graduation and wedding photos into beautifully edited, printed and framed keepsakes. Personalised photo frames and wall art with island-wide delivery in Sri Lanka.",
+      "robots": "noindex, nofollow",
+      "axe": []
+    }
+  },
+  "/admin": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Vendor Portal | Secret Life",
+      "desc": "Turn your birthday, anniversary, graduation and wedding photos into beautifully edited, printed and framed keepsakes. Personalised photo frames and wall art with island-wide delivery in Sri Lanka.",
+      "robots": "noindex, nofollow",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Vendor Portal | Secret Life",
+      "desc": "Turn your birthday, anniversary, graduation and wedding photos into beautifully edited, printed and framed keepsakes. Personalised photo frames and wall art with island-wide delivery in Sri Lanka.",
+      "robots": "noindex, nofollow",
+      "axe": []
+    }
+  },
+  "/admin/orders": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Orders",
+      "desc": "Turn your birthday, anniversary, graduation and wedding photos into beautifully edited, printed and framed keepsakes. Personalised photo frames and wall art with island-wide delivery in Sri Lanka.",
+      "robots": "noindex, nofollow",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Orders",
+      "desc": "Turn your birthday, anniversary, graduation and wedding photos into beautifully edited, printed and framed keepsakes. Personalised photo frames and wall art with island-wide delivery in Sri Lanka.",
+      "robots": "noindex, nofollow",
+      "axe": []
+    }
+  },
+  "/admin/products": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Vendor Portal | Secret Life",
+      "desc": "Turn your birthday, anniversary, graduation and wedding photos into beautifully edited, printed and framed keepsakes. Personalised photo frames and wall art with island-wide delivery in Sri Lanka.",
+      "robots": "noindex, nofollow",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Vendor Portal | Secret Life",
+      "desc": "Turn your birthday, anniversary, graduation and wedding photos into beautifully edited, printed and framed keepsakes. Personalised photo frames and wall art with island-wide delivery in Sri Lanka.",
+      "robots": "noindex, nofollow",
+      "axe": []
+    }
+  },
+  "/admin/categories": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Vendor Portal | Secret Life",
+      "desc": "Turn your birthday, anniversary, graduation and wedding photos into beautifully edited, printed and framed keepsakes. Personalised photo frames and wall art with island-wide delivery in Sri Lanka.",
+      "robots": "noindex, nofollow",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Vendor Portal | Secret Life",
+      "desc": "Turn your birthday, anniversary, graduation and wedding photos into beautifully edited, printed and framed keepsakes. Personalised photo frames and wall art with island-wide delivery in Sri Lanka.",
+      "robots": "noindex, nofollow",
+      "axe": []
+    }
+  },
+  "/admin/options": {
+    "desktop": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Vendor Portal | Secret Life",
+      "desc": "Turn your birthday, anniversary, graduation and wedding photos into beautifully edited, printed and framed keepsakes. Personalised photo frames and wall art with island-wide delivery in Sri Lanka.",
+      "robots": "noindex, nofollow",
+      "axe": []
+    },
+    "mobile": {
+      "hScroll": false,
+      "wide": [],
+      "small": [],
+      "overflowText": [],
+      "imgsNoAlt": [],
+      "h1Count": 1,
+      "h1First": true,
+      "title": "Vendor Portal | Secret Life",
+      "desc": "Turn your birthday, anniversary, graduation and wedding photos into beautifully edited, printed and framed keepsakes. Personalised photo frames and wall art with island-wide delivery in Sri Lanka.",
+      "robots": "noindex, nofollow",
+      "axe": []
+    }
+  }
+}

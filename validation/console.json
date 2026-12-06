@@ -1,0 +1,14 @@
+[
+  {
+    "label": "desktop-flow",
+    "url": "/collections/birthday",
+    "type": "warning",
+    "text": "The resource http://localhost:3100/_next/image?url=%2Fplaceholders%2Ff-couple-oak.svg&w=384&q=75 was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally."
+  },
+  {
+    "label": "desktop-flow",
+    "url": "/collections/birthday",
+    "type": "warning",
+    "text": "The resource http://localhost:3100/_next/image?url=%2Fplaceholders%2Ff-couple-oak.svg&w=384&q=75 was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally."
+  }
+]

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice">
+<rect width="400" height="500" fill="#efe7e3"/><rect y="430.0" width="400" height="70.0" fill="#000" opacity=".04"/>
+<rect x="76.0" y="85.0" width="260" height="330" fill="#000" opacity=".12" filter="blur(6px)"/>
+<rect x="70.0" y="75.0" width="260" height="330" fill="#1d1d1d"/>
+<rect x="84.0" y="89.0" width="232" height="302" fill="#fbfaf7"/>
+<svg x="106.0" y="111.0" width="188" height="258" viewBox="0 0 240 300" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gnames240" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#faf6f1"/><stop offset="1" stop-color="#faf6f1"/></linearGradient></defs><rect width="240" height="300" fill="url(#gnames240)"/><path transform="translate(110.0 70.0) scale(1.2)" opacity="0.9" fill="#E8505B" d="M0 7C-4-2-14 1-12 9-10 15 0 20 0 20S10 15 12 9C14 1 4-2 0 7Z"/><text x="120.0" y="150.0" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="30.0" fill="#1d1d1d">Nethmi</text><text x="120.0" y="178.0" text-anchor="middle" font-family="Georgia,serif" font-size="14.0" fill="#8c8782">&amp;</text><text x="120.0" y="212.0" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="30.0" fill="#1d1d1d">Kasun</text><text x="120.0" y="276.0" text-anchor="middle" font-family="Arial" letter-spacing="3.0" font-size="9.0" fill="#8c8782">12 · 06 · 2021</text></svg>
+<rect x="84.0" y="89.0" width="232" height="302" fill="none" stroke="#000" stroke-opacity=".08"/>
+</svg>

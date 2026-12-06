@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice">
+<rect width="400" height="500" fill="#ece7e1"/><rect y="430.0" width="400" height="70.0" fill="#000" opacity=".04"/>
+<rect x="76.0" y="85.0" width="260" height="330" fill="#000" opacity=".12" filter="blur(6px)"/>
+<rect x="70.0" y="75.0" width="260" height="330" fill="#6b4a33"/>
+<rect x="84.0" y="89.0" width="232" height="302" fill="#fbfaf7"/>
+<svg x="106.0" y="111.0" width="188" height="258" viewBox="0 0 240 300" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="glandscape240" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dcc3"/><stop offset="1" stop-color="#d48f66"/></linearGradient></defs><rect width="240" height="300" fill="url(#glandscape240)"/><circle cx="160.0" cy="110.0" r="26.0" fill="#fff4dc"/><path d="M0 300 L84.0 135.0 L144.0 210.0 L187.20000000000002 150.0 L240 225.0 V300 Z" fill="#7a4a38" opacity=".75"/><path d="M0 300 L60.0 210.0 L132.0 255.0 L240 195.0 V300 Z" fill="#4a2e26" opacity=".8"/></svg>
+<rect x="84.0" y="89.0" width="232" height="302" fill="none" stroke="#000" stroke-opacity=".08"/>
+</svg>

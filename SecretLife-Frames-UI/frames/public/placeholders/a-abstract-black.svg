@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice">
+<rect width="400" height="500" fill="#ece4da"/><rect y="430.0" width="400" height="70.0" fill="#000" opacity=".04"/>
+<rect x="76.0" y="85.0" width="260" height="330" fill="#000" opacity=".12" filter="blur(6px)"/>
+<rect x="70.0" y="75.0" width="260" height="330" fill="#1d1d1d"/>
+<rect x="84.0" y="89.0" width="232" height="302" fill="#fbfaf7"/>
+<svg x="106.0" y="111.0" width="188" height="258" viewBox="0 0 240 300" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gabstract240" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1e7dc"/><stop offset="1" stop-color="#f1e7dc"/></linearGradient></defs><rect width="240" height="300" fill="url(#gabstract240)"/><path d="M36.0 240.0 a84.0 84.0 0 0 1 168.0 0 z" fill="#d48f66"/><path d="M72.0 240.0 a48.0 48.0 0 0 1 96.0 0 z" fill="#f1e7dc"/><circle cx="168.0" cy="84.00000000000001" r="24.0" fill="#E8505B" opacity=".8"/><rect x="36.0" y="240.0" width="168.0" height="3.0" fill="#4a2e26"/></svg>
+<rect x="84.0" y="89.0" width="232" height="302" fill="none" stroke="#000" stroke-opacity=".08"/>
+</svg>

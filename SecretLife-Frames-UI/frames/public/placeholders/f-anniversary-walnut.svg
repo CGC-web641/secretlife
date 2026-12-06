@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice">
+<rect width="400" height="500" fill="#efe5ec"/><rect y="430.0" width="400" height="70.0" fill="#000" opacity=".04"/>
+<rect x="76.0" y="85.0" width="260" height="330" fill="#000" opacity=".12" filter="blur(6px)"/>
+<rect x="70.0" y="75.0" width="260" height="330" fill="#6b4a33"/>
+<rect x="84.0" y="89.0" width="232" height="302" fill="#fbfaf7"/>
+<svg x="106.0" y="111.0" width="188" height="258" viewBox="0 0 240 300" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="ganniversary240" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe3ee"/><stop offset="1" stop-color="#c9a6c4"/></linearGradient></defs><rect width="240" height="300" fill="url(#ganniversary240)"/><circle cx="120.0" cy="140.0" r="70.0" fill="#fff" opacity=".35"/><g opacity="0.85" fill="#ffffff"><circle cx="96.0" cy="140.0" r="18.2"/><path d="M62.199999999999996 231.0 q0 -50 33.800000000000004 -50 q33.800000000000004 0 33.800000000000004 50 z"/></g><g opacity="0.85" fill="#ffffff"><circle cx="144.0" cy="136.0" r="19.599999999999998"/><path d="M107.6 234.0 q0 -50 36.4 -50 q36.4 0 36.4 50 z"/></g><path transform="translate(114.0 80.0) scale(1.1)" opacity="0.9" fill="#E8505B" d="M0 7C-4-2-14 1-12 9-10 15 0 20 0 20S10 15 12 9C14 1 4-2 0 7Z"/></svg>
+<rect x="84.0" y="89.0" width="232" height="302" fill="none" stroke="#000" stroke-opacity=".08"/>
+</svg>

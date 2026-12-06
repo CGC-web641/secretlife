@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice">
+<rect width="400" height="500" fill="#f0ede6"/><rect y="430.0" width="400" height="70.0" fill="#000" opacity=".04"/>
+<rect x="76.0" y="85.0" width="260" height="330" fill="#000" opacity=".12" filter="blur(6px)"/>
+<rect x="70.0" y="75.0" width="260" height="330" fill="#c49a6c"/>
+<rect x="84.0" y="89.0" width="232" height="302" fill="#fbfaf7"/>
+<svg x="106.0" y="111.0" width="188" height="258" viewBox="0 0 240 300" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gbotanical240" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2ea"/><stop offset="1" stop-color="#eef2ea"/></linearGradient></defs><rect width="240" height="300" fill="url(#gbotanical240)"/><path d="M120.0 80.0 q40.0 -10.0 55.0 -35.0 q-35.0 2.0 -55.0 35.0 z" fill="#7FA86A" opacity="0.5"/><path d="M120.0 107.0 q-40.0 -10.0 -55.0 -35.0 q--35.0 2.0 --55.0 35.0 z" fill="#7FA86A" opacity="0.56"/><path d="M120.0 134.0 q40.0 -10.0 55.0 -35.0 q-35.0 2.0 -55.0 35.0 z" fill="#7FA86A" opacity="0.62"/><path d="M120.0 161.0 q-40.0 -10.0 -55.0 -35.0 q--35.0 2.0 --55.0 35.0 z" fill="#7FA86A" opacity="0.6799999999999999"/><path d="M120.0 188.0 q40.0 -10.0 55.0 -35.0 q-35.0 2.0 -55.0 35.0 z" fill="#7FA86A" opacity="0.74"/><path d="M120.0 215.0 q-40.0 -10.0 -55.0 -35.0 q--35.0 2.0 --55.0 35.0 z" fill="#7FA86A" opacity="0.8"/><path d="M120.0 242.0 q40.0 -10.0 55.0 -35.0 q-35.0 2.0 -55.0 35.0 z" fill="#7FA86A" opacity="0.86"/><line x1="120.0" y1="45.0" x2="120.0" y2="264.0" stroke="#5E8A4C" stroke-width="2.0"/></svg>
+<rect x="84.0" y="89.0" width="232" height="302" fill="none" stroke="#000" stroke-opacity=".08"/>
+</svg>

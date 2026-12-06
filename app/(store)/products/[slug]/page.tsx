@@ -9,6 +9,9 @@ import { SectionHeading } from "@/components/store/SectionHeading";
 
 type Props = { params: Promise<{ slug: string }> };
 
+/** Shorten to a word boundary for meta descriptions. */
+const clip = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, s.lastIndexOf(" ", n - 1))}…`);
+
 export function generateStaticParams() {
   return activeProducts().map((p) => ({ slug: p.slug }));
 }
@@ -20,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = p.kind === "personalised" ? `${p.name} — Custom Photo Frame Sri Lanka` : `${p.name} — Framed Print`;
   return {
     title,
-    description: p.description.slice(0, 155),
+    description: clip(p.description, 155),
     alternates: { canonical: `/products/${p.slug}` },
     openGraph: { title: p.name, description: p.description, images: p.images.map((url) => ({ url })) },
   };
@@ -63,10 +66,12 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <>
-      <nav aria-label="Breadcrumb" className="mx-auto max-w-7xl px-4 pt-6 text-[11px] uppercase tracking-[0.18em] text-neutral-500 md:px-8">
-        <Link href="/" className="hover:text-ink">Home</Link>
-        {cat && <><span className="mx-2">/</span><Link href={`/collections/${cat.slug}`} className="hover:text-ink">{cat.name}</Link></>}
-        <span className="mx-2">/</span><span className="text-ink">{p.name}</span>
+      <nav aria-label="Breadcrumb" className="mx-auto max-w-7xl px-4 pt-3 text-[11px] uppercase tracking-[0.18em] text-neutral-600 md:px-8">
+        <ol className="flex flex-wrap items-center">
+          <li><Link href="/" className="inline-flex min-h-10 min-w-10 items-center hover:text-ink">Home</Link></li>
+          {cat && <li className="flex items-center"><span className="mx-2" aria-hidden>/</span><Link href={`/collections/${cat.slug}`} className="inline-flex min-h-10 items-center hover:text-ink">{cat.name}</Link></li>}
+          <li className="flex items-center"><span className="mx-2" aria-hidden>/</span><span className="text-ink" aria-current="page">{p.name}</span></li>
+        </ol>
       </nav>
 
       <section className="mx-auto grid max-w-7xl gap-10 px-4 py-8 md:grid-cols-2 md:gap-16 md:px-8">
@@ -85,7 +90,7 @@ export default async function ProductPage({ params }: Props) {
                 </ol>
               </Accordion>
             )}
-            {p.kind === "personalised" && <Accordion title="Photo tips">Use the original photo from your phone or camera (not a screenshot or a WhatsApp-forwarded copy). Good, even lighting and faces in focus give the best results. We'll tell you if a photo is too low-resolution for the size you chose.</Accordion>}
+            {p.kind === "personalised" && <Accordion title="Photo tips">Use the original photo from your phone or camera (not a screenshot or a WhatsApp-forwarded copy). Good, even lighting and faces in focus give the best results. We&apos;ll tell you if a photo is too low-resolution for the size you chose.</Accordion>}
             <Accordion title="Delivery">Island-wide delivery in 2–4 working days after printing. Rs 400 delivery fee, free on orders over Rs 12,000. Need it by a specific date? Tell us at checkout.</Accordion>
           </div>
         </div>
@@ -106,11 +111,11 @@ export default async function ProductPage({ params }: Props) {
 
 function Accordion({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <details className="group border-b py-5">
-      <summary className="flex cursor-pointer list-none items-center justify-between text-xs uppercase tracking-[0.2em]">
+    <details className="group border-b py-2">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-xs uppercase tracking-[0.2em]">
         {title}<span className="text-lg transition group-open:rotate-45">+</span>
       </summary>
-      <div className="pt-4 text-sm leading-relaxed text-neutral-600">{children}</div>
+      <div className="pb-4 pt-2 text-sm leading-relaxed text-neutral-600">{children}</div>
     </details>
   );
 }

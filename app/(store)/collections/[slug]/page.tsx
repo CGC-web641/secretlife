@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { activeProducts, categories, getCategory, newArrivals, specialOffers, type Product } from "@/lib/data";
-import { ProductCard } from "@/components/store/ProductCard";
+import { CollectionGrid } from "@/components/store/CollectionGrid";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -37,17 +37,9 @@ export default async function CollectionPage({ params }: Props) {
     <section className="mx-auto max-w-7xl px-4 py-14 md:px-8">
       <header className="mb-12 text-center">
         <h1 className="h-display text-2xl md:text-3xl">{r.name}</h1>
-        <p className="mt-3 text-sm text-neutral-600">{r.description}</p>
+        <p className="mt-3 text-sm text-neutral-700">{r.description}</p>
       </header>
-      <div className="mb-8 flex items-center justify-between border-y py-3 text-xs uppercase tracking-[0.18em] text-neutral-600">
-        <span>{list.length} products</span>
-        <label className="flex items-center gap-2">Sort
-          <select className="bg-transparent outline-none uppercase"><option>Featured</option><option>Price, low to high</option><option>Price, high to low</option><option>Newest</option></select>
-        </label>
-      </div>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
-        {list.map((p, i) => <ProductCard key={p.id} p={p} priority={i < 4} />)}
-      </div>
+      <CollectionGrid products={list} />
     </section>
   );
 }

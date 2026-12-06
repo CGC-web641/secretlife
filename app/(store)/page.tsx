@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Upload, Wand2, MessageCircleHeart, Truck } from "lucide-react";
@@ -5,6 +6,8 @@ import { activeProducts, categories, newArrivals, specialOffers } from "@/lib/da
 import { ProductCard } from "@/components/store/ProductCard";
 import { SectionHeading } from "@/components/store/SectionHeading";
 import { Heart } from "@/components/store/Logo";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const STEPS = [
   { icon: Upload, title: "Upload your photos", text: "Choose a frame, pick the size and colour, and upload your favourite moments." },
@@ -23,7 +26,7 @@ export default function HomePage() {
     <>
       {/* HERO */}
       <section className="relative h-[92vh] min-h-[600px] w-full overflow-hidden bg-ink">
-        <Image src="/placeholders/hero.svg" alt="Personalised photo frames on a living-room wall" fill priority sizes="100vw" className="object-cover" />
+        <Image src="/placeholders/hero.svg" alt="Personalised photo frames on a living-room wall" fill preload sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/75 md:via-black/10 md:to-black/55" />
         <div className="absolute inset-x-0 bottom-16 px-6 text-center text-white">
           <p className="text-[11px] uppercase tracking-[0.4em] opacity-90">Personalised photo frames & wall art</p>
@@ -40,14 +43,14 @@ export default function HomePage() {
       <nav aria-label="Shop by occasion" className="border-b">
         <ul className="mx-auto flex max-w-7xl gap-3 overflow-x-auto px-4 py-5 md:justify-center md:px-8">
           {categories.filter((c) => c.visible).map((c) => (
-            <li key={c.id}><Link href={`/collections/${c.slug}`} className="block whitespace-nowrap rounded-full border px-5 py-2 text-[11px] uppercase tracking-[0.2em] transition hover:border-ink hover:bg-ink hover:text-white">{c.name}</Link></li>
+            <li key={c.id}><Link href={`/collections/${c.slug}`} className="block whitespace-nowrap rounded-full border px-5 py-3 text-[11px] uppercase tracking-[0.2em] transition hover:border-ink hover:bg-ink hover:text-white">{c.name}</Link></li>
           ))}
         </ul>
       </nav>
 
       {/* SHOP BY OCCASION */}
-      <section className="mx-auto max-w-7xl px-4 py-20 md:px-8" aria-label="Shop the collections">
-        <SectionHeading eyebrow="Shop the collections" title="Shop by Occasion" />
+      <section className="mx-auto max-w-7xl px-4 py-20 md:px-8" aria-labelledby="occasions">
+        <SectionHeading id="occasions" eyebrow="Shop the collections" title="Shop by Occasion" />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
           {occasions.map((c) => (
             <Link key={c.id} href={`/collections/${c.slug}`} className="group relative block aspect-[4/5] overflow-hidden bg-cream md:aspect-[5/4]">
@@ -65,13 +68,13 @@ export default function HomePage() {
       {/* HOW IT WORKS */}
       <section className="bg-cream py-20" aria-labelledby="how">
         <div className="mx-auto max-w-7xl px-4 md:px-8">
-          <SectionHeading eyebrow="Simple & personal" title="How it works" />
+          <SectionHeading id="how" eyebrow="Simple & personal" title="How it works" />
           <ol className="grid gap-10 md:grid-cols-4">
             {STEPS.map(({ icon: Icon, title, text }, i) => (
               <li key={title} className="text-center">
                 <div className="relative mx-auto grid h-16 w-16 place-items-center rounded-full border border-ink/20 bg-white">
                   <Icon size={24} strokeWidth={1.4} />
-                  <span className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-blush text-[11px] text-white">{i + 1}</span>
+                  <span className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-blush-deep text-[11px] text-white" aria-hidden>{i + 1}</span>
                 </div>
                 <h3 className="mt-5 text-xs uppercase tracking-[0.2em]">{title}</h3>
                 <p className="mx-auto mt-3 max-w-[240px] text-sm leading-relaxed text-neutral-600">{text}</p>
@@ -85,7 +88,7 @@ export default function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-20 md:px-8">
         <SectionHeading eyebrow="Just landed" title="New Arrivals" href="/collections/new-arrivals" />
         <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
-          {arrivals.map((p, i) => <ProductCard key={p.id} p={p} priority={i < 4} />)}
+          {arrivals.map((p) => <ProductCard key={p.id} p={p} />)}
         </div>
       </section>
 
@@ -117,7 +120,7 @@ export default function HomePage() {
           <Link href="/collections/wall-art" className="btn-outline mt-6">Explore wall art</Link>
         </div>
         <div className="grid grid-cols-2 gap-4 md:col-span-3 md:grid-cols-3">
-          {wallArt.map((p) => <ProductCard key={p.id} p={p} />)}
+          {wallArt.map((p, i) => <ProductCard key={p.id} p={p} className={i === 2 ? "hidden md:block" : ""} />)}
         </div>
       </section>
 
@@ -127,7 +130,7 @@ export default function HomePage() {
         <h2 className="mt-3 font-serif text-3xl italic md:text-4xl">Who are you celebrating?</h2>
         <div className="mx-auto mt-8 flex max-w-3xl flex-wrap justify-center gap-3 px-4">
           {[["A birthday", "birthday"], ["Our anniversary", "anniversary"], ["A graduate", "graduation"], ["A new couple", "wedding"], ["A new baby", "baby-family"], ["My home", "wall-art"]].map(([l, s]) => (
-            <Link key={s} href={`/collections/${s}`} className="border border-neutral-300 px-6 py-3 text-sm transition hover:border-ink hover:bg-ink hover:text-white">{l}</Link>
+            <Link key={s} href={`/collections/${s}`} className="border border-neutral-400 px-6 py-3 text-sm transition hover:border-ink hover:bg-ink hover:text-white">{l}</Link>
           ))}
         </div>
         <p className="mt-6 text-xs text-neutral-500">Gift wrapping and a handwritten card available at checkout.</p>
@@ -141,10 +144,10 @@ export default function HomePage() {
       </section>
 
       {/* PROMISE STRIP */}
-      <section className="border-y">
-        <ul className="mx-auto grid max-w-7xl grid-cols-2 divide-x text-center md:grid-cols-4">
+      <section className="border-y" aria-label="Our promise">
+        <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-px bg-neutral-200 text-center md:grid-cols-4">
           {["Free digital proof", "Premium archival prints", "Island-wide delivery", "Cash on delivery"].map((t) => (
-            <li key={t} className="py-8 text-[11px] uppercase tracking-[0.25em]">{t}</li>
+            <li key={t} className="bg-white px-2 py-8 text-[11px] uppercase tracking-[0.25em]">{t}</li>
           ))}
         </ul>
       </section>

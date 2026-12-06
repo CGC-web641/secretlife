@@ -4,8 +4,9 @@ import Link from "next/link";
 export function Logo({ light = false, className = "" }: { light?: boolean; className?: string }) {
   const fg = light ? "text-white border-white" : "text-ink border-ink";
   return (
-    <Link href="/" aria-label="Secret Life — home" className={`group inline-flex flex-col items-center ${className}`}>
-      <span className="relative flex items-stretch font-deco text-[26px] md:text-[30px] leading-none">
+    <Link href="/" className={`group inline-flex flex-col items-center ${className}`}>
+      <span className="sr-only">Secret Life — home</span>
+      <span aria-hidden className="relative flex items-stretch font-deco text-[26px] md:text-[30px] leading-none">
         <span className="absolute -top-2.5 left-[38%] flex gap-0.5" aria-hidden>
           <Heart className="h-2.5 w-2.5" /><Heart className="h-3 w-3 -mt-1" />
         </span>
@@ -14,7 +15,7 @@ export function Logo({ light = false, className = "" }: { light?: boolean; class
         </span>
         <span className={`px-3 py-1.5 rounded-r-md border border-l-0 ${fg}`}>LIFE</span>
       </span>
-      <span className={`mt-1.5 text-[8px] md:text-[9px] tracking-[0.35em] ${light ? "text-white/80" : "text-neutral-600"}`}>
+      <span aria-hidden className={`mt-1.5 text-[8px] md:text-[9px] tracking-[0.35em] ${light ? "text-white/80" : "text-neutral-600"}`}>
         THE PLACE OF SECRET HEARTS
       </span>
     </Link>

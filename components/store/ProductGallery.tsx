@@ -8,14 +8,14 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
     <div className="flex flex-col-reverse gap-3 md:flex-row">
       <div className="flex gap-3 md:flex-col">
         {images.map((src, i) => (
-          <button key={src + i} onClick={() => setActive(i)} aria-label={`View image ${i + 1}`}
+          <button key={src + i} onClick={() => setActive(i)} aria-label={`View image ${i + 1}`} aria-pressed={i === active}
             className={`relative h-[90px] w-[72px] shrink-0 overflow-hidden bg-cream border ${i === active ? "border-ink" : "border-transparent opacity-70 hover:opacity-100"}`}>
             <Image src={src} alt="" fill sizes="72px" className="object-cover" />
           </button>
         ))}
       </div>
       <div className="relative aspect-[4/5] flex-1 overflow-hidden bg-cream">
-        <Image src={images[active]} alt={`${name} — image ${active + 1}`} fill priority sizes="(min-width:1024px) 50vw, 100vw" className="object-cover" />
+        <Image src={images[active]} alt={`${name} — image ${active + 1}`} fill preload sizes="(min-width:768px) 45vw, 100vw" className="object-cover" />
       </div>
     </div>
   );

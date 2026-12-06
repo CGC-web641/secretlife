@@ -234,7 +234,8 @@ export const orders: Order[] = [
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
-export const formatRs = (n: number) => `Rs ${Math.round(n).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** Non-breaking space keeps "Rs" on the same line as the amount. */
+export const formatRs = (n: number) => `Rs ${Math.round(n).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const sizeById = (id: string) => frameSizes.find((s) => s.id === id);
 export const colourById = (id: string) => frameColours.find((c) => c.id === id);
 export const getProduct = (slug: string) => products.find((p) => p.slug === slug && p.status === "active");

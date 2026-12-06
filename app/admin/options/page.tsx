@@ -59,12 +59,12 @@ export default function OptionsPage() {
             </div>
             <ul className="mt-4 space-y-2">
               {colours.map((c) => (
-                <li key={c.id} className="flex items-center gap-3 rounded-lg border p-2.5">
+                <li key={c.id} className="flex flex-wrap items-center gap-3 rounded-lg border p-2.5">
                   <label className="relative h-11 w-11 shrink-0 cursor-pointer overflow-hidden rounded-full border" style={{ background: c.hex }}>
                     <input type="color" value={c.hex} onChange={(e) => pColour(c.id, { hex: e.target.value })} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={`${c.name} colour`} />
                   </label>
-                  <input aria-label="Colour name" className="input min-w-0 !py-1.5" value={c.name} onChange={(e) => pColour(c.id, { name: e.target.value })} />
-                  <div className="flex shrink-0 items-center gap-1 text-sm text-neutral-600">+Rs<input type="number" min={0} aria-label={`${c.name} extra charge in rupees`} className="input !py-1.5 w-20" value={c.surcharge} onChange={(e) => pColour(c.id, { surcharge: +e.target.value })} /></div>
+                  <input aria-label="Colour name" className="input min-w-0 flex-1 basis-32 !py-1.5" value={c.name} onChange={(e) => pColour(c.id, { name: e.target.value })} />
+                  <div className="ml-auto flex shrink-0 items-center gap-1 text-sm text-neutral-600">+Rs<input type="number" min={0} aria-label={`${c.name} extra charge in rupees`} className="input !py-1.5 w-20" value={c.surcharge} onChange={(e) => pColour(c.id, { surcharge: +e.target.value })} /></div>
                   <Toggle label={`${c.name} active`} checked={c.active} onChange={(v) => pColour(c.id, { active: v })} />
                 </li>
               ))}

@@ -127,7 +127,7 @@ export function ProductConfigurator({ product }: { product: Product }) {
           <span className="w-8 text-center" aria-live="polite" aria-label={`Quantity ${qty}`}>{qty}</span>
           <button type="button" className="grid h-full w-11 place-items-center" onClick={() => setQty(qty + 1)} aria-label="Increase quantity"><Plus size={15} /></button>
         </div>
-        <button type="button" onClick={addToCart} className="btn-primary flex-1 px-4">Add to cart · <span className="normal-case">{formatRs(price * qty)}</span></button>
+        <button type="button" onClick={addToCart} className="btn-primary flex-1 px-4">Add to cart · <span className="whitespace-nowrap normal-case">{formatRs(price * qty)}</span></button>
       </div>
 
       <ul className="mt-6 space-y-2 text-sm text-neutral-600">

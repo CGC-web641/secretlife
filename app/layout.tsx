@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "Secret Life", locale: "en_LK", images: ["/brand/secretlife-logo.png"] },
   twitter: { card: "summary_large_image" },
   icons: { icon: "/brand/icon.png", apple: "/brand/icon.png" },
-  alternates: { canonical: "/" },
+  // No site-wide canonical here: child pages inherit it, which would point every page at the home page.
 };
 
 export const viewport: Viewport = { themeColor: "#111111" };

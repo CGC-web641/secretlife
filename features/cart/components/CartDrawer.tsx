@@ -3,8 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { AlertCircle, Minus, Plus, X } from "lucide-react";
 import { missingPhotos, useCart } from "./CartProvider";
-import { useDismiss } from "@/components/useDismiss";
-import { formatRs, FREE_DELIVERY } from "@/lib/data";
+import { useDismiss } from "@/components/ui/useDismiss";
+import { formatRs } from "@/lib/format";
+import { FREE_DELIVERY } from "../delivery";
 
 export function CartDrawer() {
   const { open, setOpen, lines, update, remove, subtotal } = useCart();

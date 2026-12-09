@@ -2,7 +2,7 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { ImagePlus, RefreshCw, Trash2, TriangleAlert } from "lucide-react";
-import type { UploadedPhoto } from "./CartProvider";
+import type { UploadedPhoto } from "../types";
 
 /** Files under this size are usually WhatsApp-compressed or screenshots, which print blurry. */
 const LOW_RES_BYTES = 300_000;

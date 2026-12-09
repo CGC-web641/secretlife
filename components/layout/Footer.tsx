@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Facebook, Instagram, MessageCircle } from "lucide-react";
-import { Logo } from "./Logo";
-import { NewsletterForm } from "./NewsletterForm";
+import { Logo } from "@/components/ui/Logo";
+import { NewsletterForm } from "@/features/newsletter";
 
 const social = "grid h-10 w-10 place-items-center hover:text-blush-deep";
 

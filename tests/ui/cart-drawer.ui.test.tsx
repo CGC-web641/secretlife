@@ -1,8 +1,8 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { CartDrawer } from "@/components/store/CartDrawer";
-import { formatRs, FREE_DELIVERY } from "@/lib/data";
+import { CartDrawer, FREE_DELIVERY } from "@/features/cart";
+import { formatRs } from "@/lib/format";
 import { cartLines, line, renderWithCart } from "./helpers";
 
 async function openDrawer(seed = [line()]) {

@@ -1,9 +1,9 @@
-import { AnnouncementBar } from "@/components/store/AnnouncementBar";
-import { Header } from "@/components/store/Header";
-import { Footer } from "@/components/store/Footer";
-import { CartDrawer } from "@/components/store/CartDrawer";
-import { WhatsAppButton } from "@/components/store/WhatsAppButton";
-import { SITE_URL } from "@/lib/data";
+import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { CartDrawer } from "@/features/cart";
+import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
+import { SITE_URL } from "@/lib/site";
 
 const orgJsonLd = {
   "@context": "https://schema.org",

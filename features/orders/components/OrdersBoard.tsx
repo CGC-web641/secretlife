@@ -4,9 +4,11 @@ import { useMemo, useState } from "react";
 import {
   Check, CalendarClock, CheckCircle2, Copy, Download, Gift, ImagePlus, Mail, MapPin, MessageCircle, Phone, RotateCcw, Search, Send, StickyNote, Truck, Wand2, X,
 } from "lucide-react";
-import { daysUntil, formatRs, orders as seed, orderTotal, STAGES, TEXT_FIELD_SHORT, type Order, type OrderStage, type TextField } from "@/lib/data";
-import { Modal, PageHeader } from "@/components/admin/ui";
-import { useDismiss } from "@/components/useDismiss";
+import { daysUntil, formatRs } from "@/lib/format";
+import { orders as seed, orderTotal, STAGES, type Order, type OrderStage } from "../data";
+import { TEXT_FIELD_SHORT, type TextField } from "@/features/catalog";
+import { Modal, PageHeader } from "@/components/ui/admin";
+import { useDismiss } from "@/components/ui/useDismiss";
 
 const COURIERS = ["Koombiyo", "Domex", "Pronto", "Prompt Xpress", "Sri Lanka Post"];
 // Always format in Sri Lanka time so the server-rendered HTML and the browser agree (no hydration mismatch),

@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { AlertCircle, Banknote, Building2, Check, CheckCircle2, CreditCard, ImageIcon, Pencil } from "lucide-react";
-import { missingPhotos, useCart, type CartLine, type UploadedPhoto } from "@/components/store/CartProvider";
-import { PhotoDropzone } from "@/components/store/PhotoDropzone";
-import { addOns, daysUntil, DELIVERY_FEE, formatRs, FREE_DELIVERY, TEXT_FIELD_LABELS } from "@/lib/data";
+import { DELIVERY_FEE, FREE_DELIVERY, missingPhotos, useCart, type CartLine } from "@/features/cart";
+import { addOns, TEXT_FIELD_LABELS } from "@/features/catalog";
+import { PhotoDropzone, type UploadedPhoto } from "@/features/uploads";
+import { daysUntil, formatRs } from "@/lib/format";
 
 const STEPS = ["Photos & details", "Delivery", "Payment"] as const;
 const DISTRICTS = ["Colombo", "Gampaha", "Kalutara", "Kandy", "Matale", "Nuwara Eliya", "Galle", "Matara", "Hambantota", "Jaffna", "Kurunegala", "Puttalam", "Anuradhapura", "Polonnaruwa", "Badulla", "Monaragala", "Ratnapura", "Kegalle", "Trincomalee", "Batticaloa", "Ampara", "Mannar", "Vavuniya", "Mullaitivu", "Kilinochchi"];
@@ -34,7 +35,7 @@ const SAMPLE: CartLine[] = [
     unitPrice: 3790, qty: 1, photoSlots: 0, textFields: [], photos: [], personalisation: {} },
 ];
 
-export default function CheckoutPage() {
+export function CheckoutFlow() {
   const router = useRouter();
   const { lines, update, subtotal, replaceAll, clear } = useCart();
   const [step, setStep] = useState(0);

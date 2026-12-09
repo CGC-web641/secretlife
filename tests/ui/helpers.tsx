@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { render, type RenderResult } from "@testing-library/react";
-import { CartProvider, useCart, type CartLine } from "@/components/store/CartProvider";
+import { CartProvider, useCart, type CartLine } from "@/features/cart";
 
 /** Renders the cart state as JSON so tests can assert on what a component put in the cart. */
 function CartProbe() {

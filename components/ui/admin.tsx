@@ -1,6 +1,6 @@
 "use client";
 import { X } from "lucide-react";
-import { useDismiss } from "@/components/useDismiss";
+import { useDismiss } from "@/components/ui/useDismiss";
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: React.ReactNode }) {
   return (

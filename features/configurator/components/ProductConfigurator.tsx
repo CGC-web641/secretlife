@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
 import { Check, Minus, Plus, Ruler, ShieldCheck, Sparkles } from "lucide-react";
-import { formatRs, frameColours, frameSizes, salePrice, TEXT_FIELD_LABELS, type Product, type TextField } from "@/lib/data";
-import { useCart, type UploadedPhoto } from "./CartProvider";
-import { PhotoDropzone } from "./PhotoDropzone";
-import { FrameSizeGuide } from "./FrameSizeGuide";
+import { useCart } from "@/features/cart";
+import { frameColours, frameSizes, FrameSizeGuide, salePrice, TEXT_FIELD_LABELS, type Product, type TextField } from "@/features/catalog";
+import { PhotoDropzone, type UploadedPhoto } from "@/features/uploads";
+import { formatRs } from "@/lib/format";
 
 const PLACEHOLDERS: Record<TextField, string> = {
   names: "e.g. Nethmi & Kasun", date: "e.g. 12 June 2021", message: "e.g. Five years, a lifetime to go", title: "e.g. Happy 25th Birthday",

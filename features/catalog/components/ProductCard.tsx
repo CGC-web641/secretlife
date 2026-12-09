@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { formatRs, fromPrice, salePrice, type Product } from "@/lib/data";
+import { formatRs } from "@/lib/format";
+import { fromPrice, salePrice, type Product } from "../data";
 
 /** `eager` = this card is above the fold. Cards use loading="eager" rather than `preload`: in a grid, which card is the LCP depends on the viewport, so preloading one triggers "preloaded but not used" warnings. */
 export function ProductCard({ p, eager = false, className = "" }: { p: Product; eager?: boolean; className?: string }) {

@@ -1,7 +1,7 @@
 "use client";
 import { X } from "lucide-react";
-import { frameSizes } from "@/lib/data";
-import { useDismiss } from "@/components/useDismiss";
+import { frameSizes } from "../data";
+import { useDismiss } from "@/components/ui/useDismiss";
 
 /** Visual size comparison: frames drawn to scale next to a 5'4" person silhouette. */
 export function FrameSizeGuide({ open, onClose, sizeIds }: { open: boolean; onClose: () => void; sizeIds?: string[] }) {

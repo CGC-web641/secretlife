@@ -2,7 +2,7 @@ import boundaries from "eslint-plugin-boundaries";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
-const TEST_FILES = ["**/__tests__/**", "**/*.test.ts", "tests/**"];
+const TEST_FILES = ["**/__tests__/**", "**/*.test.ts", "**/*.test.tsx", "tests/**"];
 
 // Architecture layers (CLAUDE.md, solid-oop rules). Imports must point "down" this list.
 // server/container.ts is a file, which boundaries elements can't classify; CONTAINER_IMPORT guards it.
@@ -25,6 +25,24 @@ const MODULE_INTERNALS = {
 const CONTAINER_IMPORT = {
   group: ["@/server/container"],
   message: "Only server/http and app/ use the composition root; services receive ports instead.",
+};
+
+// Frontend layers (docs/adr/0004). app/ composes; features own behaviour; components/ui is feature-free.
+const UI_ELEMENTS = [
+  { type: "route", pattern: "app" },
+  { type: "feature", pattern: "features/*", capture: ["feature"] },
+  { type: "layout", pattern: "components/layout" },
+  { type: "ui", pattern: "components/ui" },
+  { type: "ui-lib", pattern: "lib" },
+];
+const UI_FILES = ["app/**/*.{ts,tsx}", "features/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"];
+const FEATURE_INTERNALS = {
+  group: ["@/features/*/*"],
+  message: "Import a feature only through its index (@/features/<name>); inside a feature use relative paths.",
+};
+const NO_SERVER_IN_CLIENT_SAFE = {
+  group: ["@/server/*", "@/server/**"],
+  message: "Client-safe code must not import server code.",
 };
 
 const allow = (from, to) => ({ from: { element: { type: from } }, allow: { to: { element: { types: to } } } });
@@ -144,15 +162,41 @@ const eslintConfig = [
     rules: { "no-restricted-syntax": "off" },
   },
 
-  // shared/ and UI code must stay client-safe.
+  // shared/ stays client-safe.
   {
-    files: ["shared/**/*.ts", "components/**/*.{ts,tsx}"],
+    files: ["shared/**/*.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: [NO_SERVER_IN_CLIENT_SAFE] }] },
+  },
+
+  // Frontend layers: route -> layout -> feature -> ui -> lib. Features talk to each other only through index.ts.
+  {
+    files: UI_FILES,
+    plugins: { boundaries },
+    settings: {
+      "boundaries/elements": UI_ELEMENTS,
+      "import/resolver": { typescript: { alwaysTryTypes: true } },
+    },
     rules: {
-      "no-restricted-imports": [
+      "no-restricted-imports": ["error", { patterns: [DEEP_RELATIVE, FEATURE_INTERNALS] }],
+      "boundaries/dependencies": [
         "error",
-        { patterns: [{ group: ["@/server/*", "@/server/**"], message: "Client-safe code must not import server code." }] },
+        {
+          default: "disallow",
+          policies: [
+            allow("route", ["route", "layout", "feature", "ui", "ui-lib"]),
+            allow("layout", ["layout", "feature", "ui", "ui-lib"]),
+            allow("feature", ["feature", "ui", "ui-lib"]),
+            allow("ui", ["ui", "ui-lib"]),
+            allow("ui-lib", ["ui-lib"]),
+          ],
+        },
       ],
     },
+  },
+  // features/, components/ and lib/ are client-safe: no server code.
+  {
+    files: ["features/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
+    rules: { "no-restricted-imports": ["error", { patterns: [DEEP_RELATIVE, FEATURE_INTERNALS, NO_SERVER_IN_CLIENT_SAFE] }] },
   },
 
   // Tests may construct fakes, use longer functions and reach into internals.

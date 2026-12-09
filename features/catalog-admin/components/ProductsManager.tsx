@@ -2,13 +2,14 @@
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import { ImagePlus, Images, Pencil, Plus, Search, Trash2, X } from "lucide-react";
-import { categories, formatRs, frameColours, frameSizes, fromPrice, products as seed, TEXT_FIELD_LABELS, type Product, type TextField } from "@/lib/data";
-import { Modal, PageHeader, Toggle } from "@/components/admin/ui";
+import { categories, frameColours, frameSizes, fromPrice, products as seed, TEXT_FIELD_LABELS, type Product, type TextField } from "@/features/catalog";
+import { formatRs } from "@/lib/format";
+import { Modal, PageHeader, Toggle } from "@/components/ui/admin";
 
 const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 const blank = (): Product => ({ id: "", slug: "", name: "", kind: "personalised", categoryIds: [], images: [], description: "", included: [], sizePrices: [], colourIds: ["black", "white"], photoSlots: 1, textFields: [], isNew: true, status: "draft", createdAt: new Date().toISOString().slice(0, 10) });
 
-export default function ProductsPage() {
+export function ProductsManager() {
   const [list, setList] = useState<Product[]>(seed);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");

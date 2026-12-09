@@ -15,7 +15,7 @@
     "test:ui": "vitest run --project ui",
     "test:e2e": "playwright test",
     "test:coverage": "vitest run --coverage",
-    "circular": "madge --circular --extensions ts,tsx --ts-config tsconfig.json server shared",
+    "circular": "madge --circular --extensions ts,tsx --ts-config tsconfig.json server shared app features components lib",
     "check": "npm run typecheck && npm run lint && npm run circular && npm run test:coverage",
     "db:generate": "node --conditions=react-server node_modules/drizzle-kit/bin.cjs generate",
     "db:migrate": "node --conditions=react-server node_modules/drizzle-kit/bin.cjs migrate",

@@ -1,8 +1,9 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { ProductConfigurator } from "@/components/store/ProductConfigurator";
-import { formatRs, products, type Product } from "@/lib/data";
+import { ProductConfigurator } from "@/features/configurator";
+import { formatRs } from "@/lib/format";
+import { products, type Product } from "@/features/catalog";
 import { cartLines, imageFile, renderWithCart } from "./helpers";
 
 function product(slug: string): Product {

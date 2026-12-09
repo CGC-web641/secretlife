@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { SITE_URL } from "@/lib/data";
-import { CartProvider } from "@/components/store/CartProvider";
+import { SITE_URL } from "@/lib/site";
+import { CartProvider } from "@/features/cart";
 import "./globals.css";
 
 // Self-hosted fonts (no third-party request = faster LCP & better Core Web Vitals)

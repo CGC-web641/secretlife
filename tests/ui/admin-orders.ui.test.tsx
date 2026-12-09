@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { OrdersBoard } from "@/app/admin/orders/OrdersBoard";
+import { OrdersBoard } from "@/features/orders";
 
 const tab = (label: RegExp) => within(screen.getByRole("group", { name: "Order stage" })).getByRole("button", { name: label });
 

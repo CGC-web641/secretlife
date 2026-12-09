@@ -23,6 +23,12 @@
       }
     ],
     "paths": {
+      "@/features/*": [
+        "./features/*"
+      ],
+      "@/components/*": [
+        "./components/*"
+      ],
       "@/*": [
         "./*"
       ]

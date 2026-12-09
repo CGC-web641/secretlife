@@ -2,8 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
-import { PhotoDropzone } from "@/components/store/PhotoDropzone";
-import type { UploadedPhoto } from "@/components/store/CartProvider";
+import { PhotoDropzone, type UploadedPhoto } from "@/features/uploads";
 import { imageFile } from "./helpers";
 
 function Slot({ initial = null }: { initial?: UploadedPhoto | null }) {

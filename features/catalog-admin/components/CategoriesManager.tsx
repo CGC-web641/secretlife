@@ -2,13 +2,13 @@
 import Image from "next/image";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
-import { categories as seed, products, type Category } from "@/lib/data";
-import { Modal, PageHeader, Toggle } from "@/components/admin/ui";
+import { categories as seed, products, type Category } from "@/features/catalog";
+import { Modal, PageHeader, Toggle } from "@/components/ui/admin";
 
 const empty: Category = { id: "", name: "", slug: "", type: "occasion", description: "", image: "/placeholders/f-family-white.svg", visible: true, featured: false };
 const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
-export default function CategoriesPage() {
+export function CategoriesManager() {
   const [list, setList] = useState<Category[]>(seed);
   const [editing, setEditing] = useState<Category | null>(null);
   const patch = (id: string, p: Partial<Category>) => setList((l) => l.map((c) => (c.id === id ? { ...c, ...p } : c)));

@@ -1,8 +1,8 @@
 "use client";
 import { createContext, useContext, useState } from "react";
-import type { TextField } from "@/lib/data";
+import type { TextField } from "@/features/catalog";
+import type { UploadedPhoto } from "@/features/uploads";
 
-export type UploadedPhoto = { name: string; url: string; size?: number };
 export type CartLine = {
   key: string;
   slug: string;

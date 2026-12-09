@@ -3,8 +3,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu, Search, ShoppingBag, User, X } from "lucide-react";
-import { Logo } from "./Logo";
-import { useCart } from "./CartProvider";
+import { Logo } from "@/components/ui/Logo";
+import { useCart } from "@/features/cart";
 
 export const NAV = [
   { label: "New Arrivals", href: "/collections/new-arrivals" },

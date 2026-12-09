@@ -4,7 +4,7 @@ A UI prototype for **Secret Life** ("The place of secret hearts"). Customers upl
 
 The design follows **yarnndarn.lk**: a minimal, editorial look with letter-spaced uppercase type, a transparent header over the hero, and a two-column product page. It also borrows from **suwada.lk**: a "Shop by Occasion" quick-link row, a gift finder, a promise strip and gift-wrap options.
 
-Built with Next.js 15 (App Router), React 19, TypeScript and Tailwind CSS 3. **This is the UI only.** It uses mock data in `lib/data.ts` and has no backend.
+Built with Next.js 15 (App Router), React 19, TypeScript and Tailwind CSS 3. **This is the UI only.** It uses mock data in `features/catalog/data.ts` and `features/orders/data.ts`; see ADR 0004 for the folder layout.
 
 ## Run
 ```bash

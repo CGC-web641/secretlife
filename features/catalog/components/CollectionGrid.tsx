@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { fromPrice, salePrice, type Product } from "@/lib/data";
+import { fromPrice, salePrice, type Product } from "../data";
 import { ProductCard } from "./ProductCard";
 
 const SORTS = {

@@ -1,13 +1,15 @@
 "use client";
 import { useState } from "react";
 import { CheckCircle2, Plus, Trash2 } from "lucide-react";
-import { addOns as seedAddOns, DELIVERY_FEE, frameColours as seedColours, frameSizes as seedSizes, formatRs, FREE_DELIVERY, type AddOn, type FrameColour, type FrameSize } from "@/lib/data";
+import { addOns as seedAddOns, frameColours as seedColours, frameSizes as seedSizes, type AddOn, type FrameColour, type FrameSize } from "@/features/catalog";
+import { DELIVERY_FEE, FREE_DELIVERY } from "@/features/cart";
+import { formatRs } from "@/lib/format";
 
 /** Size preview: one scale for width and height so the rectangle keeps the real proportions (largest size, 30 in, = 40 px). */
 const PREVIEW_PX_PER_IN = 40 / 30;
-import { PageHeader, Toggle } from "@/components/admin/ui";
+import { PageHeader, Toggle } from "@/components/ui/admin";
 
-export default function OptionsPage() {
+export function OptionsManager() {
   const [sizes, setSizes] = useState<FrameSize[]>(seedSizes);
   const [colours, setColours] = useState<FrameColour[]>(seedColours);
   const [extras, setExtras] = useState<AddOn[]>(seedAddOns);

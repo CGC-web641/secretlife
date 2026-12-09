@@ -41,7 +41,7 @@ export type Product = {
   colourIds: string[]; // available frame colours
   photoSlots: number; // how many photos the customer must upload (0 for wall art)
   textFields: TextField[]; // personalisation text the customer can enter
-  discountPct?: number; // set => on special offer
+  discountPct?: number | undefined; // set => on special offer
   isNew: boolean;
   status: "active" | "draft";
   createdAt: string;

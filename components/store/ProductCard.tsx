@@ -9,7 +9,7 @@ export function ProductCard({ p, eager = false, className = "" }: { p: Product; 
   return (
     <Link href={`/products/${p.slug}`} className={`group block ${className}`}>
       <div className="relative aspect-[4/5] overflow-hidden bg-cream">
-        <Image src={p.images[0]} alt={p.name} fill loading={eager ? "eager" : undefined} sizes="(min-width:1024px) 25vw, 50vw" className="object-cover transition duration-700 group-hover:opacity-0" />
+        {p.images[0] && <Image src={p.images[0]} alt={p.name} fill loading={eager ? "eager" : undefined} sizes="(min-width:1024px) 25vw, 50vw" className="object-cover transition duration-700 group-hover:opacity-0" />}
         {p.images[1] && <Image src={p.images[1]} alt="" fill sizes="(min-width:1024px) 25vw, 50vw" className="object-cover opacity-0 transition duration-700 group-hover:opacity-100" />}
         <div className="absolute left-3 top-3 flex flex-col items-start gap-1">
           {p.discountPct && <span className="bg-blush-deep px-2 py-1 text-[10px] uppercase tracking-[0.15em] text-white">-{p.discountPct}%</span>}

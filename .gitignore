@@ -7,3 +7,15 @@ next-env.d.ts
 npm-debug.log*
 .DS_Store
 package-lock.json
+
+# Secrets: never commit (copy .env.example to .dev.vars or .env.local)
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# Build and tool output
+.open-next/
+.wrangler/
+coverage/

@@ -16,7 +16,10 @@ export default function CategoriesPage() {
     const j = i + d;
     if (j < 0 || j >= l.length) return l;
     const next = [...l];
-    [next[i], next[j]] = [next[j], next[i]];
+    const a = next[i], b = next[j];
+    if (!a || !b) return l;
+    next[i] = b;
+    next[j] = a;
     return next;
   });
 

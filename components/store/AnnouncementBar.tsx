@@ -29,7 +29,7 @@ export function AnnouncementBar() {
         {/* Only announce changes the visitor asked for, not the automatic rotation every 5 seconds. */}
         <p className="text-center text-[10px] uppercase tracking-[0.12em] md:text-xs md:tracking-[0.25em]" aria-live={manual ? "polite" : "off"}>
           {/* Keep "Rs" in normal case inside the upper-case bar. */}
-          {messages[i].split(/(Rs [\d,]+)/).map((part, k) => (k % 2 ? <span key={k} className="normal-case">{part}</span> : part))}
+          {(messages[i] ?? "").split(/(Rs [\d,]+)/).map((part, k) => (k % 2 ? <span key={k} className="normal-case">{part}</span> : part))}
         </p>
         <button onClick={() => go(1)} aria-label="Next announcement" className={arrow}><ChevronRight size={16} /></button>
       </div>

@@ -236,7 +236,7 @@ export default function CheckoutPage() {
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t pt-6">
           {step > 0 ? <button onClick={() => goTo(step - 1)} className="py-3 text-xs uppercase tracking-[0.2em] link-underline">← Back</button> : <Link href="/" className="py-3 text-xs uppercase tracking-[0.2em] link-underline">← Return to shop</Link>}
           {step < 2
-            ? <button onClick={next} className="btn-primary">Continue to {STEPS[step + 1].toLowerCase()}</button>
+            ? <button onClick={next} className="btn-primary">Continue to {STEPS[step + 1]?.toLowerCase()}</button>
             : (
               <div className="flex flex-col items-end gap-2">
                 <button onClick={placeOrder} disabled={!agree} aria-describedby={agree ? undefined : "agree-hint"} className="btn-primary">{payment === "card" ? "Pay now" : "Place order"} · {formatRs(total)}</button>

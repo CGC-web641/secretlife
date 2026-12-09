@@ -1,3 +1,5 @@
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
@@ -8,3 +10,7 @@ const nextConfig = {
   },
 };
 export default nextConfig;
+
+// Makes Cloudflare bindings and vars (wrangler.jsonc + .dev.vars) available through
+// getCloudflareContext() during `next dev`. No effect on builds.
+void initOpenNextCloudflareForDev();

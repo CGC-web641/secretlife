@@ -1,0 +1,48 @@
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vitest/config";
+
+const root = fileURLToPath(new URL("./", import.meta.url));
+
+export default defineConfig({
+  resolve: {
+    alias: [
+      { find: /^@\//, replacement: `${root}` },
+      // Next.js resolves `server-only` itself; outside Next it would throw on import.
+      { find: /^server-only$/, replacement: `${root}tests/setup/server-only.ts` },
+    ],
+  },
+  test: {
+    environment: "node",
+    restoreMocks: true,
+    // PGlite boots a full Postgres in WebAssembly; give the first migration time.
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
+    projects: [
+      {
+        extends: true,
+        test: { name: "unit", include: ["server/**/*.unit.test.ts", "shared/**/*.unit.test.ts"] },
+      },
+      {
+        extends: true,
+        test: {
+          name: "int",
+          include: ["server/**/*.int.test.ts", "tests/contracts/**/*.test.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: { name: "route", include: ["app/**/*.route.test.ts", "server/http/**/*.route.test.ts"] },
+      },
+    ],
+    coverage: {
+      provider: "v8",
+      include: ["server/**/*.ts", "shared/**/*.ts"],
+      exclude: ["**/__tests__/**", "server/db/migrations/**", "server/db/schema/**", "**/*.d.ts"],
+      reporter: ["text-summary", "html"],
+      thresholds: {
+        "server/modules/**": { lines: 85, branches: 80 },
+        // Add as these modules land: pricing, payments, orders/state-machine and auth need ≥ 95% lines.
+      },
+    },
+  },
+});

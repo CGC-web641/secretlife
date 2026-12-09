@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { parseEnv } from "@/server/config/env";
+import { InternalError } from "@/server/lib/errors";
+
+const PRODUCTION = {
+  APP_ENV: "production",
+  APP_URL: "https://secretlife.lk",
+  DATABASE_URL: "postgres://neon.example/db",
+  STORAGE_DRIVER: "r2",
+  R2_ACCOUNT_ID: "acc",
+  R2_ACCESS_KEY_ID: "key",
+  R2_SECRET_ACCESS_KEY: "secret-value-123",
+  EMAIL_DRIVER: "resend",
+  RESEND_API_KEY: "re_123",
+  EMAIL_FROM: "Secret Life <orders@secretlife.lk>",
+  PAYHERE_DRIVER: "http",
+  PAYHERE_MODE: "live",
+  PAYHERE_MERCHANT_ID: "1210000",
+  PAYHERE_MERCHANT_SECRET: "merchant-secret",
+  PAYHERE_APP_ID: "app",
+  PAYHERE_APP_SECRET: "app-secret",
+  CRON_SECRET: "c".repeat(32),
+  TOTP_ENCRYPTION_KEY: "a2V5",
+} as const;
+
+function problems(source: Record<string, unknown>): string {
+  try {
+    parseEnv(source);
+    return "";
+  } catch (error) {
+    expect(error).toBeInstanceOf(InternalError);
+    return (error as Error).message;
+  }
+}
+
+describe("parseEnv", () => {
+  it("gives safe local defaults with nothing set", () => {
+    const env = parseEnv({});
+    expect(env).toMatchObject({ APP_ENV: "development", STORAGE_DRIVER: "memory", EMAIL_DRIVER: "memory", PAYHERE_DRIVER: "fake" });
+  });
+
+  it("treats empty strings as unset", () => {
+    expect(parseEnv({ DATABASE_URL: "", RESEND_API_KEY: "  " }).DATABASE_URL).toBeUndefined();
+  });
+
+  it("accepts a complete production config", () => {
+    expect(parseEnv(PRODUCTION).APP_ENV).toBe("production");
+  });
+
+  it("refuses production with fake drivers or missing secrets, naming the keys", () => {
+    const message = problems({ APP_ENV: "production", APP_URL: "https://secretlife.lk" });
+    for (const fragment of ["DATABASE_URL", "CRON_SECRET", "TOTP_ENCRYPTION_KEY", "STORAGE_DRIVER", "EMAIL_DRIVER", "PAYHERE_DRIVER"]) {
+      expect(message).toContain(fragment);
+    }
+  });
+
+  it("refuses PayHere sandbox in production but allows it in staging", () => {
+    expect(problems({ ...PRODUCTION, PAYHERE_MODE: "sandbox" })).toContain("PAYHERE_MODE");
+    expect(problems({ ...PRODUCTION, APP_ENV: "staging", PAYHERE_MODE: "sandbox" })).toBe("");
+  });
+
+  it("refuses a non-https APP_URL when deployed", () => {
+    expect(problems({ ...PRODUCTION, APP_URL: "http://secretlife.lk" })).toContain("APP_URL");
+  });
+
+  it("requires the credentials of a selected driver in every environment", () => {
+    expect(problems({ STORAGE_DRIVER: "r2" })).toContain("R2_ACCESS_KEY_ID");
+    expect(problems({ EMAIL_DRIVER: "resend" })).toContain("RESEND_API_KEY");
+    expect(problems({ PAYHERE_DRIVER: "http" })).toContain("PAYHERE_MERCHANT_SECRET");
+  });
+
+  it("refuses a short CRON_SECRET", () => {
+    expect(problems({ CRON_SECRET: "short" })).toContain("CRON_SECRET");
+  });
+
+  it("never includes secret values in the error", () => {
+    const message = problems({ ...PRODUCTION, CRON_SECRET: "tooshort-but-secret" });
+    expect(message).not.toContain("tooshort-but-secret");
+    expect(message).not.toContain("merchant-secret");
+  });
+});

@@ -15,7 +15,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
         ))}
       </div>
       <div className="relative aspect-[4/5] flex-1 overflow-hidden bg-cream">
-        <Image src={images[active]} alt={`${name} — image ${active + 1}`} fill preload sizes="(min-width:768px) 45vw, 100vw" className="object-cover" />
+        {images[active] && <Image src={images[active]} alt={`${name} — image ${active + 1}`} fill preload sizes="(min-width:768px) 45vw, 100vw" className="object-cover" />}
       </div>
     </div>
   );

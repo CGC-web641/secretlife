@@ -1,0 +1,101 @@
+import "server-only";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { z } from "zod";
+import { InternalError } from "@/server/lib/errors";
+
+const optionalString = z
+  .string()
+  .trim()
+  .transform((value) => (value === "" ? undefined : value))
+  .optional();
+
+const EnvShape = z.object({
+  APP_ENV: z.enum(["development", "test", "staging", "production"]).default("development"),
+  APP_URL: z.url().default("http://localhost:3000"),
+  LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
+  DATABASE_URL: optionalString,
+  STORAGE_DRIVER: z.enum(["r2", "memory"]).default("memory"),
+  R2_ACCOUNT_ID: optionalString,
+  R2_ACCESS_KEY_ID: optionalString,
+  R2_SECRET_ACCESS_KEY: optionalString,
+  R2_PRIVATE_BUCKET: z.string().min(1).default("secretlife-private"),
+  R2_PUBLIC_BUCKET: z.string().min(1).default("secretlife-public"),
+  EMAIL_DRIVER: z.enum(["resend", "memory"]).default("memory"),
+  RESEND_API_KEY: optionalString,
+  EMAIL_FROM: optionalString,
+  PAYHERE_DRIVER: z.enum(["http", "fake"]).default("fake"),
+  PAYHERE_MODE: z.enum(["sandbox", "live"]).default("sandbox"),
+  PAYHERE_MERCHANT_ID: optionalString,
+  PAYHERE_MERCHANT_SECRET: optionalString,
+  PAYHERE_APP_ID: optionalString,
+  PAYHERE_APP_SECRET: optionalString,
+  CRON_SECRET: optionalString.pipe(z.string().min(32).optional()),
+  TOTP_ENCRYPTION_KEY: optionalString,
+  SENTRY_DSN: optionalString.pipe(z.url().optional()),
+});
+
+type RawEnv = z.output<typeof EnvShape>;
+
+/** Keys that must be set (and drivers that must be real) outside development and tests. */
+function deployedRequirements(env: RawEnv): string[] {
+  const problems: string[] = [];
+  const need = (key: keyof RawEnv): void => {
+    if (env[key] === undefined) problems.push(`${key} is required`);
+  };
+  need("DATABASE_URL");
+  need("CRON_SECRET");
+  need("TOTP_ENCRYPTION_KEY");
+  if (env.STORAGE_DRIVER !== "r2") problems.push("STORAGE_DRIVER must be r2");
+  if (env.EMAIL_DRIVER !== "resend") problems.push("EMAIL_DRIVER must be resend");
+  if (env.PAYHERE_DRIVER !== "http") problems.push("PAYHERE_DRIVER must be http");
+  if (env.APP_ENV === "production" && env.PAYHERE_MODE !== "live") problems.push("PAYHERE_MODE must be live");
+  if (!env.APP_URL.startsWith("https://")) problems.push("APP_URL must use https");
+  return problems;
+}
+
+/** Keys a selected driver needs, in every environment. */
+function driverRequirements(env: RawEnv): string[] {
+  const required: (keyof RawEnv)[] = [];
+  if (env.STORAGE_DRIVER === "r2") required.push("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY");
+  if (env.EMAIL_DRIVER === "resend") required.push("RESEND_API_KEY", "EMAIL_FROM");
+  if (env.PAYHERE_DRIVER === "http") {
+    required.push("PAYHERE_MERCHANT_ID", "PAYHERE_MERCHANT_SECRET", "PAYHERE_APP_ID", "PAYHERE_APP_SECRET");
+  }
+  return required.filter((key) => env[key] === undefined).map((key) => `${key} is required`);
+}
+
+export const EnvSchema = EnvShape.superRefine((env, ctx) => {
+  const deployed = env.APP_ENV === "staging" || env.APP_ENV === "production";
+  const problems = [...driverRequirements(env), ...(deployed ? deployedRequirements(env) : [])];
+  for (const message of problems) ctx.addIssue({ code: "custom", message });
+});
+
+export type Env = z.output<typeof EnvSchema>;
+
+/**
+ * Validates configuration. The error names the keys that are wrong but never their values,
+ * so it is safe to log.
+ */
+export function parseEnv(source: Readonly<Record<string, unknown>>): Env {
+  const result = EnvSchema.safeParse(source);
+  if (result.success) return result.data;
+  const details = result.error.issues
+    .map((issue) => (issue.path.length > 0 ? `${issue.path.join(".")}: ${issue.message}` : issue.message))
+    .join("; ");
+  throw new InternalError(`Invalid configuration: ${details}`);
+}
+
+/**
+ * Loads config for the current request: Cloudflare vars and secrets (also available in
+ * `next dev` through the OpenNext dev proxy) layered over `process.env`.
+ * This file and server/container.ts are the only places that read the platform environment.
+ */
+export function loadEnv(): Env {
+  let cloudflareEnv: Record<string, unknown> = {};
+  try {
+    cloudflareEnv = { ...getCloudflareContext().env };
+  } catch {
+    // Not running inside the Cloudflare runtime or dev proxy (e.g. a plain Node script).
+  }
+  return parseEnv({ ...process.env, ...cloudflareEnv });
+}

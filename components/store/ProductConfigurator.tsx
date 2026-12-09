@@ -17,8 +17,8 @@ const slotGrid = (n: number) => (n <= 2 ? "grid-cols-2 sm:grid-cols-3" : "grid-c
 export function ProductConfigurator({ product }: { product: Product }) {
   const sizes = product.sizePrices.map((sp) => ({ ...frameSizes.find((s) => s.id === sp.sizeId)!, price: sp.price }));
   const colours = frameColours.filter((c) => product.colourIds.includes(c.id) && c.active);
-  const [sizeId, setSizeId] = useState(sizes[0].id);
-  const [colourId, setColourId] = useState(colours[0].id);
+  const [sizeId, setSizeId] = useState(sizes[0]?.id ?? "");
+  const [colourId, setColourId] = useState(colours[0]?.id ?? "");
   const [qty, setQty] = useState(1);
   const [photos, setPhotos] = useState<(UploadedPhoto | null)[]>(() => Array(product.photoSlots).fill(null));
   const [text, setText] = useState<Partial<Record<TextField, string>>>({});
@@ -35,7 +35,7 @@ export function ProductConfigurator({ product }: { product: Product }) {
 
   const addToCart = () => {
     add({
-      slug: product.slug, name: product.name, image: product.images[0], kind: product.kind,
+      slug: product.slug, name: product.name, image: product.images[0] ?? "", kind: product.kind,
       sizeLabel: `${size.label} · ${size.dims}`, colourName: colour.name, colourHex: colour.hex,
       unitPrice: price, qty, photoSlots: product.photoSlots, textFields: product.textFields, photos, personalisation: text, instructions,
     });

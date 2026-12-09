@@ -1,0 +1,27 @@
+// Cloudflare Workers config for the OpenNext build.
+// Secrets (DATABASE_URL, R2 keys, RESEND_API_KEY, PAYHERE_*, CRON_SECRET, TOTP_ENCRYPTION_KEY)
+// are set with `wrangler secret put`, never here.
+// TODO: add `env.staging` / `env.production` blocks, cron triggers (jobs module) and the
+// custom worker entry (worker/index.ts) when those modules are built.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "secretlife",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "secretlife" }
+  ],
+  "observability": { "enabled": true },
+  "vars": {
+    "APP_ENV": "development",
+    "STORAGE_DRIVER": "memory",
+    "EMAIL_DRIVER": "memory",
+    "PAYHERE_DRIVER": "fake",
+    "PAYHERE_MODE": "sandbox"
+  }
+}

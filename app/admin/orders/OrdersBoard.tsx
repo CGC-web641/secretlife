@@ -236,7 +236,7 @@ function ProofModal({ o, onClose, onSend }: { o: Order | null; onClose: () => vo
   const [img, setImg] = useState<string | null>(null);
   const [via, setVia] = useState<"whatsapp" | "email">("whatsapp");
   if (!o) return null;
-  const preview = img ?? (o.items[0].name.includes("Collage") ? "/placeholders/proof-3.svg" : "/placeholders/proof-1.svg");
+  const preview = img ?? (o.items[0]?.name.includes("Collage") ? "/placeholders/proof-3.svg" : "/placeholders/proof-1.svg");
   return (
     <Modal open onClose={onClose} title={`Send proof · #${o.number}`}
       footer={<><button className="abtn-light" onClick={onClose}>Cancel</button><button className="abtn-dark" onClick={() => onSend(preview)}><Send size={15} /> Send to customer</button></>}>
@@ -273,7 +273,7 @@ function ChangesModal({ o, onClose, onSave }: { o: Order | null; onClose: () => 
 }
 
 function ShipModal({ o, onClose, onShip }: { o: Order | null; onClose: () => void; onShip: (courier: string, tracking: string) => void }) {
-  const [courier, setCourier] = useState(COURIERS[0]);
+  const [courier, setCourier] = useState(COURIERS[0] ?? "");
   const [tracking, setTracking] = useState("");
   if (!o) return null;
   return (

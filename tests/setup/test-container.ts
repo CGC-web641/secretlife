@@ -1,0 +1,65 @@
+import { FakeClock } from "@/server/adapters/clock";
+import { MemoryEmailAdapter } from "@/server/adapters/email/memory";
+import { FakeImageProcessor } from "@/server/adapters/image/fake";
+import { FakePayHereClient } from "@/server/adapters/payhere/fake";
+import { SeededRandom } from "@/server/adapters/random";
+import { PostgresRateLimiter } from "@/server/adapters/rate-limit/postgres";
+import { MemoryStorageAdapter } from "@/server/adapters/storage/memory";
+import { parseEnv } from "@/server/config/env";
+import { assembleContainer, wireServices, type Container, type Ports, type Services } from "@/server/container";
+import type { Db } from "@/server/db/client";
+import { DrizzleTransactionManager } from "@/server/db/transaction";
+import { ANONYMOUS, type Actor, type RequestContext } from "@/server/domain/request-context";
+import { DrizzleAuditLog } from "@/server/lib/audit/infra/drizzle-audit-log.repository";
+import { enforceRateLimit } from "@/server/adapters/rate-limit/types";
+import { MemoryLogger } from "@/server/lib/logger";
+import { DrizzleOutbox } from "@/server/lib/outbox/infra/drizzle-outbox.repository";
+
+/** Ports with their concrete fake types, so tests can inspect them (`email.sent`, `clock.advance`). */
+export interface TestPorts extends Ports {
+  readonly clock: FakeClock;
+  readonly random: SeededRandom;
+  readonly log: MemoryLogger;
+  readonly storage: MemoryStorageAdapter;
+  readonly image: FakeImageProcessor;
+  readonly email: MemoryEmailAdapter;
+  readonly payhere: FakePayHereClient;
+}
+
+export type TestContainer = Container & { readonly ports: TestPorts };
+
+export function createTestPorts(db: Db, options: { readonly seed?: number; readonly now?: string } = {}): TestPorts {
+  const clock = new FakeClock(options.now);
+  const random = new SeededRandom(options.seed);
+  return {
+    db,
+    tx: new DrizzleTransactionManager(db),
+    clock,
+    random,
+    log: new MemoryLogger(),
+    storage: new MemoryStorageAdapter(clock),
+    image: new FakeImageProcessor(),
+    email: new MemoryEmailAdapter(),
+    payhere: new FakePayHereClient(),
+    rateLimiter: new PostgresRateLimiter(db, clock),
+    audit: new DrizzleAuditLog(clock, random),
+    outbox: new DrizzleOutbox(clock, random),
+  };
+}
+
+export function testRequestContext(actor: Actor = ANONYMOUS, overrides: Partial<RequestContext> = {}): RequestContext {
+  return { actor, requestId: "req-test-0001", ip: "203.0.113.10", ...overrides };
+}
+
+/** Same wiring as production (`wireServices`), with fakes and a PGlite database. */
+export function createTestContainer(db: Db, options: { readonly actor?: Actor; readonly seed?: number } = {}): TestContainer {
+  const ports = createTestPorts(db, options.seed === undefined ? {} : { seed: options.seed });
+  const services: Services = wireServices(ports);
+  return assembleContainer(services, {
+    env: parseEnv({ APP_ENV: "test" }),
+    rc: testRequestContext(options.actor),
+    ports,
+    enforceRateLimit: (key, rule) => enforceRateLimit(ports.rateLimiter, key, rule),
+    dispose: async () => {},
+  }) as TestContainer;
+}

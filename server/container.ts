@@ -1,0 +1,168 @@
+import "server-only";
+import { SystemClock, type Clock } from "@/server/adapters/clock";
+import { MemoryEmailAdapter } from "@/server/adapters/email/memory";
+import { ResendEmailAdapter } from "@/server/adapters/email/resend";
+import type { EmailAdapter } from "@/server/adapters/email/types";
+import { FakeImageProcessor } from "@/server/adapters/image/fake";
+import type { ImageProcessor } from "@/server/adapters/image/types";
+import { FakePayHereClient } from "@/server/adapters/payhere/fake";
+import type { PayHereClient } from "@/server/adapters/payhere/types";
+import { CryptoRandom, type Random } from "@/server/adapters/random";
+import { PostgresRateLimiter } from "@/server/adapters/rate-limit/postgres";
+import { enforceRateLimit, type RateLimiter, type RateLimitRule } from "@/server/adapters/rate-limit/types";
+import { MemoryStorageAdapter } from "@/server/adapters/storage/memory";
+import { R2StorageAdapter } from "@/server/adapters/storage/r2";
+import type { StorageAdapter } from "@/server/adapters/storage/types";
+import { loadEnv, type Env } from "@/server/config/env";
+import { createNeonDb, type Db, type DbHandle } from "@/server/db/client";
+import { DrizzleTransactionManager, type TransactionManager } from "@/server/db/transaction";
+import { ANONYMOUS, type Actor, type RequestContext } from "@/server/domain/request-context";
+import type { AuditLog } from "@/server/lib/audit/audit-log";
+import { DrizzleAuditLog } from "@/server/lib/audit/infra/drizzle-audit-log.repository";
+import { InternalError } from "@/server/lib/errors";
+import { clientIp } from "@/server/lib/http";
+import { JsonLogger, type Logger } from "@/server/lib/logger";
+import { DrizzleOutbox } from "@/server/lib/outbox/infra/drizzle-outbox.repository";
+import type { Outbox } from "@/server/lib/outbox/outbox";
+import { createHealthModule, type HealthService } from "@/server/modules/health";
+
+/** Everything services may depend on. Services receive only the ports they need. */
+export interface Ports {
+  readonly db: Db;
+  readonly tx: TransactionManager;
+  readonly clock: Clock;
+  readonly random: Random;
+  readonly log: Logger;
+  readonly storage: StorageAdapter;
+  readonly image: ImageProcessor;
+  readonly email: EmailAdapter;
+  readonly payhere: PayHereClient;
+  readonly rateLimiter: RateLimiter;
+  readonly audit: AuditLog;
+  readonly outbox: Outbox;
+}
+
+/** Module services. Add each module's factory output here as modules are built. */
+export interface Services {
+  readonly health: HealthService;
+}
+
+export interface Container extends Services {
+  readonly env: Env;
+  readonly rc: RequestContext;
+  readonly ports: Ports;
+  /** Records a hit and throws RateLimitedError when over the limit. */
+  enforceRateLimit(key: string, rule: RateLimitRule): Promise<void>;
+  /** Releases per-request resources (the database pool). Call once the response is ready. */
+  dispose(): Promise<void>;
+}
+
+/** Builds a value on first use, then reuses it for the rest of the request. */
+function lazy<T>(factory: () => T): () => T {
+  let box: { readonly value: T } | undefined;
+  return () => (box ??= { value: factory() }).value;
+}
+
+/**
+ * Wires module services from ports, each built on first use so a request only constructs
+ * (and connects) what it touches. Shared by production and test containers.
+ */
+export function wireServices(ports: Ports): Services {
+  const health = lazy(() => createHealthModule(ports).health);
+  return {
+    get health() { return health(); },
+  };
+}
+
+/**
+ * Builds a container object without invoking the services' lazy getters
+ * (object spread would call every getter and build every module).
+ */
+export function assembleContainer(services: Services, rest: Omit<Container, keyof Services>): Container {
+  return Object.defineProperties({ ...rest }, Object.getOwnPropertyDescriptors(services)) as Container;
+}
+
+function notBuiltYet(port: string, module: string): never {
+  throw new InternalError(`${port} for deployed environments is implemented in the ${module} module`);
+}
+
+function createStorage(env: Env, clock: Clock): StorageAdapter {
+  if (env.STORAGE_DRIVER === "memory") return new MemoryStorageAdapter(clock);
+  const { R2_ACCOUNT_ID: accountId, R2_ACCESS_KEY_ID: accessKeyId, R2_SECRET_ACCESS_KEY: secretAccessKey } = env;
+  if (!accountId || !accessKeyId || !secretAccessKey) throw new InternalError("R2 credentials are not set");
+  const buckets = { private: env.R2_PRIVATE_BUCKET, public: env.R2_PUBLIC_BUCKET };
+  return new R2StorageAdapter({ accountId, accessKeyId, secretAccessKey, buckets }, clock);
+}
+
+function createEmail(env: Env): EmailAdapter {
+  if (env.EMAIL_DRIVER === "memory") return new MemoryEmailAdapter();
+  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) throw new InternalError("Resend settings are not set");
+  return new ResendEmailAdapter({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM });
+}
+
+function isDeployed(env: Env): boolean {
+  return env.APP_ENV === "staging" || env.APP_ENV === "production";
+}
+
+function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
+  const clock = new SystemClock();
+  const random = new CryptoRandom();
+  const log = new JsonLogger({ level: env.LOG_LEVEL, now: () => clock.now() }).child({ requestId: rc.requestId });
+  const db = lazy(() => {
+    if (!env.DATABASE_URL) throw new InternalError("DATABASE_URL is not set");
+    const handle = createNeonDb(env.DATABASE_URL);
+    handles.push(handle);
+    return handle.db;
+  });
+  const tx = lazy(() => new DrizzleTransactionManager(db()));
+  const storage = lazy(() => createStorage(env, clock));
+  const email = lazy(() => createEmail(env));
+  const rateLimiter = lazy(() => new PostgresRateLimiter(db(), clock));
+  const image = lazy(() => (isDeployed(env) ? notBuiltYet("ImageProcessor", "uploads") : new FakeImageProcessor()));
+  const payhere = lazy(() =>
+    env.PAYHERE_DRIVER === "http" ? notBuiltYet("PayHereClient", "payments") : new FakePayHereClient(),
+  );
+  const audit = new DrizzleAuditLog(clock, random);
+  const outbox = new DrizzleOutbox(clock, random);
+  return {
+    get db() { return db(); },
+    get tx() { return tx(); },
+    get storage() { return storage(); },
+    get email() { return email(); },
+    get rateLimiter() { return rateLimiter(); },
+    get image() { return image(); },
+    get payhere() { return payhere(); },
+    clock, random, log, audit, outbox,
+  };
+}
+
+/**
+ * Composition root: the only place (besides tests) that constructs concrete adapters and
+ * repositories. Built per request because database pools can't be shared across requests
+ * on Workers. Ports are created lazily, so a request only opens what it uses.
+ */
+export function createContainer(env: Env, rc: RequestContext): Container {
+  const handles: DbHandle[] = [];
+  const ports = createPorts(env, rc, handles);
+  return assembleContainer(wireServices(ports), {
+    env,
+    rc,
+    ports,
+    enforceRateLimit: (key, rule) => enforceRateLimit(ports.rateLimiter, key, rule),
+    dispose: async () => {
+      await Promise.allSettled(handles.splice(0).map((handle) => handle.close()));
+    },
+  });
+}
+
+/** Container for a route handler or server action: loads config and builds the RequestContext. */
+export function createRequestContainer(request: Request, actor: Actor = ANONYMOUS): Container {
+  const env = loadEnv();
+  return createContainer(env, { actor, requestId: new CryptoRandom().uuid(), ip: clientIp(request) });
+}
+
+/** Logger for failures that happen before a container exists (e.g. invalid configuration). */
+export function createFallbackLogger(): Logger {
+  const clock = new SystemClock();
+  return new JsonLogger({ level: "info", now: () => clock.now() });
+}

@@ -102,7 +102,7 @@ export default function OverviewPage() {
           <ul className="mt-4 divide-y">
             {top.map((p, i) => (
               <li key={p.id} className="flex items-center gap-3 py-2.5">
-                <div className="relative h-11 w-9 overflow-hidden rounded bg-cream"><Image src={p.images[0]} alt="" fill sizes="36px" className="object-cover" /></div>
+                <div className="relative h-11 w-9 overflow-hidden rounded bg-cream">{p.images[0] && <Image src={p.images[0]} alt="" fill sizes="36px" className="object-cover" />}</div>
                 <p className="min-w-0 flex-1 truncate text-sm">{p.name}</p>
                 <span className="text-xs tabular-nums text-neutral-600">{[18, 14, 9, 7][i]} sold</span>
               </li>

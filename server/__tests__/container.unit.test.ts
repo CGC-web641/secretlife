@@ -30,7 +30,7 @@ const DEPLOYED = {
   PAYHERE_APP_ID: "a",
   PAYHERE_APP_SECRET: "b",
   CRON_SECRET: "c".repeat(32),
-  TOTP_ENCRYPTION_KEY: "k",
+  AUTH_ENCRYPTION_KEY: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
   ADMIN_ALERT_EMAIL: "owner@secretlife.lk",
 };
 

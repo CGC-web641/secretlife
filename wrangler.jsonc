@@ -1,5 +1,5 @@
 // Cloudflare Workers config for the OpenNext build.
-// Secrets (DATABASE_URL, R2 keys, RESEND_API_KEY, PAYHERE_*, CRON_SECRET, TOTP_ENCRYPTION_KEY)
+// Secrets (DATABASE_URL, R2 keys, RESEND_API_KEY, PAYHERE_*, CRON_SECRET, AUTH_ENCRYPTION_KEY)
 // are set with `wrangler secret put`, never here.
 // Non-secret per-environment vars to add with the env blocks: APP_URL, ADMIN_ALERT_EMAIL.
 // TODO: add `env.staging` / `env.production` blocks, cron triggers (jobs module) and the

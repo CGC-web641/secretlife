@@ -5,13 +5,15 @@ import { daysUntil, formatRs } from "@/lib/format";
 import { orders, orderTotal, STAGES } from "@/features/orders";
 import { products } from "@/features/catalog";
 import { PageHeader, Stat } from "@/components/ui/admin";
+import { requireAdminPage } from "@/server/http/next-admin";
 
 const week = [
   { d: "Sun", v: 18400 }, { d: "Mon", v: 12900 }, { d: "Tue", v: 21300 }, { d: "Wed", v: 16800 },
   { d: "Thu", v: 24600 }, { d: "Fri", v: 31400 }, { d: "Sat", v: 27650 },
 ];
 
-export default function OverviewPage() {
+export default async function OverviewPage() {
+  await requireAdminPage();
   const open = orders.filter((o) => o.stage !== "shipped");
   const revenue = orders.reduce((a, o) => a + orderTotal(o), 0);
   const dueSoon = open.filter((o) => o.neededBy).sort((a, b) => a.neededBy!.localeCompare(b.neededBy!));

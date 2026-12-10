@@ -17,10 +17,18 @@ const PAGES: SmokePage[] = [
       await expect(page.getByRole("heading", { level: 1, name: "Your photos & personalisation" })).toBeVisible();
     },
   },
-  { name: "admin", path: "/admin" },
-  { name: "admin-orders", path: "/admin/orders" },
-  { name: "admin-products", path: "/admin/products" },
+  // Admin pages need a staff session now (prompt 03); signed-in admin screens are covered by
+  // admin-auth.spec.ts once e2e has a database (prompt 16).
+  { name: "admin-login", path: "/admin/login" },
 ];
+
+test("signed-out visitors to the admin area are sent to the staff sign-in page", async ({ page }) => {
+  for (const path of ["/admin", "/admin/orders", "/admin/settings/users"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/admin\/login$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Staff sign in" })).toBeVisible();
+  }
+});
 
 /** Loads every lazy image and waits for fonts, so the full-page screenshot is complete. */
 async function settle(page: Page): Promise<void> {

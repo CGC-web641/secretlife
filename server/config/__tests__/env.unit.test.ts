@@ -21,6 +21,7 @@ const PRODUCTION = {
   PAYHERE_APP_SECRET: "app-secret",
   CRON_SECRET: "c".repeat(32),
   TOTP_ENCRYPTION_KEY: "a2V5",
+  ADMIN_ALERT_EMAIL: "owner@secretlife.lk",
 } as const;
 
 function problems(source: Record<string, unknown>): string {
@@ -49,7 +50,7 @@ describe("parseEnv", () => {
 
   it("refuses production with fake drivers or missing secrets, naming the keys", () => {
     const message = problems({ APP_ENV: "production", APP_URL: "https://secretlife.lk" });
-    for (const fragment of ["DATABASE_URL", "CRON_SECRET", "TOTP_ENCRYPTION_KEY", "STORAGE_DRIVER", "EMAIL_DRIVER", "PAYHERE_DRIVER"]) {
+    for (const fragment of ["DATABASE_URL", "CRON_SECRET", "TOTP_ENCRYPTION_KEY", "ADMIN_ALERT_EMAIL", "STORAGE_DRIVER", "EMAIL_DRIVER", "PAYHERE_DRIVER"]) {
       expect(message).toContain(fragment);
     }
   });
@@ -67,6 +68,14 @@ describe("parseEnv", () => {
     expect(problems({ STORAGE_DRIVER: "r2" })).toContain("R2_ACCESS_KEY_ID");
     expect(problems({ EMAIL_DRIVER: "resend" })).toContain("RESEND_API_KEY");
     expect(problems({ PAYHERE_DRIVER: "http" })).toContain("PAYHERE_MERCHANT_SECRET");
+  });
+
+  it("refuses an ADMIN_ALERT_EMAIL that is not an email address", () => {
+    expect(problems({ ADMIN_ALERT_EMAIL: "not-an-email" })).toContain("ADMIN_ALERT_EMAIL");
+  });
+
+  it("leaves ADMIN_ALERT_EMAIL optional in development", () => {
+    expect(parseEnv({}).ADMIN_ALERT_EMAIL).toBeUndefined();
   });
 
   it("refuses a short CRON_SECRET", () => {

@@ -4,6 +4,7 @@ import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/features/cart";
 import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
 import { SITE_URL } from "@/lib/site";
+import { JsonLd } from "@/components/ui/JsonLd";
 
 const orgJsonLd = {
   "@context": "https://schema.org",
@@ -26,7 +27,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
       <Footer />
       <CartDrawer />
       <WhatsAppButton />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
+      <JsonLd data={orgJsonLd} />
     </>
   );
 }

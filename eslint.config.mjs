@@ -34,6 +34,8 @@ const UI_ELEMENTS = [
   { type: "layout", pattern: "components/layout" },
   { type: "ui", pattern: "components/ui" },
   { type: "ui-lib", pattern: "lib" },
+  // Client-safe code shared with the server (form schemas, formatting, mock data until the services land).
+  { type: "shared", pattern: "shared" },
 ];
 const UI_FILES = ["app/**/*.{ts,tsx}", "features/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"];
 const FEATURE_INTERNALS = {
@@ -43,6 +45,11 @@ const FEATURE_INTERNALS = {
 const NO_SERVER_IN_CLIENT_SAFE = {
   group: ["@/server/*", "@/server/**"],
   message: "Client-safe code must not import server code.",
+};
+
+const SHARED_IS_A_LEAF = {
+  group: ["@/app/*", "@/app/**", "@/features/*", "@/features/**", "@/components/*", "@/components/**", "@/lib/*"],
+  message: "shared/ is imported by both the UI and the server, so it must not import UI code.",
 };
 
 const allow = (from, to) => ({ from: { element: { type: from } }, allow: { to: { element: { types: to } } } });
@@ -67,6 +74,16 @@ const eslintConfig = [
       "no-eval": "error",
       "no-implied-eval": "error",
     },
+  },
+
+  // No raw HTML injection. JSON-LD goes through components/ui/JsonLd.tsx, the one exception.
+  {
+    files: ["**/*.tsx"],
+    rules: { "react/no-danger": "error" },
+  },
+  {
+    files: ["components/ui/JsonLd.tsx"],
+    rules: { "react/no-danger": "off" },
   },
 
   // Server, shared and worker code: type-aware rules, size limits, layer boundaries.
@@ -162,10 +179,10 @@ const eslintConfig = [
     rules: { "no-restricted-syntax": "off" },
   },
 
-  // shared/ stays client-safe.
+  // shared/ stays client-safe and is a leaf: both the UI and the server import it, so it imports neither.
   {
     files: ["shared/**/*.ts"],
-    rules: { "no-restricted-imports": ["error", { patterns: [NO_SERVER_IN_CLIENT_SAFE] }] },
+    rules: { "no-restricted-imports": ["error", { patterns: [DEEP_RELATIVE, NO_SERVER_IN_CLIENT_SAFE, SHARED_IS_A_LEAF] }] },
   },
 
   // Frontend layers: route -> layout -> feature -> ui -> lib. Features talk to each other only through index.ts.
@@ -183,11 +200,11 @@ const eslintConfig = [
         {
           default: "disallow",
           policies: [
-            allow("route", ["route", "layout", "feature", "ui", "ui-lib"]),
-            allow("layout", ["layout", "feature", "ui", "ui-lib"]),
-            allow("feature", ["feature", "ui", "ui-lib"]),
-            allow("ui", ["ui", "ui-lib"]),
-            allow("ui-lib", ["ui-lib"]),
+            allow("route", ["route", "layout", "feature", "ui", "ui-lib", "shared"]),
+            allow("layout", ["layout", "feature", "ui", "ui-lib", "shared"]),
+            allow("feature", ["feature", "ui", "ui-lib", "shared"]),
+            allow("ui", ["ui", "ui-lib", "shared"]),
+            allow("ui-lib", ["ui-lib", "shared"]),
           ],
         },
       ],

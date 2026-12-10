@@ -19,7 +19,8 @@ As the backend modules land, each frontend area needs a clear owner and an impor
 | `components/layout/` | Site chrome: `AnnouncementBar`, `Header`, `Footer`, `WhatsAppButton`, `AdminSidebar` | features, ui, lib |
 | `features/<name>/` | One area of behaviour: `components/`, data, hooks. **`index.ts` is the only public entry.** | other features (through `index.ts` only), ui, lib |
 | `components/ui/` | Feature-free primitives: `Logo`, `SectionHeading`, admin `Modal`/`PageHeader`/`Toggle`/`Stat`, `useDismiss` | ui, lib |
-| `lib/` | Feature-free helpers: `format.ts`, `site.ts` | lib |
+| `lib/` | Feature-free helpers: `format.ts`, `site.ts`, `json-ld.ts` | lib |
+| `shared/` | Client-safe code the server also uses: formatting, form schemas, and the mock data in `shared/mock-data/` (amendment 2026-12-10) | nothing outside `shared/` |
 
 **Features:**
 - `cart`: provider, drawer, delivery constants
@@ -58,4 +59,9 @@ As the backend modules land, each frontend area needs a clear owner and an impor
 - A new frontend area is a new `features/<name>/` with an `index.ts`. Lint shows any import that crosses layers the wrong way.
 - Barrels re-export `"use client"` components next to plain data. Next keeps the client boundary per module, so this is safe. A barrel may pull a few extra modules into a client bundle until tree-shaking removes them.
 - **History:** the moves landed as a pure-rename commit, followed by an import-update commit. `git log --follow` works on every moved file.
-- **Mock data:** `features/catalog/data.ts` and `features/orders/data.ts` are mock data. They are replaced by service calls (through props or server actions) when the catalog and orders modules land. Until then, the admin screens use the same mock source as before.
+- **Mock data:** the records live in `shared/mock-data/` (see the amendment below), and `features/catalog/data.ts` and `features/orders/data.ts` hold the UI helpers over them. Both are replaced by service calls (through props or server actions) when the catalog and orders modules land.
+
+## Amendment (2026-12-10): mock data in `shared/`
+- **Why:** prompt 01 puts the mock catalogue in `shared/mock-data.ts`, so the dev seed (prompt 02, under `server/db/`) and the UI read one source. `server/` may not import `features/`.
+- **What moved:** the types and records went to `shared/mock-data/catalog.ts` and `shared/mock-data/orders.ts`. The query helpers (`getProduct`, `salePrice`, `orderTotal`, ...) stayed in the features, which re-export the data, so no UI import changed. One non-null `!` became an explicit lookup that throws, because `shared/` uses the strict server lint rules.
+- **Enforcement:** `shared` is now a declared UI element that every frontend layer may import. A new `no-restricted-imports` pattern keeps `shared/` a leaf: it can't import `app/`, `features/`, `components/` or `lib/`.

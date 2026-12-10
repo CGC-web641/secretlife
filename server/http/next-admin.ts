@@ -24,7 +24,12 @@ async function sessionCookie(): Promise<SessionCookie> {
 }
 
 async function runtime(): Promise<ActionRuntime> {
-  return { headers: new Headers(await headers()), cookie: await sessionCookie(), createContainer: createRequestContainer };
+  return {
+    headers: new Headers(await headers()),
+    cookie: await sessionCookie(),
+    createContainer: createRequestContainer,
+    resolveActor: async (container, raw) => (await container.auth.sessions.resolve(raw)).actor,
+  };
 }
 
 /** Runs a server action through the API contract (`runAction`). Call from a `"use server"` file. */

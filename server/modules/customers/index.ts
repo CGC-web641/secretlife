@@ -34,7 +34,8 @@ import type { CustomerOrders } from "./ports";
 //   customer.deleted          {customerId} (uploads module schedules the photo clean-up)
 export { CustomerGuard, type CustomerActor } from "./customer-guard";
 export { CustomerAuthService, CUSTOMER_LOGIN_FAILED_MESSAGE, CUSTOMER_LOGIN_LIMITS, type CustomerLoginResult } from "./customer-auth.service";
-export { CustomerRegistrationService, REGISTER_LIMITS, VERIFY_EXPIRED_MESSAGE } from "./customer-registration.service";
+export { CustomerRegistrationService, REGISTER_LIMITS, VERIFY_EXPIRED_MESSAGE, type PendingDescription } from "./customer-registration.service";
+export type { PendingPurpose } from "./pending-verification";
 export { CustomerSessionService } from "./customer-session.service";
 export { CustomerAccountService, emailChangedContext } from "./customer-account.service";
 export { CustomerAddressService, MAX_ADDRESSES } from "./customer-address.service";

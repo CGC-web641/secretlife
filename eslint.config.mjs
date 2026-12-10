@@ -119,7 +119,7 @@ const eslintConfig = [
         {
           default: "disallow",
           policies: [
-            allow("http", ["lib", "domain"]),
+            allow("http", ["lib", "domain", "shared"]),
             allow("config", ["lib", "shared"]),
             allow("module", ["module", "adapter", "lib", "db", "domain", "shared"]),
             allow("adapter", ["adapter", "lib", "db", "domain", "shared"]),

@@ -5,6 +5,7 @@ import type { Tx } from "@/server/db/client";
 import type { CustomerId } from "@/server/domain/ids";
 import type { RequestContext } from "@/server/domain/request-context";
 import { RateLimitedError, ValidationError } from "@/server/lib/errors";
+import { maskEmail } from "@/server/lib/mask-email";
 import { validatePasswordPolicy } from "@/server/modules/identity-shared";
 import { CURRENT_MARKETING_CONSENT, CURRENT_PRIVACY_VERSION, CURRENT_TERMS } from "@/shared/legal/terms-versions";
 import { customerEmailFingerprint, type CustomerAuthDeps } from "./customer-deps";
@@ -26,6 +27,16 @@ export interface CustomerRegistrationDeps extends CustomerAuthDeps {
   readonly addresses: AddressRepository;
   readonly consents: ConsentRepository;
   readonly human: HumanVerifier;
+}
+
+export interface PendingDescription {
+  readonly maskedEmail: string;
+  readonly resendAvailableAt: string;
+}
+
+export interface ResendResult {
+  readonly pendingTicket: string;
+  readonly resendAvailableAt: string;
 }
 
 /** Sign-up, email verification and code resends. */
@@ -80,10 +91,10 @@ export class CustomerRegistrationService {
   /**
    * Sends a new code for the pending email. The 60 s cooldown counts from the time in the
    * ticket, so it behaves the same whether or not an account exists (no enumeration).
-   * @returns a fresh ticket (the cooldown restarts from now).
+   * @returns a fresh ticket (the cooldown restarts from now) and when the next resend unlocks.
    * @throws RateLimitedError within 60 s of the last code (the UI shows a countdown).
    */
-  async resendCode(rc: RequestContext, ticket: string | undefined, purpose: PendingPurpose): Promise<{ readonly pendingTicket: string }> {
+  async resendCode(rc: RequestContext, ticket: string | undefined, purpose: PendingPurpose): Promise<ResendResult> {
     const pending = await this.d.pending.open(ticket, purpose);
     if (!pending) throw new ValidationError(VERIFY_EXPIRED_MESSAGE);
     const wait = pending.sentAt.getTime() + OTP_RESEND_COOLDOWN_MS - this.d.clock.now().getTime();
@@ -91,7 +102,21 @@ export class CustomerRegistrationService {
     const customer = await this.d.customers.findByEmail(this.d.db, pending.email);
     const wanted = customer?.status === "active" && (purpose === "reset_password" || customer.emailVerifiedAt === null);
     if (customer && wanted) await this.d.otp.issueQuietly(rc, { email: pending.email, purpose, customerId: customer.id });
-    return { pendingTicket: await this.d.pending.seal({ email: pending.email, purpose }) };
+    const pendingTicket = await this.d.pending.seal({ email: pending.email, purpose });
+    return { pendingTicket, resendAvailableAt: new Date(this.d.clock.now().getTime() + OTP_RESEND_COOLDOWN_MS).toISOString() };
+  }
+
+  /**
+   * What the code screen shows: the masked address the code went to and when "Send a new code"
+   * unlocks. Public (the ticket holder typed that email); null when the ticket is missing or old.
+   */
+  async describePending(ticket: string | undefined, purpose: PendingPurpose): Promise<PendingDescription | null> {
+    const pending = await this.d.pending.open(ticket, purpose);
+    if (!pending) return null;
+    return {
+      maskedEmail: maskEmail(pending.email),
+      resendAvailableAt: new Date(pending.sentAt.getTime() + OTP_RESEND_COOLDOWN_MS).toISOString(),
+    };
   }
 
   /** @returns the new customer's id, or null when the email is already registered. */

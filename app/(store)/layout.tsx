@@ -5,6 +5,7 @@ import { CartDrawer } from "@/features/cart";
 import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
 import { SITE_URL } from "@/lib/site";
 import { JsonLd } from "@/components/ui/JsonLd";
+import { customerLogoutAction } from "./(customer-auth)/actions";
 
 const orgJsonLd = {
   "@context": "https://schema.org",
@@ -22,7 +23,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
   return (
     <>
       <AnnouncementBar />
-      <Header />
+      <Header logoutAction={customerLogoutAction} />
       <main>{children}</main>
       <Footer />
       <CartDrawer />

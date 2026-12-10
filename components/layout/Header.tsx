@@ -2,9 +2,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { Menu, Search, ShoppingBag, X } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { useCart } from "@/features/cart";
+import { AccountMenu } from "@/features/customer-auth";
 
 export const NAV = [
   { label: "New Arrivals", href: "/collections/new-arrivals" },
@@ -23,7 +24,7 @@ const iconBtn = "grid h-10 w-10 place-items-center";
  * the header is solid white from the very top, so it is always visible. This avoids the
  * Yarn & Darn issue where the nav disappears over the white product panel.
  */
-export function Header() {
+export function Header({ logoutAction }: { logoutAction?: () => Promise<void> } = {}) {
   const pathname = usePathname();
   const overlayCapable = pathname === "/";
   const [scrolled, setScrolled] = useState(false);
@@ -60,7 +61,7 @@ export function Header() {
         </div>
         <div className="flex justify-center"><Logo light={transparent} /></div>
         <div className={`flex items-center justify-end gap-1 md:gap-3 ${tone}`}>
-          <button aria-label="Account" className={`${iconBtn} hidden md:grid`}><User size={20} strokeWidth={1.5} /></button>
+          <div className="hidden md:block"><AccountMenu className={iconBtn} {...(logoutAction ? { logoutAction } : {})} /></div>
           <button aria-label="Search" className={iconBtn}><Search size={20} strokeWidth={1.5} /></button>
           <button aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`} onClick={() => openCart(true)} className={`${iconBtn} relative`}>
             <ShoppingBag size={20} strokeWidth={1.5} />
@@ -83,6 +84,7 @@ export function Header() {
             {NAV.map((n) => (
               <li key={n.href}><Link onClick={() => setOpen(false)} href={n.href} aria-current={pathname === n.href ? "page" : undefined} className="block py-3 text-sm uppercase tracking-[0.2em]">{n.label}</Link></li>
             ))}
+            <li className="mt-2 border-t border-neutral-200 pt-2"><Link onClick={() => setOpen(false)} href="/account" className="block py-3 text-sm uppercase tracking-[0.2em]">My account</Link></li>
           </ul>
         </nav>
       )}

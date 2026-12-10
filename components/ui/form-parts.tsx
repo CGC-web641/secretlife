@@ -72,10 +72,62 @@ export function Field({ name, label, state, type = "text", hint, required = true
   );
 }
 
-export function SubmitButton({ pending, children }: { pending: boolean; children: React.ReactNode }) {
+export function SubmitButton({ pending, children, className = "abtn-dark w-full justify-center" }: { pending: boolean; children: React.ReactNode; className?: string }) {
   return (
-    <button type="submit" disabled={pending} aria-disabled={pending} className="abtn-dark w-full justify-center">
+    <button type="submit" disabled={pending} aria-disabled={pending} className={className}>
       {pending ? "Please wait…" : children}
     </button>
+  );
+}
+
+type SelectFieldProps = {
+  name: string;
+  label: string;
+  state: ActionState;
+  options: readonly string[];
+  defaultValue?: string;
+  autoComplete?: string;
+};
+
+/** Labelled select with field errors, matching `Field`. */
+export function SelectField({ name, label, state, options, ...rest }: SelectFieldProps) {
+  const id = useId();
+  const errors = fieldErrors(state, name);
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-medium">{label}</label>
+      <select id={id} name={name} required aria-invalid={errors.length > 0 || undefined}
+        aria-describedby={errors.length ? `${id}-error` : undefined} className="input" {...rest}>
+        {options.map((option) => <option key={option} value={option}>{option}</option>)}
+      </select>
+      {errors.length > 0 && (
+        <ul id={`${id}-error`} className="space-y-0.5 text-sm text-red-700">{errors.map((e) => <li key={e}>{e}</li>)}</ul>
+      )}
+    </div>
+  );
+}
+
+/** Checkbox with its label beside it; sends "on" when ticked, like a plain HTML checkbox. */
+export function CheckboxField({ name, state, children, required = false, defaultChecked = false }: {
+  name: string;
+  state: ActionState;
+  children: React.ReactNode;
+  required?: boolean;
+  defaultChecked?: boolean;
+}) {
+  const id = useId();
+  const errors = fieldErrors(state, name);
+  return (
+    <div className="space-y-1">
+      <div className="flex items-start gap-3">
+        <input id={id} name={name} type="checkbox" required={required} defaultChecked={defaultChecked}
+          aria-invalid={errors.length > 0 || undefined} aria-describedby={errors.length ? `${id}-error` : undefined}
+          className="mt-0.5 h-5 w-5 shrink-0 accent-ink" />
+        <label htmlFor={id} className="text-sm leading-snug">{children}</label>
+      </div>
+      {errors.length > 0 && (
+        <ul id={`${id}-error`} className="space-y-0.5 pl-8 text-sm text-red-700">{errors.map((e) => <li key={e}>{e}</li>)}</ul>
+      )}
+    </div>
   );
 }

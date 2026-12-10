@@ -126,3 +126,27 @@ describe("resend", () => {
     expect(h.subjectsTo(EMAIL)).toHaveLength(1);
   });
 });
+
+describe("describe pending", () => {
+  it("shows the masked address and when a new code can be sent", async () => {
+    const sentAt = h.c.ports.clock.now().getTime();
+    await expect(h.c.customers.registration.describePending(ticket, "verify_email")).resolves.toEqual({
+      maskedEmail: "n***@example.test",
+      resendAvailableAt: new Date(sentAt + 60_000).toISOString(),
+    });
+  });
+
+  it("returns null for a missing ticket or one for another purpose", async () => {
+    await expect(h.c.customers.registration.describePending(undefined, "verify_email")).resolves.toBeNull();
+    await expect(h.c.customers.registration.describePending(ticket, "reset_password")).resolves.toBeNull();
+  });
+});
+
+describe("resend result", () => {
+  it("returns when the next code can be requested", async () => {
+    h.c.ports.clock.advance(61_000);
+    const now = h.c.ports.clock.now().getTime();
+    const result = await h.c.customers.registration.resendCode(h.rc(), ticket, "verify_email");
+    expect(result.resendAvailableAt).toBe(new Date(now + 60_000).toISOString());
+  });
+});

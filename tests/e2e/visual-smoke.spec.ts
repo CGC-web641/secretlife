@@ -9,14 +9,10 @@ const PAGES: SmokePage[] = [
   { name: "home", path: "/" },
   { name: "collection-anniversary", path: "/collections/anniversary" },
   { name: "product-classic-photo-frame", path: "/products/classic-photo-frame" },
-  {
-    name: "checkout-sample-cart",
-    path: "/checkout",
-    prepare: async (page) => {
-      await page.getByRole("button", { name: "Load sample cart" }).click();
-      await expect(page.getByRole("heading", { level: 1, name: "Your photos & personalisation" })).toBeVisible();
-    },
-  },
+  // Checkout needs a verified customer now (prompt 03B), so signed-out runs see the sign-in page.
+  // The signed-in checkout is covered by customer-account.spec.ts once e2e has a database (prompt 16).
+  { name: "customer-login", path: "/login?returnTo=/checkout" },
+  { name: "customer-register", path: "/register" },
   // Admin pages need a staff session now (prompt 03); signed-in admin screens are covered by
   // admin-auth.spec.ts once e2e has a database (prompt 16).
   { name: "admin-login", path: "/admin/login" },

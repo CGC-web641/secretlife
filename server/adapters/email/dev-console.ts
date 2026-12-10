@@ -1,15 +1,11 @@
 import "server-only";
 import type { EmailAdapter, EmailMessage } from "@/server/adapters/email/types";
 import { InternalError } from "@/server/lib/errors";
+import { maskEmail } from "@/server/lib/mask-email";
 
 type AppEnv = "development" | "test" | "staging" | "production";
 
-/** Shows only the first character and the domain: `j***@example.com`. */
-export function maskEmail(address: string): string {
-  const at = address.lastIndexOf("@");
-  if (at < 1) return "***";
-  return `${address[0]}***${address.slice(at)}`;
-}
+export { maskEmail };
 
 /**
  * Local development only: prints each email's subject and plain text (which holds the sign-in

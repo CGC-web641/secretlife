@@ -8,6 +8,11 @@ const nextConfig = {
     contentDispositionType: "attachment",
     formats: ["image/avif", "image/webp"],
   },
+  // Customer pages carry personal data: never stored by the browser or a shared cache (API-6).
+  async headers() {
+    const privatePaths = ["/account", "/account/:path*", "/checkout", "/checkout/:path*", "/login", "/register", "/verify-email", "/forgot-password", "/reset-password"];
+    return privatePaths.map((source) => ({ source, headers: [{ key: "Cache-Control", value: "private, no-store" }] }));
+  },
 };
 export default nextConfig;
 

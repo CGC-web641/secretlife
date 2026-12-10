@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { Field, FormAlert, FormNotice, SubmitButton, type FormAction } from "./form-parts";
+import { Field, FormAlert, FormNotice, SubmitButton, type FormAction } from "@/components/ui/form-parts";
 
 /** Step 1: email and password. */
 export function LoginForm({ action, notice }: { action: FormAction; notice?: string }) {

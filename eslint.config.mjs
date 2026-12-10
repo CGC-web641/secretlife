@@ -12,7 +12,8 @@ const ELEMENTS = [
   { type: "module", pattern: "server/modules/*", capture: ["module"] },
   { type: "adapter", pattern: "server/adapters" },
   { type: "lib", pattern: "server/lib" },
-  // The dev seed composes ids, tokens and password hashes, so it sits above the db layer.
+  // The dev seed and the create-owner script are composition roots for CLIs: they sit above the
+  // db layer and may use module services (auth, identity-shared) like the container does.
   { type: "seed", pattern: "server/db/seed" },
   { type: "db", pattern: "server/db" },
   { type: "domain", pattern: "server/domain" },
@@ -124,7 +125,7 @@ const eslintConfig = [
             allow("adapter", ["adapter", "lib", "db", "domain", "shared"]),
             allow("lib", ["lib", "adapter", "db", "domain", "shared"]),
             allow("db", ["db", "shared"]),
-            allow("seed", ["seed", "db", "domain", "adapter", "lib", "config", "shared"]),
+            allow("seed", ["seed", "db", "domain", "adapter", "lib", "config", "module", "shared"]),
             allow("domain", ["domain", "lib", "adapter", "shared"]),
             allow("shared", ["shared"]),
           ],

@@ -51,7 +51,10 @@ export default defineConfig({
       reporter: ["text-summary", "html"],
       thresholds: {
         "server/modules/**": { lines: 85, branches: 80 },
-        // Add as these modules land: pricing, payments, orders/state-machine and auth need ≥ 95% lines.
+        // Staff auth and the shared password code (prompt 03).
+        "server/modules/auth/**": { lines: 95, branches: 90 },
+        "server/modules/identity-shared/**": { lines: 95, branches: 90 },
+        // Add as these modules land: pricing, payments and orders/state-machine need ≥ 95% lines.
       },
     },
   },

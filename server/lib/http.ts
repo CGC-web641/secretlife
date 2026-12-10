@@ -1,6 +1,11 @@
 import "server-only";
 import { ForbiddenError, ValidationError } from "@/server/lib/errors";
 
+/** A `Request`, or just its headers (server actions only get the headers). */
+export interface HasHeaders {
+  readonly headers: Headers;
+}
+
 /** Default for responses that carry personal or per-request data (API-6). */
 export const NO_STORE = "private, no-store";
 
@@ -16,7 +21,7 @@ export function jsonResponse(data: unknown, init: ResponseInit = {}): Response {
  * `Origin` matches the app origin; falls back to `Sec-Fetch-Site` when Origin is absent.
  * The PayHere notify and cron routes authenticate by signature instead and skip this.
  */
-export function assertSameOrigin(request: Request, appUrl: string): void {
+export function assertSameOrigin(request: HasHeaders, appUrl: string): void {
   const expected = new URL(appUrl).origin;
   const origin = request.headers.get("origin");
   if (origin !== null) {
@@ -45,6 +50,6 @@ export async function readJsonBody(request: Request, maxBytes: number): Promise<
 }
 
 /** Client IP as reported by Cloudflare. Undefined outside Cloudflare (e.g. tests). */
-export function clientIp(request: Request): string | undefined {
+export function clientIp(request: HasHeaders): string | undefined {
   return request.headers.get("cf-connecting-ip") ?? undefined;
 }

@@ -20,11 +20,14 @@ import { ANONYMOUS, type Actor, type RequestContext } from "@/server/domain/requ
 import type { AuditLog } from "@/server/lib/audit/audit-log";
 import { DrizzleAuditLog } from "@/server/lib/audit/infra/drizzle-audit-log.repository";
 import { InternalError } from "@/server/lib/errors";
-import { clientIp } from "@/server/lib/http";
+import { clientIp, type HasHeaders } from "@/server/lib/http";
 import { JsonLogger, type Logger } from "@/server/lib/logger";
 import { DrizzleOutbox } from "@/server/lib/outbox/infra/drizzle-outbox.repository";
 import type { Outbox } from "@/server/lib/outbox/outbox";
+import { AesGcmSecretBox, type SecretBox } from "@/server/lib/secret-box";
+import { createAuthModule, type AuthServices } from "@/server/modules/auth";
 import { createHealthModule, type HealthService } from "@/server/modules/health";
+import { createPasswordHasher, type PasswordHasher } from "@/server/modules/identity-shared";
 
 /** Everything services may depend on. Services receive only the ports they need. */
 export interface Ports {
@@ -40,11 +43,15 @@ export interface Ports {
   readonly rateLimiter: RateLimiter;
   readonly audit: AuditLog;
   readonly outbox: Outbox;
+  /** AES-256-GCM with AUTH_ENCRYPTION_KEY (TOTP secrets, tokens in the outbox). */
+  readonly secretBox: SecretBox;
+  readonly hasher: PasswordHasher;
 }
 
 /** Module services. Add each module's factory output here as modules are built. */
 export interface Services {
   readonly health: HealthService;
+  readonly auth: AuthServices;
 }
 
 export interface Container extends Services {
@@ -69,8 +76,10 @@ function lazy<T>(factory: () => T): () => T {
  */
 export function wireServices(ports: Ports): Services {
   const health = lazy(() => createHealthModule(ports).health);
+  const auth = lazy(() => createAuthModule(ports));
   return {
     get health() { return health(); },
+    get auth() { return auth(); },
   };
 }
 
@@ -124,6 +133,11 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
   );
   const audit = new DrizzleAuditLog(clock, random);
   const outbox = new DrizzleOutbox(clock, random);
+  const secretBox = lazy(() => {
+    if (!env.AUTH_ENCRYPTION_KEY) throw new InternalError("AUTH_ENCRYPTION_KEY is not set");
+    return new AesGcmSecretBox(env.AUTH_ENCRYPTION_KEY, random);
+  });
+  const hasher = createPasswordHasher(random);
   return {
     get db() { return db(); },
     get tx() { return tx(); },
@@ -132,7 +146,8 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
     get rateLimiter() { return rateLimiter(); },
     get image() { return image(); },
     get payhere() { return payhere(); },
-    clock, random, log, audit, outbox,
+    get secretBox() { return secretBox(); },
+    clock, random, log, audit, outbox, hasher,
   };
 }
 
@@ -158,8 +173,11 @@ export function createContainer(env: Env, rc: RequestContext): Container {
 /** Longer user agents are cut, so a client can't bloat audit rows. */
 const MAX_USER_AGENT_LENGTH = 512;
 
-/** Container for a route handler or server action: loads config and builds the RequestContext. */
-export function createRequestContainer(request: Request, actor: Actor = ANONYMOUS): Container {
+/**
+ * Container for a route handler, server action or server component: loads config and builds the
+ * RequestContext from the request headers (server actions and components only have headers).
+ */
+export function createRequestContainer(request: HasHeaders, actor: Actor = ANONYMOUS): Container {
   const env = loadEnv();
   const userAgent = request.headers.get("user-agent")?.slice(0, MAX_USER_AGENT_LENGTH);
   return createContainer(env, { actor, requestId: new CryptoRandom().uuid(), ip: clientIp(request), userAgent });

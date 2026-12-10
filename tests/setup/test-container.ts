@@ -14,6 +14,11 @@ import { DrizzleAuditLog } from "@/server/lib/audit/infra/drizzle-audit-log.repo
 import { enforceRateLimit } from "@/server/adapters/rate-limit/types";
 import { MemoryLogger } from "@/server/lib/logger";
 import { DrizzleOutbox } from "@/server/lib/outbox/infra/drizzle-outbox.repository";
+import { AesGcmSecretBox } from "@/server/lib/secret-box";
+import { createPasswordHasher } from "@/server/modules/identity-shared";
+
+/** Fixed AES-256 key for tests (32 bytes 0x00..0x1f). Never used outside tests. */
+export const TEST_AUTH_ENCRYPTION_KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
 
 /** Ports with their concrete fake types, so tests can inspect them (`email.sent`, `clock.advance`). */
 export interface TestPorts extends Ports {
@@ -44,6 +49,8 @@ export function createTestPorts(db: Db, options: { readonly seed?: number; reado
     rateLimiter: new PostgresRateLimiter(db, clock),
     audit: new DrizzleAuditLog(clock, random),
     outbox: new DrizzleOutbox(clock, random),
+    secretBox: new AesGcmSecretBox(TEST_AUTH_ENCRYPTION_KEY, random),
+    hasher: createPasswordHasher(random),
   };
 }
 
@@ -56,7 +63,7 @@ export function createTestContainer(db: Db, options: { readonly actor?: Actor; r
   const ports = createTestPorts(db, options.seed === undefined ? {} : { seed: options.seed });
   const services: Services = wireServices(ports);
   return assembleContainer(services, {
-    env: parseEnv({ APP_ENV: "test" }),
+    env: parseEnv({ APP_ENV: "test", AUTH_ENCRYPTION_KEY: TEST_AUTH_ENCRYPTION_KEY }),
     rc: testRequestContext(options.actor),
     ports,
     enforceRateLimit: (key, rule) => enforceRateLimit(ports.rateLimiter, key, rule),

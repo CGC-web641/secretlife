@@ -18,6 +18,9 @@
     { "binding": "WORKER_SELF_REFERENCE", "service": "secretlife" }
   ],
   "observability": { "enabled": true },
+  // `npm run preview` serves on :3000 like `next dev`, so the Origin matches APP_URL and
+  // server actions pass the same-origin check.
+  "dev": { "port": 3000 },
   "vars": {
     "APP_ENV": "development",
     "STORAGE_DRIVER": "memory",

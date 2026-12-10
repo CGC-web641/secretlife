@@ -53,6 +53,16 @@ describe("createContainer (development)", () => {
   it("reuses one instance per port within a request", () => {
     expect(c.ports.storage).toBe(c.ports.storage);
   });
+
+  it("builds the auth services without opening the database or needing the encryption key", async () => {
+    // Regression: spreading the lazy ports used to build them all, so a signed-out page failed
+    // without DATABASE_URL and AUTH_ENCRYPTION_KEY.
+    const fresh = createContainer(parseEnv({}), rc);
+    expect(() => fresh.auth).not.toThrow();
+    expect(() => fresh.auth.guard.requireAdmin(rc)).toThrow("Please sign in");
+    await expect(fresh.auth.sessions.resolve(undefined)).resolves.toMatchObject({ actor: ANONYMOUS, identity: null });
+    expect(() => fresh.ports.secretBox).toThrow(InternalError);
+  });
 });
 
 describe("createContainer (production)", () => {

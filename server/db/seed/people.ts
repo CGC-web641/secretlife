@@ -1,8 +1,8 @@
 import "server-only";
 import { and, eq, isNull } from "drizzle-orm";
-import { argon2id } from "hash-wasm";
 import { Token } from "@/server/domain/token";
 import { adminTokens, adminUsers, customerAddresses, customers } from "@/server/db/schema";
+import { createPasswordHasher } from "@/server/modules/identity-shared";
 import { CURRENT_PRIVACY_VERSION, CURRENT_TERMS } from "@/shared/legal/terms-versions";
 import { orders as mockOrders } from "@/shared/mock-data/orders";
 import { required } from "./catalog";
@@ -23,14 +23,9 @@ export interface DemoCustomer {
   readonly email: string;
 }
 
-/**
- * argon2id with the staff-auth parameters (m = 19 MiB, t = 2, p = 1).
- * TODO(03): use the shared PasswordHasher once prompt 03 / 03B extract it (identity-shared).
- */
+/** argon2id with the shared staff/customer parameters (identity-shared). */
 async function hashPassword(ctx: SeedContext, password: string): Promise<string> {
-  return argon2id({
-    password, salt: ctx.random.bytes(16), iterations: 2, parallelism: 1, memorySize: 19_456, hashLength: 32, outputType: "encoded",
-  });
+  return createPasswordHasher(ctx.random).hash(password);
 }
 
 /** A fresh invite link for a staff member who hasn't accepted yet; older unused invites are removed. */

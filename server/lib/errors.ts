@@ -1,17 +1,8 @@
 import "server-only";
 
-export type ErrorCode =
-  | "VALIDATION"
-  | "UNAUTHORIZED"
-  | "FORBIDDEN"
-  | "NOT_FOUND"
-  | "CONFLICT"
-  | "GONE"
-  | "RATE_LIMITED"
-  | "PAYMENT"
-  | "INTERNAL";
+import type { ActionResult, ErrorCode, FieldErrors } from "@/shared/action-result";
 
-export type FieldErrors = Readonly<Record<string, readonly string[]>>;
+export type { ActionResult, ErrorCode, FieldErrors } from "@/shared/action-result";
 
 /**
  * Base class for expected failures. `message` is shown to the client, so write it for the
@@ -136,13 +127,6 @@ export function toHttp(e: unknown, requestId: string): Response {
     { status: pub.status, headers },
   );
 }
-
-export type ActionResult<T> =
-  | { readonly ok: true; readonly data: T }
-  | {
-      readonly ok: false;
-      readonly error: { readonly code: ErrorCode; readonly message: string; readonly fieldErrors?: FieldErrors };
-    };
 
 /** Server actions never throw to the client: they return this shape instead. */
 export function toActionResult(e: unknown): ActionResult<never> {

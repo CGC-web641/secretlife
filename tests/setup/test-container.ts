@@ -48,7 +48,7 @@ export function createTestPorts(db: Db, options: { readonly seed?: number; reado
 }
 
 export function testRequestContext(actor: Actor = ANONYMOUS, overrides: Partial<RequestContext> = {}): RequestContext {
-  return { actor, requestId: "req-test-0001", ip: "203.0.113.10", ...overrides };
+  return { actor, requestId: "req-test-0001", ip: "203.0.113.10", userAgent: "Vitest", ...overrides };
 }
 
 /** Same wiring as production (`wireServices`), with fakes and a PGlite database. */

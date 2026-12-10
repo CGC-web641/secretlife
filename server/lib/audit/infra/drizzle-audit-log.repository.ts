@@ -24,6 +24,7 @@ export class DrizzleAuditLog implements AuditLog {
       entityId: entry.entityId ?? null,
       requestId: rc.requestId,
       ip: rc.ip ?? null,
+      userAgent: rc.userAgent ?? null,
       details: { ...entry.details },
     });
   }

@@ -18,6 +18,8 @@ export interface RequestContext {
   readonly actor: Actor;
   readonly requestId: string;
   readonly ip?: string | undefined;
+  /** For the audit log only; capped in length by the composition root. */
+  readonly userAgent?: string | undefined;
 }
 
 export const ANONYMOUS: Actor = { type: "anonymous" };

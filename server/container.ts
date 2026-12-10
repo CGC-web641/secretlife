@@ -155,10 +155,14 @@ export function createContainer(env: Env, rc: RequestContext): Container {
   });
 }
 
+/** Longer user agents are cut, so a client can't bloat audit rows. */
+const MAX_USER_AGENT_LENGTH = 512;
+
 /** Container for a route handler or server action: loads config and builds the RequestContext. */
 export function createRequestContainer(request: Request, actor: Actor = ANONYMOUS): Container {
   const env = loadEnv();
-  return createContainer(env, { actor, requestId: new CryptoRandom().uuid(), ip: clientIp(request) });
+  const userAgent = request.headers.get("user-agent")?.slice(0, MAX_USER_AGENT_LENGTH);
+  return createContainer(env, { actor, requestId: new CryptoRandom().uuid(), ip: clientIp(request), userAgent });
 }
 
 /** Logger for failures that happen before a container exists (e.g. invalid configuration). */

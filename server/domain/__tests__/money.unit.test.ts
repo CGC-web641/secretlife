@@ -39,6 +39,22 @@ describe("Money", () => {
     expect(Money.ofCents(cents).toPayHereAmount()).toBe(expected);
   });
 
+  it.each([
+    [4990, 15, 4242], // 4241.5 rounds half up
+    [4990, 10, 4491],
+    [999, 50, 500], // 499.5 rounds half up
+    [3, 50, 2], // 1.5 rounds half up
+    [419_000, 20, 335_200],
+    [4990, 0, 4990],
+    [4990, 100, 0],
+  ])("%i cents less %i%% is %i cents", (cents, pct, expected) => {
+    expect(Money.ofCents(cents).applyPercentOff(pct).cents).toBe(expected);
+  });
+
+  it.each([-1, 101, 12.5, Number.NaN])("refuses a %s percent discount", (pct) => {
+    expect(() => Money.ofCents(4990).applyPercentOff(pct)).toThrow(ValidationError);
+  });
+
   it("formats for display and serialises to cents", () => {
     expect(Money.ofCents(419_000).format()).toBe("Rs 4,190.00");
     expect(JSON.stringify({ total: Money.ofCents(250) })).toBe('{"total":250}');

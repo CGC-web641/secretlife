@@ -66,7 +66,7 @@ Secret Life sells **personalised photo frames** and **ready-made wall art** in S
 │  server/modules/<module>/schemas.ts   Zod input/output (DTOs)        │
 ├──────────────────────────────────────────────────────────────────────┤
 │  server/lib/*        errors, logger, money, time, tokens, crypto,    │
-│                      audit, rate-limit, http helpers, json-ld        │
+│                      audit, rate-limit, http helpers                 │
 │  server/adapters/*   storage · image · email · payhere · clock ·     │
 │                      random · rateLimitStore   (interface + impl +   │
 │                      fake for tests)                                 │
@@ -131,17 +131,17 @@ secretlife/
 │  └─ feeds/products.xml/route.ts      (app/ holds routes only: thin pages compose features; ADR 0004)
 ├─ features/                         frontend behaviour, one folder per feature; index.ts is the only public entry
 │  ├─ cart/          CartProvider, CartDrawer, delivery.ts
-│  ├─ catalog/       data.ts (mock until the catalog service), ProductCard, ProductGallery, CollectionGrid, FrameSizeGuide
+│  ├─ catalog/       data.ts (helpers over shared/mock-data until the catalog service), ProductCard, ProductGallery, CollectionGrid, FrameSizeGuide
 │  ├─ configurator/  ProductConfigurator
 │  ├─ uploads/       PhotoDropzone, types.ts
 │  ├─ checkout/      CheckoutFlow
-│  ├─ orders/        data.ts (mock until the orders service), OrdersBoard
+│  ├─ orders/        data.ts (helpers over shared/mock-data until the orders service), OrdersBoard
 │  ├─ catalog-admin/ ProductsManager, CategoriesManager, OptionsManager
 │  └─ newsletter/    NewsletterForm
 ├─ components/
 │  ├─ ui/            feature-free primitives: Logo, SectionHeading, admin.tsx (Modal, PageHeader, Toggle, Stat), useDismiss
 │  └─ layout/        site chrome: AnnouncementBar, Header, Footer, WhatsAppButton, AdminSidebar
-├─ lib/                              feature-free UI helpers: format.ts, site.ts
+├─ lib/                              feature-free UI helpers: format.ts, site.ts, json-ld.ts (rendered by components/ui/JsonLd)
 ├─ server/
 │  ├─ config/env.ts                  zod-validated env (bindings + vars)
 │  ├─ context.ts                     Ctx + buildCtx + getRequestCtx
@@ -150,7 +150,7 @@ secretlife/
 │  │  ├─ schema/                     one file per module: auth.ts catalog.ts orders.ts payments.ts media.ts proofs.ts notifications.ts system.ts
 │  │  ├─ migrations/                 drizzle-kit output (committed)
 │  │  └─ seed.ts                     dev/staging seed (never runs in prod)
-│  ├─ lib/                           errors.ts http.ts logger.ts money.ts time.ts tokens.ts crypto.ts audit.ts outbox.ts json-ld.ts pagination.ts
+│  ├─ lib/                           errors.ts http.ts logger.ts money.ts time.ts tokens.ts crypto.ts audit.ts outbox.ts pagination.ts
 │  ├─ adapters/
 │  │  ├─ storage/{types,r2,memory}.ts
 │  │  ├─ image/{types,wasm,fake}.ts
@@ -172,7 +172,7 @@ secretlife/
 │     ├─ dashboard/   service.ts __tests__/
 │     ├─ settings/    service.ts repo.ts schemas.ts __tests__/
 │     └─ seo/         service.ts __tests__/
-├─ shared/                           client-safe: schemas (form zod), types, constants, format.ts
+├─ shared/                           client-safe: schemas (form zod), types, constants, format.ts, mock-data/ (UI + dev seed)
 ├─ worker/index.ts                   custom Worker entry: OpenNext fetch + scheduled() → jobs runner
 ├─ middleware.ts                     CSP nonce, security headers, admin redirect (UX only)
 ├─ tests/

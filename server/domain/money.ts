@@ -43,6 +43,17 @@ export class Money {
     return Money.ofCents(this.cents * quantity);
   }
 
+  /**
+   * The price after a whole-percent discount (0–100), rounded half up to the cent.
+   * Integer arithmetic only: 4990 cents less 15% is 4241.5, which becomes 4242.
+   */
+  applyPercentOff(percent: number): Money {
+    if (!Number.isSafeInteger(percent) || percent < 0 || percent > 100) {
+      throw new ValidationError("A discount must be a whole percentage from 0 to 100.");
+    }
+    return Money.ofCents(Math.floor((this.cents * (100 - percent) + 50) / 100));
+  }
+
   isZero(): boolean {
     return this.cents === 0;
   }

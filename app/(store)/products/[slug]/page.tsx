@@ -5,6 +5,7 @@ import { activeProducts, categories, getProduct, ProductCard, ProductGallery, re
 import { ProductConfigurator } from "@/features/configurator";
 import { SITE_URL } from "@/lib/site";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { JsonLd } from "@/components/ui/JsonLd";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -102,8 +103,8 @@ export default async function ProductPage({ params }: Props) {
         </div>
       </section>
 
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbs) }} />
+      <JsonLd data={jsonLd} />
+      <JsonLd data={crumbs} />
     </>
   );
 }

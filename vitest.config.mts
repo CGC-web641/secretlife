@@ -20,13 +20,13 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { name: "unit", include: ["server/**/*.unit.test.ts", "shared/**/*.unit.test.ts"] },
+        test: { name: "unit", include: ["server/**/*.unit.test.ts", "shared/**/*.unit.test.ts", "lib/**/*.unit.test.ts"] },
       },
       {
         extends: true,
         test: {
           name: "int",
-          include: ["server/**/*.int.test.ts", "tests/contracts/**/*.test.ts"],
+          include: ["server/**/*.int.test.ts", "tests/contracts/**/*.test.ts", "tests/setup/**/*.int.test.ts"],
         },
       },
       {
@@ -45,8 +45,9 @@ export default defineConfig({
     ],
     coverage: {
       provider: "v8",
-      include: ["server/**/*.ts", "shared/**/*.ts"],
-      exclude: ["**/__tests__/**", "server/db/migrations/**", "server/db/schema/**", "**/*.d.ts"],
+      include: ["server/**/*.ts", "shared/**/*.ts", "lib/**/*.ts"],
+      // shared/mock-data is fixture data that goes away as the services land.
+      exclude: ["**/__tests__/**", "server/db/migrations/**", "server/db/schema/**", "shared/mock-data/**", "**/*.d.ts"],
       reporter: ["text-summary", "html"],
       thresholds: {
         "server/modules/**": { lines: 85, branches: 80 },

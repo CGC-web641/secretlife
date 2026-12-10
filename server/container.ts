@@ -1,8 +1,10 @@
 import "server-only";
 import { SystemClock, type Clock } from "@/server/adapters/clock";
+import { withDevConsole } from "@/server/adapters/email/dev-console";
 import { MemoryEmailAdapter } from "@/server/adapters/email/memory";
 import { ResendEmailAdapter } from "@/server/adapters/email/resend";
 import type { EmailAdapter } from "@/server/adapters/email/types";
+import { DisabledHumanVerifier, type HumanVerifier } from "@/server/adapters/human-check/types";
 import { FakeImageProcessor } from "@/server/adapters/image/fake";
 import type { ImageProcessor } from "@/server/adapters/image/types";
 import { FakePayHereClient } from "@/server/adapters/payhere/fake";
@@ -20,14 +22,18 @@ import { ANONYMOUS, type Actor, type RequestContext } from "@/server/domain/requ
 import type { AuditLog } from "@/server/lib/audit/audit-log";
 import { DrizzleAuditLog } from "@/server/lib/audit/infra/drizzle-audit-log.repository";
 import { InternalError } from "@/server/lib/errors";
+import { HmacSha256, type Hmac } from "@/server/lib/hmac";
+import { extendDeps } from "@/server/lib/lazy-deps";
 import { clientIp, type HasHeaders } from "@/server/lib/http";
 import { JsonLogger, type Logger } from "@/server/lib/logger";
 import { DrizzleOutbox } from "@/server/lib/outbox/infra/drizzle-outbox.repository";
 import type { Outbox } from "@/server/lib/outbox/outbox";
 import { AesGcmSecretBox, type SecretBox } from "@/server/lib/secret-box";
 import { createAuthModule, type AuthServices } from "@/server/modules/auth";
+import { createCustomersModule, type CustomersServices } from "@/server/modules/customers";
 import { createHealthModule, type HealthService } from "@/server/modules/health";
 import { createPasswordHasher, type PasswordHasher } from "@/server/modules/identity-shared";
+import { createOrdersModule, type OrdersServices } from "@/server/modules/orders";
 
 /** Everything services may depend on. Services receive only the ports they need. */
 export interface Ports {
@@ -46,12 +52,18 @@ export interface Ports {
   /** AES-256-GCM with AUTH_ENCRYPTION_KEY (TOTP secrets, tokens in the outbox). */
   readonly secretBox: SecretBox;
   readonly hasher: PasswordHasher;
+  /** HMAC-SHA-256 with AUTH_SECRET (customer OTP codes). */
+  readonly hmac: Hmac;
+  /** Bot check for public forms (Turnstile; disabled until configured). */
+  readonly human: HumanVerifier;
 }
 
 /** Module services. Add each module's factory output here as modules are built. */
 export interface Services {
   readonly health: HealthService;
   readonly auth: AuthServices;
+  readonly customers: CustomersServices;
+  readonly orders: OrdersServices;
 }
 
 export interface Container extends Services {
@@ -77,9 +89,13 @@ function lazy<T>(factory: () => T): () => T {
 export function wireServices(ports: Ports): Services {
   const health = lazy(() => createHealthModule(ports).health);
   const auth = lazy(() => createAuthModule(ports));
+  const orders = lazy(() => createOrdersModule(ports));
+  const customers = lazy(() => createCustomersModule(extendDeps(ports, { get orders() { return orders().forCustomers; } })));
   return {
     get health() { return health(); },
     get auth() { return auth(); },
+    get customers() { return customers(); },
+    get orders() { return orders(); },
   };
 }
 
@@ -103,14 +119,32 @@ function createStorage(env: Env, clock: Clock): StorageAdapter {
   return new R2StorageAdapter({ accountId, accessKeyId, secretAccessKey, buckets }, clock);
 }
 
-function createEmail(env: Env): EmailAdapter {
-  if (env.EMAIL_DRIVER === "memory") return new MemoryEmailAdapter();
+/**
+ * The email port. In local development (APP_ENV=development) with the memory driver, each email
+ * is also printed to the server console so you can read sign-in codes; never anywhere else.
+ */
+export function createEmail(env: Env, print: (line: string) => void = (line) => console.info(line)): EmailAdapter {
+  if (env.EMAIL_DRIVER === "memory") return withDevConsole(env.APP_ENV, new MemoryEmailAdapter(), print);
   if (!env.RESEND_API_KEY || !env.EMAIL_FROM) throw new InternalError("Resend settings are not set");
   return new ResendEmailAdapter({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM });
 }
 
 function isDeployed(env: Env): boolean {
   return env.APP_ENV === "staging" || env.APP_ENV === "production";
+}
+
+/** Ports that need a secret key: built on first use, so a request that never uses them needs no key. */
+function keyedPorts(env: Env, random: Random): { readonly secretBox: () => SecretBox; readonly hmac: () => Hmac } {
+  return {
+    secretBox: lazy(() => {
+      if (!env.AUTH_ENCRYPTION_KEY) throw new InternalError("AUTH_ENCRYPTION_KEY is not set");
+      return new AesGcmSecretBox(env.AUTH_ENCRYPTION_KEY, random);
+    }),
+    hmac: lazy(() => {
+      if (!env.AUTH_SECRET) throw new InternalError("AUTH_SECRET is not set");
+      return new HmacSha256(env.AUTH_SECRET);
+    }),
+  };
 }
 
 function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
@@ -133,11 +167,9 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
   );
   const audit = new DrizzleAuditLog(clock, random);
   const outbox = new DrizzleOutbox(clock, random);
-  const secretBox = lazy(() => {
-    if (!env.AUTH_ENCRYPTION_KEY) throw new InternalError("AUTH_ENCRYPTION_KEY is not set");
-    return new AesGcmSecretBox(env.AUTH_ENCRYPTION_KEY, random);
-  });
+  const { secretBox, hmac } = keyedPorts(env, random);
   const hasher = createPasswordHasher(random);
+  const human = new DisabledHumanVerifier();
   return {
     get db() { return db(); },
     get tx() { return tx(); },
@@ -147,7 +179,8 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
     get image() { return image(); },
     get payhere() { return payhere(); },
     get secretBox() { return secretBox(); },
-    clock, random, log, audit, outbox, hasher,
+    get hmac() { return hmac(); },
+    clock, random, log, audit, outbox, hasher, human,
   };
 }
 

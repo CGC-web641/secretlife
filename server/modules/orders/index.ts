@@ -1,0 +1,29 @@
+import "server-only";
+import type { DbOrTx } from "@/server/db/client";
+import { extendDeps } from "@/server/lib/lazy-deps";
+import type { CustomerOrders } from "@/server/modules/customers";
+import { CustomerOrdersAdapter } from "./customer-orders.adapter";
+import { CustomerOrderQueryService } from "./customer-order-query.service";
+import { DrizzleCustomerOrderRepository } from "./infra/drizzle-customer-order.repository";
+
+// Orders module, customer read side only (prompt 03B). Checkout, the studio workflow, proofs and
+// payments (prompts 04+) add their services here.
+export { CustomerOrderQueryService } from "./customer-order-query.service";
+export { OPEN_STAGES, SHIPPED_GRACE_MS } from "./customer-orders.adapter";
+export type { OrderStage } from "./ports";
+export * from "./schemas";
+
+export interface OrdersServices {
+  readonly customerOrders: CustomerOrderQueryService;
+  /** Implements the customers module's `CustomerOrders` port. */
+  readonly forCustomers: CustomerOrders;
+}
+
+/** Wiring for the composition root. */
+export function createOrdersModule(deps: { readonly db: DbOrTx }): OrdersServices {
+  const repository = new DrizzleCustomerOrderRepository();
+  return {
+    customerOrders: new CustomerOrderQueryService(extendDeps(deps, { orders: repository })),
+    forCustomers: new CustomerOrdersAdapter(repository),
+  };
+}

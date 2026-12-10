@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AdminUserId, OrderId } from "@/server/domain/ids";
+import type { AdminUserId, CustomerId } from "@/server/domain/ids";
 import { isUuid } from "@/server/domain/ids";
 import { actorRef, type Actor } from "@/server/domain/request-context";
 
@@ -7,7 +7,7 @@ describe("actorRef", () => {
   it.each<[Actor, { type: string; id: string | null }]>([
     [{ type: "anonymous" }, { type: "anonymous", id: null }],
     [{ type: "payhere" }, { type: "payhere", id: null }],
-    [{ type: "customer", orderId: "o-1" as OrderId }, { type: "customer", id: "o-1" }],
+    [{ type: "customer", id: "c-1" as CustomerId, verified: true }, { type: "customer", id: "c-1" }],
     [{ type: "admin", id: "a-1" as AdminUserId, role: "owner" }, { type: "admin", id: "a-1" }],
     [{ type: "system", job: "order-expiry" }, { type: "system", id: "order-expiry" }],
   ])("describes %j for the audit log", (actor, expected) => {

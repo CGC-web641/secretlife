@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { MemoryEmailAdapter } from "@/server/adapters/email/memory";
+import { DevConsoleEmailAdapter } from "@/server/adapters/email/dev-console";
 import { ResendEmailAdapter } from "@/server/adapters/email/resend";
 import { FakeImageProcessor } from "@/server/adapters/image/fake";
 import { FakePayHereClient } from "@/server/adapters/payhere/fake";
@@ -31,6 +31,7 @@ const DEPLOYED = {
   PAYHERE_APP_SECRET: "b",
   CRON_SECRET: "c".repeat(32),
   AUTH_ENCRYPTION_KEY: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+  AUTH_SECRET: "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=",
   ADMIN_ALERT_EMAIL: "owner@secretlife.lk",
 };
 
@@ -45,7 +46,7 @@ describe("createContainer (development)", () => {
 
   it("uses in-memory adapters and fakes", () => {
     expect(c.ports.storage).toBeInstanceOf(MemoryStorageAdapter);
-    expect(c.ports.email).toBeInstanceOf(MemoryEmailAdapter);
+    expect(c.ports.email).toBeInstanceOf(DevConsoleEmailAdapter);
     expect(c.ports.image).toBeInstanceOf(FakeImageProcessor);
     expect(c.ports.payhere).toBeInstanceOf(FakePayHereClient);
   });
@@ -62,6 +63,14 @@ describe("createContainer (development)", () => {
     expect(() => fresh.auth.guard.requireAdmin(rc)).toThrow("Please sign in");
     await expect(fresh.auth.sessions.resolve(undefined)).resolves.toMatchObject({ actor: ANONYMOUS, identity: null });
     expect(() => fresh.ports.secretBox).toThrow(InternalError);
+  });
+
+  it("builds the customer and orders services without the database, AUTH_SECRET or the encryption key", async () => {
+    const fresh = createContainer(parseEnv({}), rc);
+    expect(() => fresh.customers).not.toThrow();
+    expect(() => fresh.orders).not.toThrow();
+    await expect(fresh.customers.sessions.resolve(undefined)).resolves.toMatchObject({ actor: ANONYMOUS, identity: null });
+    expect(() => fresh.ports.hmac).toThrow("AUTH_SECRET is not set");
   });
 });
 

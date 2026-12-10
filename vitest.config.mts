@@ -54,6 +54,8 @@ export default defineConfig({
         // Staff auth and the shared password code (prompt 03).
         "server/modules/auth/**": { lines: 95, branches: 90 },
         "server/modules/identity-shared/**": { lines: 95, branches: 90 },
+        // Customer accounts (prompt 03B): auth-critical.
+        "server/modules/customers/**": { lines: 95, branches: 90 },
         // Add as these modules land: pricing, payments and orders/state-machine need ≥ 95% lines.
       },
     },

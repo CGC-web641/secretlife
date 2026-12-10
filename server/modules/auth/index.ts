@@ -6,6 +6,7 @@ import type { Db } from "@/server/db/client";
 import type { TransactionManager } from "@/server/db/transaction";
 import type { AuditLog } from "@/server/lib/audit/audit-log";
 import type { Outbox } from "@/server/lib/outbox/outbox";
+import { extendDeps as extend } from "@/server/lib/lazy-deps";
 import type { SecretBox } from "@/server/lib/secret-box";
 import type { PasswordHasher } from "@/server/modules/identity-shared";
 import { AdminGuard } from "./admin-guard";
@@ -50,15 +51,6 @@ export interface AuthModuleDeps {
   readonly outbox: Outbox;
   readonly secretBox: SecretBox;
   readonly hasher: PasswordHasher;
-}
-
-/**
- * `base` plus `extra` without reading `base`'s getters. The container's ports are lazy (the
- * database pool and the encryption key are only touched when used); an object spread would
- * build them all.
- */
-function extend<B extends object, E extends object>(base: B, extra: E): B & E {
-  return Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(base), ...Object.getOwnPropertyDescriptors(extra) }) as B & E;
 }
 
 /** Wiring for the composition root. Builds no connection until a service is used. */

@@ -1,5 +1,6 @@
 import { FakeClock } from "@/server/adapters/clock";
 import { MemoryEmailAdapter } from "@/server/adapters/email/memory";
+import { DisabledHumanVerifier, type HumanVerifier } from "@/server/adapters/human-check/types";
 import { FakeImageProcessor } from "@/server/adapters/image/fake";
 import { FakePayHereClient } from "@/server/adapters/payhere/fake";
 import { SeededRandom } from "@/server/adapters/random";
@@ -12,6 +13,7 @@ import { DrizzleTransactionManager } from "@/server/db/transaction";
 import { ANONYMOUS, type Actor, type RequestContext } from "@/server/domain/request-context";
 import { DrizzleAuditLog } from "@/server/lib/audit/infra/drizzle-audit-log.repository";
 import { enforceRateLimit } from "@/server/adapters/rate-limit/types";
+import { HmacSha256 } from "@/server/lib/hmac";
 import { MemoryLogger } from "@/server/lib/logger";
 import { DrizzleOutbox } from "@/server/lib/outbox/infra/drizzle-outbox.repository";
 import { AesGcmSecretBox } from "@/server/lib/secret-box";
@@ -19,6 +21,15 @@ import { createPasswordHasher } from "@/server/modules/identity-shared";
 
 /** Fixed AES-256 key for tests (32 bytes 0x00..0x1f). Never used outside tests. */
 export const TEST_AUTH_ENCRYPTION_KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
+/** Fixed HMAC key for customer OTPs in tests (32 bytes 0x20..0x3f). Never used outside tests. */
+export const TEST_AUTH_SECRET = "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=";
+
+export interface TestPortOptions {
+  readonly seed?: number;
+  readonly now?: string;
+  /** Bot check; disabled (like production until Turnstile is configured) by default. */
+  readonly human?: HumanVerifier;
+}
 
 /** Ports with their concrete fake types, so tests can inspect them (`email.sent`, `clock.advance`). */
 export interface TestPorts extends Ports {
@@ -33,7 +44,7 @@ export interface TestPorts extends Ports {
 
 export type TestContainer = Container & { readonly ports: TestPorts };
 
-export function createTestPorts(db: Db, options: { readonly seed?: number; readonly now?: string } = {}): TestPorts {
+export function createTestPorts(db: Db, options: TestPortOptions = {}): TestPorts {
   const clock = new FakeClock(options.now);
   const random = new SeededRandom(options.seed);
   return {
@@ -51,6 +62,8 @@ export function createTestPorts(db: Db, options: { readonly seed?: number; reado
     outbox: new DrizzleOutbox(clock, random),
     secretBox: new AesGcmSecretBox(TEST_AUTH_ENCRYPTION_KEY, random),
     hasher: createPasswordHasher(random),
+    hmac: new HmacSha256(TEST_AUTH_SECRET),
+    human: options.human ?? new DisabledHumanVerifier(),
   };
 }
 
@@ -59,11 +72,11 @@ export function testRequestContext(actor: Actor = ANONYMOUS, overrides: Partial<
 }
 
 /** Same wiring as production (`wireServices`), with fakes and a PGlite database. */
-export function createTestContainer(db: Db, options: { readonly actor?: Actor; readonly seed?: number } = {}): TestContainer {
-  const ports = createTestPorts(db, options.seed === undefined ? {} : { seed: options.seed });
+export function createTestContainer(db: Db, options: { readonly actor?: Actor } & TestPortOptions = {}): TestContainer {
+  const ports = createTestPorts(db, options);
   const services: Services = wireServices(ports);
   return assembleContainer(services, {
-    env: parseEnv({ APP_ENV: "test", AUTH_ENCRYPTION_KEY: TEST_AUTH_ENCRYPTION_KEY }),
+    env: parseEnv({ APP_ENV: "test", AUTH_ENCRYPTION_KEY: TEST_AUTH_ENCRYPTION_KEY, AUTH_SECRET: TEST_AUTH_SECRET }),
     rc: testRequestContext(options.actor),
     ports,
     enforceRateLimit: (key, rule) => enforceRateLimit(ports.rateLimiter, key, rule),

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { activeProducts, categories, SITE_URL } from "@/lib/data";
+import { activeProducts, categories } from "@/features/catalog";
+import { SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();

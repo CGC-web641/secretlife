@@ -21,7 +21,8 @@ If two documents conflict: **this file → security guide → payment guide → 
 ```
 npm run dev            # local dev (Node + Cloudflare dev proxy)
 npm run check          # typecheck + lint + tests + coverage: must pass before you say "done"
-npm run test:unit | test:int | test:e2e
+npm run test:unit | test:int | test:route | test:ui
+npm run test:e2e       # Playwright against `next start` (run `npm run build` first)
 npm run db:generate    # create a migration from schema changes (never hand-edit merged migrations)
 npm run preview        # OpenNext build + local Workers preview
 ```
@@ -240,7 +241,7 @@ Repositories take `tx` as their first argument for writes. Never open a transact
 
 ## Payment Rules (read `docs/PAYHERE_SECURE_CHECKOUT.md` in full before editing anything here)
 
-*Applies to: `server/modules/payments/**`, `app/api/payhere/**`, `app/(checkout)/**`, `server/modules/checkout/**`*
+*Applies to: `server/modules/payments/**`, `app/api/payhere/**`, `app/(checkout)/**`, `features/checkout/**`, `server/modules/checkout/**`*
 - Card data **never** touches our pages (PayHere hosted checkout only, PCI SAQ A scope).
 - The checkout **hash is generated on the server only**. The merchant secret and App credentials never reach the client.
 - **Only** the verified notify path (merchant_id + constant-time `md5sig` + amount/currency match + event dedupe) or the reconciliation job (same function) may set `payment_status = paid` for card orders. **The return URL never changes state.**
@@ -266,7 +267,13 @@ Repositories take `tx` as their first argument for writes. Never open a transact
 
 ## Frontend Rules
 
-*Applies to: `app/**/*.tsx`, `components/**/*.tsx`*
+*Applies to: `app/**/*.tsx`, `features/**/*.{ts,tsx}`, `components/**/*.{ts,tsx}`, `lib/**/*.ts`*
+- **Structure (ADR 0004):**
+  - `app/` holds **routes only**: `page.tsx`, `layout.tsx`, metadata, `generateStaticParams`, JSON-LD and composition of features. No client state, hooks or business rules in `app/`.
+  - `features/<feature>/` owns one area of behaviour (`cart`, `catalog`, `configurator`, `uploads`, `checkout`, `orders`, `catalog-admin`, `newsletter`): `components/`, data and hooks. Its **`index.ts` is the only public entry**. Other code imports `@/features/<feature>`, never a deep path. Inside a feature, use relative imports.
+  - `components/ui/` holds feature-free primitives (`Logo`, `SectionHeading`, admin `Modal`/`PageHeader`, `useDismiss`). `components/layout/` holds the site chrome (`Header`, `Footer`, `AdminSidebar`, …) and may compose features.
+  - `lib/` holds feature-free helpers (`format.ts`, `site.ts`). No `utils.ts`.
+  - Imports point one way: `app → components/layout → features → components/ui → lib`. `eslint-plugin-boundaries` and `no-restricted-imports` enforce it, and `madge --circular` covers these folders.
 - **React stays functional:** components + hooks. Server Components by default. Add `"use client"` only for interactivity (configurator, uploads, cart, checkout steps, admin forms).
 - **No business logic in components.** Prices come from the server (`getQuote` / `shared/pricing-display.ts` mirror), and permissions come from server-provided flags (`allowedNextStages`, `canDecide`).
 - **Forms** use the shared Zod schemas (`shared/schemas/*`) for client validation and show server `fieldErrors`. Submit buttons disable on submit, and repeatable actions carry an idempotency key.
@@ -278,7 +285,7 @@ Repositories take `tx` as their first argument for writes. Never open a transact
 
 ## Legal and Standards Compliance (Sri Lanka)
 
-*Applies to: `server/modules/checkout/**`, `server/modules/orders/**`, `server/modules/uploads/**`, `server/modules/proofs/**`, `server/modules/notifications/**`, `server/modules/payments/**`, `server/modules/jobs/**`, `server/db/schema/**`, `app/(store)/**`, `app/(checkout)/**`, `app/order/**`, `app/proof/**`*
+*Applies to: `server/modules/checkout/**`, `server/modules/orders/**`, `server/modules/uploads/**`, `server/modules/proofs/**`, `server/modules/notifications/**`, `server/modules/payments/**`, `server/modules/jobs/**`, `server/db/schema/**`, `app/(store)/**`, `app/(checkout)/**`, `app/order/**`, `app/proof/**`, `features/checkout/**`, `features/uploads/**`*
 
 **These are engineering rules derived from the laws below. They are not legal advice.** When a rule is unclear for a specific case, add `TODO(client)` and list it in the progress report so the owner can confirm with a lawyer.
 

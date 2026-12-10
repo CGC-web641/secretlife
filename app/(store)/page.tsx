@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Upload, Wand2, MessageCircleHeart, Truck } from "lucide-react";
-import { activeProducts, categories, newArrivals, specialOffers } from "@/lib/data";
-import { ProductCard } from "@/components/store/ProductCard";
-import { SectionHeading } from "@/components/store/SectionHeading";
-import { Heart } from "@/components/store/Logo";
+import { activeProducts, categories, newArrivals, ProductCard, specialOffers } from "@/features/catalog";
+import { SectionHeading } from "@/components/ui/SectionHeading";
+import { Heart } from "@/components/ui/Logo";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 

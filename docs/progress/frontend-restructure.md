@@ -1,0 +1,145 @@
+# Frontend restructure and frontend test safety net
+
+**Branch:** `refactor/frontend-structure` → `dev` · **Date:** 2026-12-09 · **ADR:** [0004](../adr/0004-frontend-feature-structure.md)
+
+This branch moves the UI into a feature-based layout. **Nothing a user sees or does changes**: tests written before the move, against the old code, still pass. The 14 screenshots from before the move match exactly; none were regenerated.
+
+## Commits
+1. `chore: normalise line endings to LF with .gitattributes`. Line endings only: 20 files renormalised.
+2. `test(ui): add component tests and visual smoke baseline`. **Phase A:** tests and baseline screenshots, taken on the old structure.
+3. `refactor(ui): move frontend files into the feature-based layout`. 24 renames done with `git mv`, nothing else, so `git log --follow` works on every moved file.
+4. `refactor(ui): adopt feature-based frontend structure`. **Phase B:**
+   - import updates and thin route pages
+   - `lib/data.ts` split by owner
+   - aliases, lint boundaries and docs
+
+## Phase A: safety net (written against the old code)
+**Component tests:** Vitest project `ui` (jsdom + Testing Library) in `tests/ui/`. 29 tests:
+
+| Area | What is covered |
+|---|---|
+| ProductConfigurator (7) | <ul><li>Changing size updates the price</li><li>The colour surcharge is added</li><li>The discount applies to size + colour</li><li>Upload slots = `photoSlots` (1, 2, 4; none for wall art)</li><li>Add to cart stores size, colour, quantity and photos, then resets the form</li></ul> |
+| PhotoDropzone (6) | <ul><li>Empty slot</li><li>An image is accepted and previewed</li><li>A non-image is ignored</li><li>Low-resolution warning</li><li>Remove</li><li>Replace</li></ul> |
+| CartDrawer (5) | <ul><li>Quantity + and −</li><li>Remove, which shows the empty state</li><li>"Rs X away from free delivery" text and progress bar</li><li>Free delivery unlocked</li><li>Checkout link with the subtotal</li></ul> |
+| Checkout page (4) | <ul><li>Load sample cart</li><li>Step 1 blocks Continue while 5 photos are missing</li><li>Step 1 moves on once all photos are uploaded</li><li>Step 2 shows "Required" errors through `aria-describedby`</li></ul> |
+| Header (3) | <ul><li>Transparent at the top of the home page</li><li>Solid after scrolling</li><li>Solid and sticky on `/products/*`</li></ul> |
+| Admin orders (3) | <ul><li>Tab counts</li><li>Switching tabs</li><li>"Mark as shipped" disabled until all 4 checklist steps are ticked</li></ul> |
+
+**Visual smoke:** `tests/e2e/visual-smoke.spec.ts` (Playwright).
+- **Pages:**
+  - home
+  - `/collections/anniversary`
+  - `/products/classic-photo-frame`
+  - `/checkout` with the sample cart
+  - `/admin`
+  - `/admin/orders`
+  - `/admin/products`
+- **Viewports:** desktop 1440 and mobile 390, so 14 screenshots in total.
+- **Each test asserts:**
+  - HTTP 200
+  - no console errors or page errors
+  - a full-page `toHaveScreenshot()` with `maxDiffPixelRatio: 0.01`
+- **Keeping screenshots stable:**
+  - The browser clock is frozen at 2026-12-06 10:00 +05:30 and timers are paused, so the rotating announcement bar stays still.
+  - Animations are disabled and motion is reduced.
+  - Lazy images are forced to load and fonts are awaited before each shot.
+
+## Phase B: what moved
+| From | To |
+|---|---|
+| `components/admin/Sidebar.tsx` | `components/layout/AdminSidebar.tsx` |
+| `components/store/AnnouncementBar.tsx` | `components/layout/AnnouncementBar.tsx` |
+| `components/store/Footer.tsx` | `components/layout/Footer.tsx` |
+| `components/store/Header.tsx` | `components/layout/Header.tsx` |
+| `components/store/WhatsAppButton.tsx` | `components/layout/WhatsAppButton.tsx` |
+| `components/store/Logo.tsx` | `components/ui/Logo.tsx` |
+| `components/store/SectionHeading.tsx` | `components/ui/SectionHeading.tsx` |
+| `components/admin/ui.tsx` | `components/ui/admin.tsx` |
+| `components/useDismiss.ts` | `components/ui/useDismiss.ts` |
+| `components/store/CartDrawer.tsx` | `features/cart/components/CartDrawer.tsx` |
+| `components/store/CartProvider.tsx` | `features/cart/components/CartProvider.tsx` |
+| `app/admin/categories/page.tsx` | `features/catalog-admin/components/CategoriesManager.tsx` |
+| `app/admin/options/page.tsx` | `features/catalog-admin/components/OptionsManager.tsx` |
+| `app/admin/products/page.tsx` | `features/catalog-admin/components/ProductsManager.tsx` |
+| `components/store/CollectionGrid.tsx` | `features/catalog/components/CollectionGrid.tsx` |
+| `components/store/FrameSizeGuide.tsx` | `features/catalog/components/FrameSizeGuide.tsx` |
+| `components/store/ProductCard.tsx` | `features/catalog/components/ProductCard.tsx` |
+| `components/store/ProductGallery.tsx` | `features/catalog/components/ProductGallery.tsx` |
+| `lib/data.ts` | `features/catalog/data.ts` (+ new `features/orders/data.ts`, `features/cart/delivery.ts`, `lib/format.ts`, `lib/site.ts`) |
+| `app/(checkout)/checkout/page.tsx` | `features/checkout/components/CheckoutFlow.tsx` |
+| `components/store/ProductConfigurator.tsx` | `features/configurator/components/ProductConfigurator.tsx` |
+| `components/store/NewsletterForm.tsx` | `features/newsletter/components/NewsletterForm.tsx` |
+| `app/admin/orders/OrdersBoard.tsx` | `features/orders/components/OrdersBoard.tsx` |
+| `components/store/PhotoDropzone.tsx` | `features/uploads/components/PhotoDropzone.tsx` |
+
+**What else changed in Phase B:**
+- **New route files.** Four thin route pages replace the moved client screens: checkout, admin products, categories and options. Each feature also gets an `index.ts`.
+- **New type file.** `UploadedPhoto` moved to `features/uploads/types.ts`.
+- **Lint and cycle checks:**
+  - **Import direction:** `eslint-plugin-boundaries` now enforces `app → components/layout → features → components/ui → lib`.
+  - **Banned imports:** deep `@/features/x/y` imports and `@/server/**` imports from client-safe folders.
+  - **Cycles:** `madge` now also scans `app features components lib`.
+  - **Verified:** four probe files with deliberate violations were each reported, then deleted.
+- **Config:**
+  - `tsconfig` gets explicit `@/features/*` and `@/components/*` aliases.
+  - **Tailwind now scans `features/**`.** Without this, styles used only in features would silently disappear.
+- **Docs:**
+  - CLAUDE.md: new Frontend Rules "Applies to" paths and a structure bullet; the payment and compliance rules now also apply to `features/checkout/**` and `features/uploads/**`; new test commands.
+  - Architecture §4 folder tree.
+  - README mock-data path.
+  - ADR 0004.
+
+## Phase C: verification
+| Gate | Result |
+|---|---|
+| `npm run check` (typecheck, lint, madge, tests + coverage) | ✅ green |
+| `npm run build` | ✅ 37/37 pages generated |
+| `npm run test:e2e -- visual-smoke` against the **Phase A baselines, not updated** | ✅ 14/14 |
+| `npm run preview` (OpenNext on local Workers) | ✅ 14 storefront/admin pages + sitemap and robots load with 200; unknown path gives 404 |
+
+**Test counts:**
+
+| Suite | Passed | Skipped |
+|---|---|---|
+| unit | 150 | 0 |
+| int | 30 | 5 |
+| route | 9 | 0 |
+| ui | 29 | 0 |
+| e2e (visual-smoke) | 14 | 0 |
+
+The 5 skipped int tests are the R2 `StorageAdapter` contract tests. They skip without R2 credentials; this was already the case before this branch.
+
+**Coverage** (scope: `server/**` and `shared/**`, unchanged by this branch):
+
+| Metric | Coverage |
+|---|---|
+| Lines | 98.92% |
+| Statements | 97.41% |
+| Branches | 93.77% |
+| Functions | 97.46% |
+
+UI code isn't in the coverage scope; the ui and e2e suites guard it instead.
+
+**Phase A tests after the move:** only their `import` lines changed. Checked with `git diff tests/`: no changed line other than imports.
+
+## Deviations and notes
+- **There is no `.claude/rules/frontend.md`.** The rules were merged into CLAUDE.md earlier, so the Frontend Rules section there was updated instead.
+- **The ADR is 0004, not 0002.** 0002 already holds the composition-root decision.
+- **The restructure prompt wasn't available.** The layout was designed from the task summary. ADR 0004 records each choice, including:
+  - the separate `configurator` feature, which avoids a `catalog ⇄ cart` cycle
+  - `components/layout` being allowed to import features (the header shows the cart count)
+  - server-rendered pages keeping their markup in `app/` for SEO
+- **New in this branch:**
+  - the `test:ui` and `test:e2e` scripts, `playwright.config.ts`, and Playwright output ignored in `.gitignore`
+  - dev dependencies, approved for this task: `jsdom`, `@testing-library/react`, `@testing-library/dom` (a required peer of the React library), `@testing-library/user-event`, `@playwright/test`
+- **`package-lock.json` is git-ignored by the existing `.gitignore`,** so dependency versions aren't locked in the repo. Recommend tracking it; this needs your decision.
+- **Baselines are Windows screenshots** (`*-win32.png`, generated locally). Font rendering differs by OS, so a Linux CI job will need its own baselines: generate them once in CI, or run e2e in the Playwright Docker image.
+- **`test:e2e` serves the last build.** It runs against `next start`, so run `npm run build` first.
+- **`/api/health` returns 500 in local preview.** This happens because no local `DATABASE_URL` binding is set. The secrets files were not read, per CLAUDE.md. This is the existing backend health check and isn't affected by this branch.
+- **`formatRs` stays in `lib/format.ts`.** The mock data is in whole rupees, while `shared/format.ts#formatLkr` takes cents. Swapping now would change output. Switch when the features read server prices.
+- **No new routes or server actions,** so `docs/routes.md` is unchanged.
+
+## TODOs
+- `TODO(client)`: track `package-lock.json` in git?
+- Add Linux visual baselines when CI gets an e2e job.
+- Replace `features/catalog/data.ts` and `features/orders/data.ts` with service data as the catalog and orders modules land.

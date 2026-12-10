@@ -33,6 +33,15 @@ export default defineConfig({
         extends: true,
         test: { name: "route", include: ["app/**/*.route.test.ts", "server/http/**/*.route.test.ts"] },
       },
+      {
+        extends: true,
+        test: {
+          name: "ui",
+          environment: "jsdom",
+          include: ["tests/ui/**/*.ui.test.tsx"],
+          setupFiles: ["tests/setup/ui.ts"],
+        },
+      },
     ],
     coverage: {
       provider: "v8",

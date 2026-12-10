@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CalendarClock, Images } from "lucide-react";
-import { daysUntil, formatRs, orders, orderTotal, products, STAGES } from "@/lib/data";
-import { PageHeader, Stat } from "@/components/admin/ui";
+import { daysUntil, formatRs } from "@/lib/format";
+import { orders, orderTotal, STAGES } from "@/features/orders";
+import { products } from "@/features/catalog";
+import { PageHeader, Stat } from "@/components/ui/admin";
 
 const week = [
   { d: "Sun", v: 18400 }, { d: "Mon", v: 12900 }, { d: "Tue", v: 21300 }, { d: "Wed", v: 16800 },

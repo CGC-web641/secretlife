@@ -128,7 +128,20 @@ secretlife/
 │  │  ├─ cron/[job]/route.ts          (VPS fallback; Workers uses scheduled())
 │  │  └─ health/route.ts
 │  ├─ sitemap.ts · robots.ts · opengraph-image.tsx
-│  └─ feeds/products.xml/route.ts
+│  └─ feeds/products.xml/route.ts      (app/ holds routes only: thin pages compose features; ADR 0004)
+├─ features/                         frontend behaviour, one folder per feature; index.ts is the only public entry
+│  ├─ cart/          CartProvider, CartDrawer, delivery.ts
+│  ├─ catalog/       data.ts (mock until the catalog service), ProductCard, ProductGallery, CollectionGrid, FrameSizeGuide
+│  ├─ configurator/  ProductConfigurator
+│  ├─ uploads/       PhotoDropzone, types.ts
+│  ├─ checkout/      CheckoutFlow
+│  ├─ orders/        data.ts (mock until the orders service), OrdersBoard
+│  ├─ catalog-admin/ ProductsManager, CategoriesManager, OptionsManager
+│  └─ newsletter/    NewsletterForm
+├─ components/
+│  ├─ ui/            feature-free primitives: Logo, SectionHeading, admin.tsx (Modal, PageHeader, Toggle, Stat), useDismiss
+│  └─ layout/        site chrome: AnnouncementBar, Header, Footer, WhatsAppButton, AdminSidebar
+├─ lib/                              feature-free UI helpers: format.ts, site.ts
 ├─ server/
 │  ├─ config/env.ts                  zod-validated env (bindings + vars)
 │  ├─ context.ts                     Ctx + buildCtx + getRequestCtx
@@ -164,7 +177,8 @@ secretlife/
 ├─ middleware.ts                     CSP nonce, security headers, admin redirect (UX only)
 ├─ tests/
 │  ├─ setup/  test-db.ts (PGlite + migrations) · test-ctx.ts · factories.ts · fakes.ts · http.ts
-│  └─ e2e/    *.spec.ts (Playwright)
+│  ├─ ui/     *.ui.test.tsx (Vitest + jsdom + Testing Library)
+│  └─ e2e/    *.spec.ts (Playwright; visual-smoke baselines in *-snapshots/)
 ├─ docs/      guidelines, progress/, routes.md, adr/
 ├─ drizzle.config.ts · wrangler.jsonc · open-next.config.ts · vitest.config.ts · playwright.config.ts
 └─ .github/workflows/ci.yml · deploy.yml

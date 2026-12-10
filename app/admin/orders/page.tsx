@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { STAGES, type OrderStage } from "@/lib/data";
-import { OrdersBoard } from "./OrdersBoard";
+import { OrdersBoard, STAGES, type OrderStage } from "@/features/orders";
 
 export const metadata: Metadata = { title: "Orders" };
 

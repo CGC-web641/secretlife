@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Bell } from "lucide-react";
-import { Sidebar, MobileNav } from "@/components/admin/Sidebar";
+import { Sidebar, MobileNav } from "@/components/layout/AdminSidebar";
 
 export const metadata: Metadata = { title: "Vendor Portal", robots: { index: false, follow: false } };
 

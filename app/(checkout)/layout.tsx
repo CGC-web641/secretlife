@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Lock } from "lucide-react";
-import { Logo } from "@/components/store/Logo";
+import { Logo } from "@/components/ui/Logo";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false, follow: false } };
 

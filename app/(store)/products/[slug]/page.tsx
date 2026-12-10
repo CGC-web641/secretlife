@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { activeProducts, categories, getProduct, relatedProducts, salePrice, SITE_URL } from "@/lib/data";
-import { ProductGallery } from "@/components/store/ProductGallery";
-import { ProductConfigurator } from "@/components/store/ProductConfigurator";
-import { ProductCard } from "@/components/store/ProductCard";
-import { SectionHeading } from "@/components/store/SectionHeading";
+import { activeProducts, categories, getProduct, ProductCard, ProductGallery, relatedProducts, salePrice } from "@/features/catalog";
+import { ProductConfigurator } from "@/features/configurator";
+import { SITE_URL } from "@/lib/site";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 
 type Props = { params: Promise<{ slug: string }> };
 

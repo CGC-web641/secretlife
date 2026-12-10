@@ -19,3 +19,8 @@ package-lock.json
 .open-next/
 .wrangler/
 coverage/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/

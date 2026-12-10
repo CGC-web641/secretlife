@@ -1,0 +1,73 @@
+"use client";
+import Image from "next/image";
+import Link from "next/link";
+import { AlertCircle, Minus, Plus, X } from "lucide-react";
+import { missingPhotos, useCart } from "./CartProvider";
+import { useDismiss } from "@/components/ui/useDismiss";
+import { formatRs } from "@/lib/format";
+import { FREE_DELIVERY } from "../delivery";
+
+export function CartDrawer() {
+  const { open, setOpen, lines, update, remove, subtotal } = useCart();
+  const panel = useDismiss<HTMLElement>(open, () => setOpen(false));
+  const remaining = Math.max(0, FREE_DELIVERY - subtotal);
+  const empty = lines.length === 0;
+
+  return (
+    // `inert` keeps the closed drawer's links and buttons out of the tab order and away from screen readers.
+    <div className={`fixed inset-0 z-50 ${open ? "" : "pointer-events-none"}`} inert={!open}>
+      <div onClick={() => setOpen(false)} className={`absolute inset-0 bg-black/40 transition-opacity ${open ? "opacity-100" : "opacity-0"}`} />
+      <aside ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="cart-title"
+        className={`absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-white outline-none transition-transform duration-300 ${open ? "translate-x-0" : "translate-x-full"}`}>
+        <div className="flex items-center justify-between border-b px-6 py-5 sm:px-8">
+          <h2 id="cart-title" className="h-display text-lg">Cart</h2>
+          <button onClick={() => setOpen(false)} aria-label="Close cart" className="-mr-2 grid h-10 w-10 place-items-center"><X size={22} strokeWidth={1.5} /></button>
+        </div>
+        <div className="px-6 pt-5 sm:px-8">
+          <p className="text-xs text-neutral-600">{remaining > 0 ? <>You are <b>{formatRs(remaining)}</b> away from free delivery</> : "You've unlocked free delivery"}</p>
+          <div className="mt-2 h-1 bg-neutral-100" role="progressbar" aria-label="Progress towards free delivery" aria-valuemin={0} aria-valuemax={FREE_DELIVERY} aria-valuenow={Math.min(subtotal, FREE_DELIVERY)}>
+            <div className="h-full bg-blush transition-all" style={{ width: `${Math.min(100, (subtotal / FREE_DELIVERY) * 100)}%` }} />
+          </div>
+        </div>
+        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6 sm:px-8">
+          {empty && <p className="mt-16 text-center text-sm text-neutral-600">Your cart is empty.</p>}
+          {lines.map((l) => {
+            const missing = missingPhotos(l);
+            return (
+              <div key={l.key} className="flex gap-4 sm:gap-5">
+                <div className="relative h-32 w-24 shrink-0 bg-cream"><Image src={l.image} alt="" fill sizes="96px" className="object-cover" /></div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs uppercase tracking-[0.18em]">{l.name}</p>
+                  <p className="mt-1 text-sm text-neutral-600">{formatRs(l.unitPrice)}</p>
+                  <p className="mt-1 text-[11px] uppercase tracking-[0.12em] text-neutral-600">{l.sizeLabel} · {l.colourName}</p>
+                  {l.photoSlots > 0 && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {l.photos.map((ph, i) => ph
+                        ? <span key={i} className="relative h-8 w-8 overflow-hidden border"><Image src={ph.url} alt={`Photo ${i + 1}`} fill sizes="32px" className="object-cover" unoptimized /></span>
+                        : <span key={i} className="h-8 w-8 border border-dashed border-neutral-400" aria-label={`Photo ${i + 1} missing`} role="img" />)}
+                      {missing > 0 && <span className="ml-1 flex items-center gap-1 text-[11px] text-blush-deep"><AlertCircle size={12} /> Add at checkout</span>}
+                    </div>
+                  )}
+                  <div className="mt-3 flex items-center gap-4">
+                    <div className="flex items-center border">
+                      <button className="grid h-10 w-10 place-items-center" onClick={() => update(l.key, { qty: Math.max(1, l.qty - 1) })} aria-label={`Decrease quantity of ${l.name}`}><Minus size={14} /></button>
+                      <span className="w-8 text-center text-sm" aria-live="polite">{l.qty}</span>
+                      <button className="grid h-10 w-10 place-items-center" onClick={() => update(l.key, { qty: l.qty + 1 })} aria-label={`Increase quantity of ${l.name}`}><Plus size={14} /></button>
+                    </div>
+                    <button onClick={() => remove(l.key)} className="py-2 text-xs link-underline" aria-label={`Remove ${l.name}`}>Remove</button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="border-t px-6 py-6 sm:px-8">
+          <p className="mb-4 text-xs text-neutral-600">You can add or change photos at checkout. Shipping is calculated there too.</p>
+          {empty
+            ? <span aria-disabled="true" className="btn-primary w-full cursor-not-allowed opacity-40">Checkout</span>
+            : <Link href="/checkout" onClick={() => setOpen(false)} className="btn-primary w-full">Checkout · {formatRs(subtotal)}</Link>}
+        </div>
+      </aside>
+    </div>
+  );
+}

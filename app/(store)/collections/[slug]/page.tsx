@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { activeProducts, categories, getCategory, newArrivals, specialOffers, type Product } from "@/lib/data";
-import { CollectionGrid } from "@/components/store/CollectionGrid";
+import { activeProducts, categories, CollectionGrid, getCategory, newArrivals, specialOffers, type Product } from "@/features/catalog";
 
 type Props = { params: Promise<{ slug: string }> };
 

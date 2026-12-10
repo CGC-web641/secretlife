@@ -3,6 +3,8 @@
 **Status:** approved baseline v1 · **Owner:** lead developer
 **Read with:** `APP_SECURITY_GUIDELINES.md`, `PAYHERE_SECURE_CHECKOUT.md`, `SEO_GUIDELINES.md`
 
+> **Amendment (2026-12-10): customer accounts.** Customer accounts are now required to check out: email + password + name + address, with the email verified by a 6-digit OTP, and the phone collected per order. There's no guest checkout. Customer and staff identities are fully separate (tables, cookies, guards, login pages). Sections 1 and 5 below are updated; where any other section still describes guest checkout or link-only access, `CLAUDE.md` and prompt 03B win. The full table map is in `docs/db-schema.md`.
+
 ---
 
 ## 1. What the backend must do
@@ -10,14 +12,14 @@
 Secret Life sells **personalised photo frames** and **ready-made wall art** in Sri Lanka:
 
 1. **Catalogue:** occasions, products, frame sizes, colours, add-ons.
-2. **Guest checkout:** customers upload photos, enter personalisation text, give a delivery address and an occasion date, then pay by card (PayHere), cash on delivery or bank transfer.
+2. **Checkout (signed-in customers only):** customers upload photos, enter personalisation text, choose a saved delivery address, give a phone number and an occasion date, then pay by card (PayHere), cash on delivery or bank transfer.
 3. **Studio workflow:**
    - new order
    - designing
    - proof sent to the customer, who approves it or asks for changes
    - printing and framing
    - shipped with tracking
-4. **Customer portal:** order tracking, proof approval, bank-slip upload, all reached through secure links (no customer accounts).
+4. **Customer accounts:** sign-up with email OTP verification, login, password reset, saved addresses, order history and tracking, proof approval, bank-slip upload, data export and account deletion. Proof links still carry a hashed token **and** need the owning customer's session.
 5. **Admin:** staff login with 2FA and roles, catalogue management, an order pipeline, a dashboard, an audit log and settings.
 6. **Background jobs:**
    - expire unpaid orders
@@ -194,12 +196,14 @@ All IDs are `uuid` (v4) and all timestamps `timestamptz` (UTC). Money is `intege
 |---|---|
 | Auth | `admin_users` (email, name, role `owner|designer`, password_hash, totp_secret_enc, totp_enabled, status, failed_attempts, last_login_at) · `admin_sessions` (id_hash, user_id, mfa_verified, ip, ua, created_at, last_seen_at, expires_at, revoked_at) · `admin_recovery_codes` · `admin_tokens` (invite/reset, token_hash, purpose, expires_at, used_at) |
 | Catalogue | `categories` (slug, name, type `occasion|collection`, description, seo_title, seo_description, intro, outro, image_key, visible, featured, sort) · `products` (slug, name, kind `personalised|wall_art`, description, included jsonb, photo_slots, text_fields text[], discount_pct, is_new, status `active|draft|archived`, seo_*) · `product_categories` · `product_images` (key, alt, sort) · `frame_sizes` · `frame_colours` · `product_sizes` (product_id, size_id, price_cents) · `product_colours` · `add_ons` · `slug_redirects` |
-| Checkout / orders | `orders` (number, public_token_hash, idempotency_key, payment_method, payment_status, stage, totals…, customer_*, shipping_*, occasion, needed_by, gift_message, proof_channel, expires_at, cod_confirmed_at) · `order_items` (product snapshot, size/colour snapshot, unit_price_cents, qty, personalisation jsonb, instructions) · `order_item_photos` (upload_id, slot) · `order_add_ons` (snapshot name + price) · `order_events` (timeline) |
+| Customers | `customers` (email, name, password_hash, email_verified_at, status, terms/privacy versions, marketing consent) · `customer_addresses` (district enum, one default) · `customer_sessions` · `email_otps` (HMAC code, purpose, attempts) |
+| Checkout / orders | `orders` (number, customer_id, terms_version/terms_accepted_at/terms_text, public_token_hash, idempotency_key, payment_method, payment_status, stage, totals…, customer_*, shipping_*, occasion, needed_by, gift_message, proof_channel, expires_at, cod_confirmed_at) · `order_items` (product snapshot, size/colour snapshot, unit_price_cents, qty, personalisation jsonb, instructions) · `order_item_photos` (upload_id, slot) · `order_add_ons` (snapshot name + price) · `order_events` (timeline) |
 | Media | `uploads` (key, purpose `photo|slip|proof|product_image`, status `pending|verified|rejected|deleted`, mime, bytes, width, height, sha256, original_name, owner_ref, expires_at, delete_after) |
-| Payments | `payment_attempts` · `payment_events` · `refunds` |
+| Payments | `payment_attempts` · `payment_events` · `refunds` · `bank_verifications` |
 | Proofs | `proofs` (order_id, version, upload_id, token_hash, sent_via, sent_at, decision `pending|approved|changes_requested`, decided_at, customer_note, decided_ip) |
 | Fulfilment | `shipments` (order_id, courier, tracking, shipped_at) · `production_checks` (order_id, step, done_by, done_at) |
-| System | `audit_log` · `outbox` (type, payload jsonb, status, attempts, next_attempt_at) · `rate_limits` (key, window_start, count) · `settings` (key, value jsonb) · `job_runs` (job, started_at, finished_at, status, stats) · `csp_reports` |
+| Consents | `consents` (customer_id, order_id, purpose `marketing_email|gallery|gallery_children`, version, granted_at, withdrawn_at) |
+| System | `audit_log` (+ user_agent) · `outbox` (type, payload jsonb, status, attempts, next_attempt_at) · `rate_limits` (key, window_start, count) · `settings` (key, value jsonb) · `job_runs` (job, started_at, finished_at, status, stats) · `csp_reports` |
 
 ### 5.1 State machines
 

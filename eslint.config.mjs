@@ -12,6 +12,8 @@ const ELEMENTS = [
   { type: "module", pattern: "server/modules/*", capture: ["module"] },
   { type: "adapter", pattern: "server/adapters" },
   { type: "lib", pattern: "server/lib" },
+  // The dev seed composes ids, tokens and password hashes, so it sits above the db layer.
+  { type: "seed", pattern: "server/db/seed" },
   { type: "db", pattern: "server/db" },
   { type: "domain", pattern: "server/domain" },
   { type: "shared", pattern: "shared" },
@@ -121,7 +123,8 @@ const eslintConfig = [
             allow("module", ["module", "adapter", "lib", "db", "domain", "shared"]),
             allow("adapter", ["adapter", "lib", "db", "domain", "shared"]),
             allow("lib", ["lib", "adapter", "db", "domain", "shared"]),
-            allow("db", ["db"]),
+            allow("db", ["db", "shared"]),
+            allow("seed", ["seed", "db", "domain", "adapter", "lib", "config", "shared"]),
             allow("domain", ["domain", "lib", "adapter", "shared"]),
             allow("shared", ["shared"]),
           ],

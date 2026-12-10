@@ -30,7 +30,7 @@ const DEPLOYED = {
   PAYHERE_APP_ID: "a",
   PAYHERE_APP_SECRET: "b",
   CRON_SECRET: "c".repeat(32),
-  TOTP_ENCRYPTION_KEY: "k",
+  AUTH_ENCRYPTION_KEY: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
   ADMIN_ALERT_EMAIL: "owner@secretlife.lk",
 };
 
@@ -82,6 +82,13 @@ describe("createRequestContainer", () => {
     expect(a.rc).toMatchObject({ actor: ANONYMOUS, ip: "203.0.113.9" });
     expect(a.rc.requestId).toMatch(/^[0-9a-f-]{36}$/);
     expect(a.rc.requestId).not.toBe(b.rc.requestId);
+  });
+
+  it("keeps the user agent for the audit log, capped at 512 characters", () => {
+    const ua = (value: string) => new Request("https://secretlife.lk/", { headers: { "user-agent": value } });
+    expect(createRequestContainer(ua("Mozilla/5.0")).rc.userAgent).toBe("Mozilla/5.0");
+    expect(createRequestContainer(ua("x".repeat(600))).rc.userAgent).toHaveLength(512);
+    expect(createRequestContainer(new Request("https://secretlife.lk/")).rc.userAgent).toBeUndefined();
   });
 });
 

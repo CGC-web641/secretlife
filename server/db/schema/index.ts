@@ -1,4 +1,13 @@
 import "server-only";
 
-// One file per module. Add each module's schema file here as it is built.
+// One file per area. drizzle-kit and the Drizzle client read every table from here.
 export * from "./system";
+export * from "./auth";
+export * from "./customers";
+export * from "./media";
+export * from "./catalog";
+export * from "./orders";
+export * from "./fulfilment";
+export * from "./payments";
+export * from "./proofs";
+export * from "./consents";

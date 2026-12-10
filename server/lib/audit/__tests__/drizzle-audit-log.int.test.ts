@@ -40,6 +40,7 @@ describe("DrizzleAuditLog", () => {
         entityId: "o-1",
         requestId: c.rc.requestId,
         ip: c.rc.ip,
+        userAgent: c.rc.userAgent,
         details: { from: "new", to: "designing" },
       },
     ]);

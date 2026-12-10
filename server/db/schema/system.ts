@@ -2,8 +2,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { check, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
-// Cross-cutting tables used by every module. Module tables (auth, catalog, orders, ...)
-// arrive with their modules; see prompt 02 for the authoritative data model.
+// Cross-cutting tables used by every module. Module tables live in their own schema files.
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull();
 
@@ -22,6 +21,7 @@ export const auditLog = pgTable(
     entityId: text("entity_id"),
     requestId: text("request_id").notNull(),
     ip: text("ip"),
+    userAgent: text("user_agent"),
     details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
   },
   (t) => [
@@ -92,4 +92,27 @@ export const jobRuns = pgTable(
     error: text("error"),
   },
   (t) => [index("job_runs_job_started_idx").on(t.job, t.startedAt)],
+);
+
+/**
+ * CSP violation reports, aggregated: one row per (directive, blocked URI, page) with a count.
+ * document_uri is stored without its query string (it can carry tokens).
+ */
+export const cspReports = pgTable(
+  "csp_reports",
+  {
+    id: uuid("id").primaryKey(),
+    directive: text("directive").notNull(),
+    blockedUri: text("blocked_uri").notNull(),
+    documentUri: text("document_uri").notNull(),
+    count: integer("count").notNull().default(1),
+    firstSeen: timestamp("first_seen", { withTimezone: true }).notNull(),
+    lastSeen: timestamp("last_seen", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    uniqueIndex("csp_reports_dedupe_uq").on(t.directive, t.blockedUri, t.documentUri),
+    check("csp_reports_count_positive", sql`${t.count} > 0`),
+    check("csp_reports_document_uri_no_query", sql`strpos(${t.documentUri}, '?') = 0`),
+    check("csp_reports_seen_order", sql`${t.lastSeen} >= ${t.firstSeen}`),
+  ],
 );

@@ -1,0 +1,47 @@
+import "server-only";
+import { sql } from "drizzle-orm";
+import { check, index, integer, pgEnum, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { createdAt, id, isHex64, timestamptz } from "./columns";
+import { uploads } from "./media";
+import { orders, proofChannelEnum } from "./orders";
+
+// Design proofs. A proof link carries a hashed token AND needs the owning customer's session
+// (security rule); staff can also record a decision on the customer's behalf.
+
+export const proofDecisionEnum = pgEnum("proof_decision", ["pending", "approved", "changes_requested"]);
+export const proofDeciderEnum = pgEnum("proof_decider", ["customer", "staff"]);
+
+export const proofs = pgTable(
+  "proofs",
+  {
+    id: id(),
+    orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    uploadId: uuid("upload_id").notNull().references(() => uploads.id, { onDelete: "restrict" }),
+    tokenHash: text("token_hash").notNull(),
+    sentVia: proofChannelEnum("sent_via").notNull(),
+    sentAt: timestamptz("sent_at").notNull(),
+    message: text("message"),
+    decision: proofDecisionEnum("decision").notNull().default("pending"),
+    decidedAt: timestamptz("decided_at"),
+    decidedIp: text("decided_ip"),
+    decidedByType: proofDeciderEnum("decided_by_type"),
+    decidedById: uuid("decided_by_id"),
+    customerNote: text("customer_note"),
+    expiresAt: timestamptz("expires_at").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("proofs_order_version_uq").on(t.orderId, t.version),
+    uniqueIndex("proofs_token_hash_uq").on(t.tokenHash),
+    index("proofs_decision_sent_idx").on(t.decision, t.sentAt),
+    check("proofs_version_positive", sql`${t.version} >= 1`),
+    check("proofs_token_hash_format", isHex64(t.tokenHash)),
+    check("proofs_customer_note_length", sql`${t.customerNote} is null or char_length(${t.customerNote}) <= 1000`),
+    // A decision is recorded completely or not at all.
+    check(
+      "proofs_decision_complete",
+      sql`(${t.decision} = 'pending') = (${t.decidedAt} is null) and (${t.decidedAt} is null) = (${t.decidedByType} is null) and (${t.decidedByType} is null) = (${t.decidedById} is null)`,
+    ),
+  ],
+);

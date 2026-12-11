@@ -1,4 +1,6 @@
 import "server-only";
+import { NextCacheInvalidator } from "@/server/adapters/cache/next";
+import type { CacheInvalidator } from "@/server/adapters/cache/types";
 import { SystemClock, type Clock } from "@/server/adapters/clock";
 import { withDevConsole } from "@/server/adapters/email/dev-console";
 import { MemoryEmailAdapter } from "@/server/adapters/email/memory";
@@ -28,12 +30,15 @@ import { clientIp, type HasHeaders } from "@/server/lib/http";
 import { JsonLogger, type Logger } from "@/server/lib/logger";
 import { DrizzleOutbox } from "@/server/lib/outbox/infra/drizzle-outbox.repository";
 import type { Outbox } from "@/server/lib/outbox/outbox";
+import { StaticPublicAssetUrls, type PublicAssetUrls } from "@/server/lib/public-asset-url";
 import { AesGcmSecretBox, type SecretBox } from "@/server/lib/secret-box";
 import { createAuthModule, type AuthServices } from "@/server/modules/auth";
+import { createCatalogModule, type CatalogServices } from "@/server/modules/catalog";
 import { createCustomersModule, type CustomersServices } from "@/server/modules/customers";
 import { createHealthModule, type HealthService } from "@/server/modules/health";
 import { createPasswordHasher, type PasswordHasher } from "@/server/modules/identity-shared";
 import { createOrdersModule, type OrdersServices } from "@/server/modules/orders";
+import { createSettingsModule, type SettingsServices } from "@/server/modules/settings";
 
 /** Everything services may depend on. Services receive only the ports they need. */
 export interface Ports {
@@ -56,6 +61,10 @@ export interface Ports {
   readonly hmac: Hmac;
   /** Bot check for public forms (Turnstile; disabled until configured). */
   readonly human: HumanVerifier;
+  /** Purges cached public pages after catalogue writes (Next.js revalidation). */
+  readonly cache: CacheInvalidator;
+  /** Public URLs for catalogue images. */
+  readonly assets: PublicAssetUrls;
 }
 
 /** Module services. Add each module's factory output here as modules are built. */
@@ -64,6 +73,8 @@ export interface Services {
   readonly auth: AuthServices;
   readonly customers: CustomersServices;
   readonly orders: OrdersServices;
+  readonly catalog: CatalogServices;
+  readonly settings: SettingsServices;
 }
 
 export interface Container extends Services {
@@ -91,11 +102,20 @@ export function wireServices(ports: Ports): Services {
   const auth = lazy(() => createAuthModule(ports));
   const orders = lazy(() => createOrdersModule(ports));
   const customers = lazy(() => createCustomersModule(extendDeps(ports, { get orders() { return orders().forCustomers; } })));
+  // Catalog and settings each need a small port from the other; the getters resolve on first use.
+  const catalog: () => CatalogServices = lazy(() =>
+    createCatalogModule(extendDeps(ports, { get guard() { return auth().guard; }, get storeOptions() { return settings().options; } })),
+  );
+  const settings: () => SettingsServices = lazy(() =>
+    createSettingsModule(extendDeps(ports, { get guard() { return auth().guard; }, get optionUsage() { return catalog().optionUsage; } })),
+  );
   return {
     get health() { return health(); },
     get auth() { return auth(); },
     get customers() { return customers(); },
     get orders() { return orders(); },
+    get catalog() { return catalog(); },
+    get settings() { return settings(); },
   };
 }
 
@@ -170,6 +190,8 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
   const { secretBox, hmac } = keyedPorts(env, random);
   const hasher = createPasswordHasher(random);
   const human = new DisabledHumanVerifier();
+  const cache = new NextCacheInvalidator();
+  const assets = new StaticPublicAssetUrls(env.PUBLIC_ASSETS_URL);
   return {
     get db() { return db(); },
     get tx() { return tx(); },
@@ -180,7 +202,7 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
     get payhere() { return payhere(); },
     get secretBox() { return secretBox(); },
     get hmac() { return hmac(); },
-    clock, random, log, audit, outbox, hasher, human,
+    clock, random, log, audit, outbox, hasher, human, cache, assets,
   };
 }
 
@@ -214,6 +236,14 @@ export function createRequestContainer(request: HasHeaders, actor: Actor = ANONY
   const env = loadEnv();
   const userAgent = request.headers.get("user-agent")?.slice(0, MAX_USER_AGENT_LENGTH);
   return createContainer(env, { actor, requestId: new CryptoRandom().uuid(), ip: clientIp(request), userAgent });
+}
+
+/**
+ * Container for work that has no request: cached public catalogue reads (`unstable_cache` may not
+ * read headers or cookies) and build-time prerendering. Always anonymous.
+ */
+export function createPublicContainer(): Container {
+  return createContainer(loadEnv(), { actor: ANONYMOUS, requestId: new CryptoRandom().uuid() });
 }
 
 /** Logger for failures that happen before a container exists (e.g. invalid configuration). */

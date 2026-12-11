@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Upload, Wand2, MessageCircleHeart, Truck } from "lucide-react";
-import { activeProducts, categories, newArrivals, ProductCard, specialOffers } from "@/features/catalog";
+import { ProductCard } from "@/features/catalog";
+import { catalogPages } from "@/server/http/catalog-pages";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Heart } from "@/components/ui/Logo";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
+/** Rebuilt in the background at most hourly; admin catalogue writes purge it at once (`catalog` tag). */
+export const revalidate = 3600;
 
 const STEPS = [
   { icon: Upload, title: "Upload your photos", text: "Choose a frame, pick the size and colour, and upload your favourite moments." },
@@ -15,11 +18,9 @@ const STEPS = [
   { icon: Truck, title: "Framed & delivered", text: "Printed on premium paper, framed by hand and delivered island-wide." },
 ];
 
-export default function HomePage() {
-  const occasions = categories.filter((c) => c.visible && c.featured);
-  const arrivals = newArrivals().slice(0, 4);
-  const offers = specialOffers().slice(0, 4);
-  const wallArt = activeProducts().filter((p) => p.kind === "wall-art").slice(0, 3);
+export default async function HomePage() {
+  const { categories, newArrivals: arrivals, specialOffers: offers, wallArt } = await catalogPages.home();
+  const occasions = categories.filter((c) => c.featured);
 
   return (
     <>
@@ -41,7 +42,7 @@ export default function HomePage() {
       {/* OCCASION STRIP (suwada.lk style quick links) */}
       <nav aria-label="Shop by occasion" className="border-b">
         <ul className="mx-auto flex max-w-7xl gap-3 overflow-x-auto px-4 py-5 md:justify-center md:px-8">
-          {categories.filter((c) => c.visible).map((c) => (
+          {categories.map((c) => (
             <li key={c.id}><Link href={`/collections/${c.slug}`} className="block whitespace-nowrap rounded-full border px-5 py-3 text-[11px] uppercase tracking-[0.2em] transition hover:border-ink hover:bg-ink hover:text-white">{c.name}</Link></li>
           ))}
         </ul>
@@ -53,7 +54,7 @@ export default function HomePage() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
           {occasions.map((c) => (
             <Link key={c.id} href={`/collections/${c.slug}`} className="group relative block aspect-[4/5] overflow-hidden bg-cream md:aspect-[5/4]">
-              <Image src={c.image} alt={`${c.name} photo frames`} fill sizes="(min-width:768px) 33vw, 50vw" className="object-cover transition duration-700 group-hover:scale-105" />
+              {c.imageUrl && <Image src={c.imageUrl} alt={`${c.name} photo frames`} fill sizes="(min-width:768px) 33vw, 50vw" className="object-cover transition duration-700 group-hover:scale-105" />}
               <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
               <div className="absolute inset-x-0 bottom-6 text-center text-white">
                 <h3 className="h-display text-lg">{c.name}</h3>

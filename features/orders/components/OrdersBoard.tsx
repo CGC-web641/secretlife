@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { daysUntil, formatRs } from "@/lib/format";
 import { orders as seed, orderTotal, STAGES, type Order, type OrderStage } from "../data";
-import { TEXT_FIELD_SHORT, type TextField } from "@/features/catalog";
+import { TEXT_FIELD_SHORT, type TextField } from "@/shared/catalog";
 import { Modal, PageHeader } from "@/components/ui/admin";
 import { useDismiss } from "@/components/ui/useDismiss";
 

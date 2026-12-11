@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { formatDateTime } from "@/lib/format";
-import { Field, FormAlert, FormNotice, SubmitButton, type FormAction } from "./form-parts";
+import { Field, FormAlert, FormNotice, SubmitButton, type FormAction } from "@/components/ui/form-parts";
 
 export interface SessionRow {
   readonly id: string;

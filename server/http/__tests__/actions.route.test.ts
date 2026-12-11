@@ -34,7 +34,10 @@ function cookieJar(initial?: string): SessionCookie & { value: string | undefine
 function runtime(options: { origin?: string | null; cookie?: SessionCookie } = {}): ActionRuntime {
   const headers = new Headers();
   if (options.origin !== null) headers.set("origin", options.origin ?? ORIGIN);
-  return { headers, cookie: options.cookie ?? cookieJar(), createContainer: () => h.c };
+  return {
+    headers, cookie: options.cookie ?? cookieJar(), createContainer: () => h.c,
+    resolveActor: async (container, raw) => (await container.auth.sessions.resolve(raw)).actor,
+  };
 }
 
 function form(entries: Record<string, string>): FormData {

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { CustomerId } from "@/server/domain/ids";
 import { ForbiddenError, UnauthorizedError } from "@/server/lib/errors";
 import { createTestDb, type TestDb } from "@/tests/setup/test-db";
 import { createAuthHarness, type AuthHarness } from "./auth-harness";
@@ -31,7 +32,11 @@ describe("AdminGuard", () => {
   });
 
   it("gives 401 for customers and other non-staff actors", async () => {
-    const actors = [{ type: "system", job: "x" }, { type: "payhere" }] as const;
+    const actors = [
+      { type: "customer", id: "7c9e6679-7425-40de-944b-e07fc1f90ae7" as CustomerId, verified: true },
+      { type: "system", job: "x" },
+      { type: "payhere" },
+    ] as const;
     for (const actor of actors) await expect(h.c.auth.guard.requireRole(h.rc(actor), "owner", "designer")).rejects.toBeInstanceOf(UnauthorizedError);
   });
 

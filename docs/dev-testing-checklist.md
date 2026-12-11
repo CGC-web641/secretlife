@@ -88,33 +88,49 @@ These return counts and yes/no only. Don't run `select *` on these tables.
 - [ ] The browser cookie `__Host-sl_session` value doesn't appear in the table
       (compare the cookie in DevTools → Application → Cookies with the `id_hash` values: they must differ)
 
-## 3. Customer sign-in (prompt 03B, NOT BUILT YET)
+## 3. Customer sign-in (prompt 03B, branch `feat/customer-accounts`)
 
-**Blocked on:** prompt 03B (customer accounts), branch `feat/customer-accounts`. There's no
-customer sign-in, registration, `/account` page or customer session code yet. Only the
-`customers` and `customer_sessions` tables exist, and they're empty.
+**Setup once:** customer codes are HMAC'd with `AUTH_SECRET`, so add it to `.env` without
+printing it (it must differ from `AUTH_ENCRYPTION_KEY`):
+`node -e "console.log('AUTH_SECRET='+require('crypto').randomBytes(32).toString('base64'))" >> .env`
 
-When 03B is merged, test:
+### 3a. On `npm run dev` (http://localhost:3000)
 
-- [ ] `npm run dev`, open `/register`, enter name, email, password and accept the terms
-- [ ] The 6-digit OTP prints to the **server console** (dev email adapter, `APP_ENV=development` only)
-- [ ] A unit test proves the OTP is never printed when `APP_ENV` is `production` or `staging`
-- [ ] Wrong OTP 5 times is refused. The OTP expires after 10 minutes. Resend is rate limited
-- [ ] Registering an existing email gives the same response as a new email
-- [ ] Verify → sign in → land on `/account`
+- [ ] Header account icon (desktop) goes to `/login` when signed out
+- [ ] `/checkout` signed out → `/login?returnTo=%2Fcheckout`, with "Sign in" and "Create account" tabs
+- [ ] `/register`: name, email, password, address, tick the terms (marketing box starts unticked)
+- [ ] The 6-digit code prints to the **server console** as `[dev email] to n***@… | Your Secret Life code: NNNNNN`
+      (dev email adapter, `APP_ENV=development` only; `dev-console-email.unit.test.ts` proves it never prints in production, staging or test)
+- [ ] `/verify-email` shows the masked address and "Send a new code in 60s" counting down
+- [ ] A wrong code says "That code isn't right. N attempts left."; after 5 wrong codes the code is refused
+- [ ] The right code signs you in and goes to `returnTo` (`/checkout` or `/account`)
+- [ ] Header icon now opens a menu: My orders, Account, Sign out
+- [ ] Registering the same email again gives the same screen; the console shows the "already have an account" email instead of a code
+- [ ] `/account`: overview, My orders (empty until checkout, prompt 07), Profile, Addresses (max 5), Security, Privacy
+- [ ] Profile → change email: code goes to the **new** address; old address gets a notice once the outbox is processed (notifications module)
+- [ ] Security → change password: other devices are signed out; "Sign out of all devices" returns to `/login`
+- [ ] Privacy → Download my data gives `secret-life-my-data.json`; marketing on/off; Delete account (password + `DELETE`)
+- [ ] Sign out → `/forgot-password` → code in console → `/reset-password` with code + new password → signed in
 - [ ] A customer session can't reach `/admin` (redirects to `/admin/login`)
-- [ ] Same flow on `npm run preview`
-- [ ] Database check:
-  ```sql
-  select count(*) as live_sessions,
-         bool_and(id_hash ~ '^[0-9a-f]{64}$') as only_hashes_stored
-  from customer_sessions where revoked_at is null and expires_at > now();
 
-  select count(*) as customers,
-         bool_and(password_hash like '$argon2id$%') as passwords_are_argon2id,
-         bool_and(email_verified_at is not null) as all_verified
-  from customers where deleted_at is null;
-  ```
+### 3b. On `npm run preview`
+
+- [ ] Same sign-up → code → `/account` → sign out flow on the Workers runtime
+
+### 3c. Database checks
+
+```sql
+select count(*) as live_sessions,
+       bool_and(id_hash ~ '^[0-9a-f]{64}$') as only_hashes_stored
+from customer_sessions where revoked_at is null and expires_at > now();
+
+select count(*) as codes, bool_and(code_hash ~ '^[0-9a-f]{64}$') as only_hmacs_stored
+from email_otps;
+
+select count(*) as customers,
+       bool_and(password_hash like '$argon2id$%') as passwords_are_argon2id
+from customers where deleted_at is null;
+```
 
 ## 4. Automated checks (any time)
 
@@ -126,6 +142,6 @@ When 03B is merged, test:
 | Item | Waiting on |
 |---|---|
 | Create the first owner | Staff email and official name |
-| Customer sign-in tests | Prompt 03B |
+| Full customer e2e journey (register → order → reset) | Prompt 16 (test database + email capture) and prompt 07 (checkout) |
 | Invite and reset emails actually sent | Notifications module (for now, read the link from the create-owner output) |
 | Neon MCP server (`plugin:neon:neon`) | Sign in with `/mcp` in an interactive Claude Code session (optional; the CLI covers setup) |

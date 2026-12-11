@@ -34,6 +34,10 @@ const EnvShape = z.object({
   AUTH_ENCRYPTION_KEY: optionalString.pipe(
     z.string().regex(/^[A-Za-z0-9+/]{43}=$/, "must be base64 of 32 bytes").optional(),
   ),
+  /** HMAC key for customer email OTPs (prompt 03B): base64 of at least 32 random bytes. */
+  AUTH_SECRET: optionalString.pipe(
+    z.string().regex(/^[A-Za-z0-9+/]{43,}={0,2}$/, "must be base64 of at least 32 bytes").optional(),
+  ),
   /** Where security alerts go (breach handling, PDPA). Staff address, not a secret. */
   ADMIN_ALERT_EMAIL: optionalString.pipe(z.email().optional()),
   SENTRY_DSN: optionalString.pipe(z.url().optional()),
@@ -50,6 +54,7 @@ function deployedRequirements(env: RawEnv): string[] {
   need("DATABASE_URL");
   need("CRON_SECRET");
   need("AUTH_ENCRYPTION_KEY");
+  need("AUTH_SECRET");
   need("ADMIN_ALERT_EMAIL");
   if (env.STORAGE_DRIVER !== "r2") problems.push("STORAGE_DRIVER must be r2");
   if (env.EMAIL_DRIVER !== "resend") problems.push("EMAIL_DRIVER must be resend");

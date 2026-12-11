@@ -1,12 +1,12 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import CheckoutPage from "@/app/(checkout)/checkout/page";
+import { CheckoutFlow } from "@/features/checkout";
 import { imageFile, renderWithCart } from "./helpers";
 
 async function withSampleCart() {
   const user = userEvent.setup();
-  renderWithCart(<CheckoutPage />);
+  renderWithCart(<CheckoutFlow />);
   await user.click(screen.getByRole("button", { name: "Load sample cart" }));
   return user;
 }

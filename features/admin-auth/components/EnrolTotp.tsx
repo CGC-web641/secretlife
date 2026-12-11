@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { Download, Printer } from "lucide-react";
-import { Field, FormAlert, SubmitButton, type FormAction } from "./form-parts";
+import { Field, FormAlert, SubmitButton, type FormAction } from "@/components/ui/form-parts";
 
 /** Shows the ten recovery codes once, with download and print. */
 export function RecoveryCodes({ codes }: { codes: readonly string[] }) {

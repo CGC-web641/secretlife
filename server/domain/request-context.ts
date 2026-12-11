@@ -1,12 +1,13 @@
 import "server-only";
-import type { AdminUserId, OrderId } from "@/server/domain/ids";
+import type { AdminUserId, CustomerId } from "@/server/domain/ids";
 
 export type AdminRole = "owner" | "designer";
 
 /** Who is making the request. Services authorize against this, never against UI state. */
 export type Actor =
   | { readonly type: "anonymous" }
-  | { readonly type: "customer"; readonly orderId: OrderId }
+  /** A signed-in customer (prompt 03B). `verified`: the email has been confirmed with an OTP. */
+  | { readonly type: "customer"; readonly id: CustomerId; readonly verified: boolean }
   | { readonly type: "admin"; readonly id: AdminUserId; readonly role: AdminRole }
   | { readonly type: "system"; readonly job: string }
   | { readonly type: "payhere" };
@@ -28,7 +29,6 @@ export const ANONYMOUS: Actor = { type: "anonymous" };
 export function actorRef(actor: Actor): { readonly type: ActorType; readonly id: string | null } {
   switch (actor.type) {
     case "customer":
-      return { type: actor.type, id: actor.orderId };
     case "admin":
       return { type: actor.type, id: actor.id };
     case "system":

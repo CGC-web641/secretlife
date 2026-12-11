@@ -21,6 +21,7 @@ const PRODUCTION = {
   PAYHERE_APP_SECRET: "app-secret",
   CRON_SECRET: "c".repeat(32),
   AUTH_ENCRYPTION_KEY: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+  AUTH_SECRET: "c2VjcmV0LWxpZmUtb3RwLWhtYWMta2V5LWZvci10ZXN0cy0wMQ==",
   ADMIN_ALERT_EMAIL: "owner@secretlife.lk",
 } as const;
 
@@ -50,7 +51,7 @@ describe("parseEnv", () => {
 
   it("refuses production with fake drivers or missing secrets, naming the keys", () => {
     const message = problems({ APP_ENV: "production", APP_URL: "https://secretlife.lk" });
-    for (const fragment of ["DATABASE_URL", "CRON_SECRET", "AUTH_ENCRYPTION_KEY", "ADMIN_ALERT_EMAIL", "STORAGE_DRIVER", "EMAIL_DRIVER", "PAYHERE_DRIVER"]) {
+    for (const fragment of ["DATABASE_URL", "CRON_SECRET", "AUTH_ENCRYPTION_KEY", "AUTH_SECRET", "ADMIN_ALERT_EMAIL", "STORAGE_DRIVER", "EMAIL_DRIVER", "PAYHERE_DRIVER"]) {
       expect(message).toContain(fragment);
     }
   });
@@ -76,6 +77,10 @@ describe("parseEnv", () => {
 
   it("leaves ADMIN_ALERT_EMAIL optional in development", () => {
     expect(parseEnv({}).ADMIN_ALERT_EMAIL).toBeUndefined();
+  });
+
+  it.each(["a2V5", "not base64!", "A".repeat(42)])("refuses an AUTH_SECRET shorter than 32 bytes or not base64: %s", (secret) => {
+    expect(problems({ AUTH_SECRET: secret })).toContain("AUTH_SECRET");
   });
 
   it.each(["a2V5", "not base64!", "A".repeat(43)])("refuses an AUTH_ENCRYPTION_KEY that isn't base64 of 32 bytes: %s", (key) => {

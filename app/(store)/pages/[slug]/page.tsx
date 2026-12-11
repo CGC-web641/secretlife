@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { WHATSAPP_URL } from "@/lib/site";
 
-type Page = { title: string; description: string; steps?: string[]; body: string[] };
+/** `draft` pages are placeholders awaiting the owner's and their lawyer's approval: not indexed. */
+type Page = { title: string; description: string; steps?: string[]; body: string[]; draft?: boolean };
 
 const pages: Record<string, Page> = {
   "how-it-works": {
@@ -43,6 +45,34 @@ const pages: Record<string, Page> = {
       "Need it by a specific date? Tell us the occasion and date at checkout and we will plan around it.",
     ],
   },
+  // TODO(client): draft wording. The owner and their lawyer must approve both texts before launch
+  // (PDPA No. 9 of 2022, Electronic Transactions Act). Publishing a new text means a new version
+  // in shared/legal/terms-versions.ts.
+  privacy: {
+    title: "Privacy Policy (draft)",
+    description: "How Secret Life collects, uses, keeps and protects your personal data, and how to download or delete it.",
+    draft: true,
+    body: [
+      "Secret Life is the controller of the personal data you give us. We collect only what we need to make and deliver your order: your name, email address and password (stored only as a secure hash), your delivery addresses, a phone number for each order, the details and photos you send for personalisation, and the payment method you choose. Card details are entered only on PayHere's page; we never see or store them.",
+      "Your account: when you sign up we send a 6-digit code to your email to confirm it is yours. Codes are stored only in a scrambled form and expire after 10 minutes. We record which version of our Terms and this policy you accepted and when.",
+      "We use your data to perform our contract with you: to design, print and deliver your order, and to send you order and account emails. Marketing emails are sent only if you opt in, and you can stop them at any time from your account's Privacy page.",
+      "Your photos are used only to design and print your order. We never use them in a gallery, on social media or in advertising without your separate written consent, and we never run face recognition on them.",
+      "How long we keep data: photos and proofs for 90 days after your order ships; bank-transfer slips for 1 year; order records for 7 years for accounting, with names and addresses removed after 2 years; server logs for 30 days.",
+      "Your rights: from your account's Privacy page you can download your data as a file and delete your account. Deleting it removes your name, email, addresses and sessions and schedules your photos for deletion; order records we must keep for accounting stay, with your personal details removed. You can also correct your details at any time.",
+      "Where your data is processed: our database (Neon) is in Singapore, our website and photo storage run on Cloudflare's global network, emails are sent through our email provider, and payments are handled by PayHere in Sri Lanka. A full list of processors is available on request.",
+      "Questions or requests about your data: message us on WhatsApp or Facebook.",
+    ],
+  },
+  terms: {
+    title: "Terms of Sale (draft)",
+    description: "The terms that apply when you order personalised frames and wall art from Secret Life.",
+    draft: true,
+    body: [
+      "Prices are in Sri Lankan rupees and include everything shown before you pay, including delivery. Personalised items are made for you, so they can't be returned for a change of mind, but if an item arrives damaged or defective we will repair, replace or refund it.",
+      "Nothing personalised is printed until you approve your digital proof. Two rounds of changes are free.",
+      "The full Terms of Sale are being finalised and will replace this summary before launch.",
+    ],
+  },
   contact: {
     title: "Contact Us",
     description: "Questions about a frame, a proof or your order? Message Secret Life on WhatsApp or Facebook.",
@@ -56,7 +86,8 @@ export const generateStaticParams = () => Object.keys(pages).map((slug) => ({ sl
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const p = pages[slug];
-  return p ? { title: p.title, description: p.description, alternates: { canonical: `/pages/${slug}` } } : {};
+  if (!p) return {};
+  return { title: p.title, description: p.description, alternates: { canonical: `/pages/${slug}` }, ...(p.draft ? { robots: { index: false, follow: true } } : {}) };
 }
 
 export default async function InfoPage({ params }: Props) {
@@ -81,7 +112,7 @@ export default async function InfoPage({ params }: Props) {
       </div>
       {slug === "contact" && (
         <div className="mt-10 flex flex-wrap gap-3">
-          <a href="https://wa.me/94770000000" className="btn-primary">Chat on WhatsApp</a>
+          <a href={WHATSAPP_URL} className="btn-primary">Chat on WhatsApp</a>
           <a href="https://www.facebook.com/" className="btn-outline">Message on Facebook</a>
         </div>
       )}

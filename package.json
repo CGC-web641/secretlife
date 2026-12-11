@@ -19,8 +19,9 @@
     "check": "npm run typecheck && npm run lint && npm run circular && npm run test:coverage",
     "db:generate": "node --conditions=react-server node_modules/drizzle-kit/bin.cjs generate",
     "db:migrate": "node --conditions=react-server node_modules/drizzle-kit/bin.cjs migrate",
-    "db:seed": "tsx --conditions=react-server server/db/seed/cli.ts",
-    "admin:create-owner": "tsx --conditions=react-server server/db/seed/create-owner-cli.ts",
+    "db:seed": "tsx --env-file-if-exists=.env --conditions=react-server server/db/seed/cli.ts",
+    "db:smoke": "tsx --env-file-if-exists=.env --conditions=react-server server/db/seed/smoke-cli.ts",
+    "admin:create-owner": "tsx --env-file-if-exists=.env --conditions=react-server server/db/seed/create-owner-cli.ts",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },

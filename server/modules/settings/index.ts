@@ -1,0 +1,49 @@
+import "server-only";
+import type { CacheInvalidator } from "@/server/adapters/cache/types";
+import type { Clock } from "@/server/adapters/clock";
+import type { Random } from "@/server/adapters/random";
+import type { Db } from "@/server/db/client";
+import type { TransactionManager } from "@/server/db/transaction";
+import type { AuditLog } from "@/server/lib/audit/audit-log";
+import { extendDeps } from "@/server/lib/lazy-deps";
+import { DrizzleAddOnRepository, DrizzleFrameColourRepository, DrizzleFrameSizeRepository } from "./infra/drizzle-option.repositories";
+import { DrizzleStoreSettingsRepository } from "./infra/drizzle-store-settings.repository";
+import type { OptionUsage } from "./ports";
+import { StoreOptionsService, type StaffGuard } from "./store-options.service";
+
+// Public surface of the settings module (prompt 04: store options and delivery settings).
+export { DELIVERY_DEFAULTS, OPTIONS_CHANGED, StoreOptionsService, type StaffGuard } from "./store-options.service";
+export type { OptionUsage } from "./ports";
+export type * from "./types";
+
+export interface SettingsServices {
+  readonly options: StoreOptionsService;
+}
+
+export interface SettingsModuleDeps {
+  readonly db: Db;
+  readonly tx: TransactionManager;
+  readonly clock: Clock;
+  readonly random: Random;
+  readonly audit: AuditLog;
+  readonly cache: CacheInvalidator;
+  readonly guard: StaffGuard;
+  /** From the catalog module (it owns the product tables). */
+  readonly optionUsage: OptionUsage;
+}
+
+/** Wiring for the composition root. Builds no connection until a service is used. */
+export function createSettingsModule(deps: SettingsModuleDeps): SettingsServices {
+  const options = new StoreOptionsService(
+    extendDeps(deps, {
+      sizes: new DrizzleFrameSizeRepository(),
+      colours: new DrizzleFrameColourRepository(),
+      addOns: new DrizzleAddOnRepository(),
+      settings: new DrizzleStoreSettingsRepository(),
+      get usage() {
+        return deps.optionUsage;
+      },
+    }),
+  );
+  return { options };
+}

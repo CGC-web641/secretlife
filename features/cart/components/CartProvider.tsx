@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useContext, useState } from "react";
-import type { TextField } from "@/features/catalog";
+import type { ProductKind, TextField } from "@/shared/catalog";
 import type { UploadedPhoto } from "@/features/uploads";
 
 export type CartLine = {
@@ -8,11 +8,12 @@ export type CartLine = {
   slug: string;
   name: string;
   image: string;
-  kind: "personalised" | "wall-art";
+  kind: ProductKind;
   sizeLabel: string;
   colourName: string;
   colourHex: string;
-  unitPrice: number;
+  /** Integer cents (LKR), from the product page the server rendered. */
+  unitPriceCents: number;
   qty: number;
   photoSlots: number;
   textFields: TextField[];
@@ -41,7 +42,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const update = (key: string, patch: Partial<CartLine>) => setLines((p) => p.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const remove = (key: string) => setLines((p) => p.filter((l) => l.key !== key));
   const count = lines.reduce((a, l) => a + l.qty, 0);
-  const subtotal = lines.reduce((a, l) => a + l.qty * l.unitPrice, 0);
+  const subtotal = lines.reduce((a, l) => a + l.qty * l.unitPriceCents, 0);
   return (
     <CartCtx.Provider value={{ lines, count, subtotal, open, setOpen, add, update, remove, clear: () => setLines([]), replaceAll: setLines }}>
       {children}

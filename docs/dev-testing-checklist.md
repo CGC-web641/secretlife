@@ -132,7 +132,31 @@ select count(*) as customers,
 from customers where deleted_at is null;
 ```
 
-## 4. Automated checks (any time)
+## 4. Catalogue and options (prompt 04, branch `feat/catalog`)
+
+**Setup once:** the storefront now reads the catalogue from the database, so the `dev` branch needs
+the seed (`npm run db:seed`, dev only, ask first). `npm run build` prerenders product and collection
+pages from it.
+
+### 4a. On `npm run dev`
+
+- [ ] Home, `/collections/anniversary`, `/products/classic-photo-frame` look as before (seeded data)
+- [ ] `/admin/products` (owner): edit a product's price → Save → "Live on site"; the product page shows the new price after a reload
+- [ ] Change an active product's URL handle: the form says a redirect will be created; the old `/products/<old>` answers 308 to the new one
+- [ ] Set a product to Active with no images → the save is refused with "images" errors; drafts save without them
+- [ ] Archive a product → its page redirects to its first collection; it's gone from lists and the sitemap
+- [ ] `/admin/categories`: hide a category → gone from the home strip; delete one with products → "has N products" error
+- [ ] `/admin/options`: deactivate a size used by active products → "Live on site · no longer offered on: …"; delete it → refused
+- [ ] Sign in as a designer: all three pages are read-only (no Save, Add or Delete buttons); a forged action returns 403
+
+### 4b. Database checks
+
+```sql
+select entity, old_slug, new_slug from slug_redirects order by created_at desc limit 10;
+select action, entity_type, occurred_at from audit_log where action like 'catalog.%' order by occurred_at desc limit 10;
+```
+
+## 5. Automated checks (any time)
 
 - [ ] `npm run check`: typecheck, lint, circular imports, all tests and coverage (uses PGlite, never Neon)
 - [ ] `npm run build && npm run test:e2e`: Playwright smoke tests

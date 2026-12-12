@@ -3,9 +3,8 @@ import Link from "next/link";
 import { ArrowRight, CalendarClock, Images } from "lucide-react";
 import { daysUntil, formatRs } from "@/lib/format";
 import { orders, orderTotal, STAGES } from "@/features/orders";
-import { products } from "@/features/catalog";
 import { PageHeader, Stat } from "@/components/ui/admin";
-import { requireAdminPage } from "@/server/http/next-admin";
+import { loadAsAdmin } from "@/server/http/next-admin";
 
 const week = [
   { d: "Sun", v: 18400 }, { d: "Mon", v: 12900 }, { d: "Tue", v: 21300 }, { d: "Wed", v: 16800 },
@@ -13,13 +12,13 @@ const week = [
 ];
 
 export default async function OverviewPage() {
-  await requireAdminPage();
+  // Orders stay mock data until prompt 09; the top products come from the catalogue service.
+  const { items: top } = await loadAsAdmin((c) => c.catalog.public.listProducts({ limit: 4 }));
   const open = orders.filter((o) => o.stage !== "shipped");
   const revenue = orders.reduce((a, o) => a + orderTotal(o), 0);
   const dueSoon = open.filter((o) => o.neededBy).sort((a, b) => a.neededBy!.localeCompare(b.neededBy!));
   const photosToday = orders.filter((o) => o.stage === "new").reduce((a, o) => a + o.items.reduce((b, i) => b + i.photos.length, 0), 0);
   const max = Math.max(...week.map((w) => w.v));
-  const top = products.filter((p) => p.status === "active").slice(0, 4);
 
   return (
     <>
@@ -106,7 +105,7 @@ export default async function OverviewPage() {
           <ul className="mt-4 divide-y">
             {top.map((p, i) => (
               <li key={p.id} className="flex items-center gap-3 py-2.5">
-                <div className="relative h-11 w-9 overflow-hidden rounded bg-cream">{p.images[0] && <Image src={p.images[0]} alt="" fill sizes="36px" className="object-cover" />}</div>
+                <div className="relative h-11 w-9 overflow-hidden rounded bg-cream">{p.images[0] && <Image src={p.images[0].url} alt="" fill sizes="36px" className="object-cover" />}</div>
                 <p className="min-w-0 flex-1 truncate text-sm">{p.name}</p>
                 <span className="text-xs tabular-nums text-neutral-600">{[18, 14, 9, 7][i]} sold</span>
               </li>

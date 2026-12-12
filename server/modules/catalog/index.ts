@@ -10,13 +10,12 @@ import type { PublicAssetUrls } from "@/server/lib/public-asset-url";
 import { CatalogPublicService } from "./catalog-public.service";
 import { CatalogWrites, SlugHistory } from "./catalog-writes";
 import { CategoryAdminService } from "./category-admin.service";
-import { DrizzleCatalogImageSource } from "./infra/drizzle-catalog-image.source";
 import { DrizzleCatalogReadRepository } from "./infra/drizzle-catalog-read.repository";
 import { DrizzleCategoryRepository } from "./infra/drizzle-category.repository";
 import { DrizzleOptionUsage } from "./infra/drizzle-option-usage.repository";
 import { DrizzleProductRepository } from "./infra/drizzle-product.repository";
 import { DrizzleSlugRedirectRepository } from "./infra/drizzle-slug-redirect.repository";
-import type { StaffGuard, StoreOptionsSource } from "./ports";
+import type { CatalogImageSource, StaffGuard, StoreOptionsSource } from "./ports";
 import { ProductAdminService } from "./product-admin.service";
 import { ProductLinksService } from "./product-links.service";
 import { ProductWriter } from "./product-writer";
@@ -27,6 +26,7 @@ export { CategoryAdminService } from "./category-admin.service";
 export { ProductAdminService } from "./product-admin.service";
 export { ProductLinksService } from "./product-links.service";
 export { categoryChange, productChange } from "./domain/cache-changes";
+export type { CatalogImageSource, CatalogUpload } from "./ports";
 
 export interface CatalogServices {
   readonly public: CatalogPublicService;
@@ -48,12 +48,14 @@ export interface CatalogModuleDeps {
   readonly guard: StaffGuard;
   /** From the settings module. */
   readonly storeOptions: StoreOptionsSource;
+  /** From the uploads module. */
+  readonly images: CatalogImageSource;
 }
 
 /** Wiring for the composition root. Builds no connection until a service is used. */
 export function createCatalogModule(deps: CatalogModuleDeps): CatalogServices {
   const products = new DrizzleProductRepository();
-  const images = new DrizzleCatalogImageSource();
+  const { images } = deps;
   const writes = new CatalogWrites(deps);
   const slugs = new SlugHistory(extendDeps(deps, { redirects: new DrizzleSlugRedirectRepository() }));
   const writer = new ProductWriter(extendDeps(deps, { products, images, slugs }));

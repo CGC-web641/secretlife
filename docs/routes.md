@@ -75,3 +75,17 @@ Admin catalogue actions use `performAction` with `auth: "staff"` (same contract 
 | ACTION | `deleteOptionAction` | owner | yes | none | 16 KiB | no-store | Hard delete only when no product or past order refers to the option (409 otherwise). |
 
 **Storefront pages** (`/`, `/collections/[slug]`, `/products/[slug]`, `/sitemap.xml`, and the store options on `/checkout`) read through `server/http/catalog-pages.ts`: anonymous, `unstable_cache` with the tags above, `revalidate` 3600 s. Renamed slugs answer **308**; drafts and unknown slugs answer 404; archived products 308 to a collection. Product and collection pages are prerendered from the database at build time (`generateStaticParams`).
+
+## Uploads and media (prompt 06)
+
+The browser asks for a signed PUT URL, uploads the file **straight to R2** (the bytes never pass through the Worker; CORS in `docs/r2-cors.md`), then asks the server to verify it. Routes use `handleRoute` + `uploadRoute(realm, operation)` (`server/http/upload-routes.ts`): POST only, same-origin check, 4 KiB JSON body, strict schemas from `shared/schemas/uploads.ts`, `{ data }` or `{ error: { code, message, requestId } }`, `Cache-Control: private, no-store`. The **store** realm reads only the customer cookie and the anonymous cart cookie (`__Host-sl_cart`: random id + HMAC, HttpOnly, Secure, SameSite=Lax, 30 days; set when a photo upload creates the cart). The **staff** realm reads only the staff cookie, so the identities never mix.
+
+| Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
+|---|---|---|---|---|---|---|---|
+| POST | `/api/uploads/sign` | public (photo → visitor's cart, created if missing) · customer (photo or slip → own order; another customer's order is 404) | yes | 60 / h per IP; 30 / h per cart | 4 KiB | `private, no-store` | Pending row (deleted after 24 h if never completed), key `{env}/{purpose}/{yyyy}/{mm}/{uuid}`, 5-minute signed PUT. 400 type or size, 409 quota (settings `upload_limits`, defaults in `domain/upload-policy.ts`). |
+| POST | `/api/uploads/complete` | the uploader only (same cart, or the order's customer); others 403 | yes | covered by sign | 4 KiB | `private, no-store` | Size check, magic bytes (first 4 KiB), dimensions 200–12,000 px, re-encode (EXIF/GPS stripped), 400 px WebP thumbnail, sha256. A failure rejects the row, deletes the object and returns 400 with a message for the customer. Idempotent. `quality.lowResolution` when `printSize` is sent (150 dpi). |
+| POST | `/api/admin/uploads/sign` | staff: proofs designer or owner; catalogue images owner | yes | 60 / h per IP | 4 KiB | `private, no-store` | Same as the store route, staff cookie only. Never accepts the cart owner. |
+| POST | `/api/admin/uploads/complete` | the staff member who started the upload | yes | covered by sign | 4 KiB | `private, no-store` | Catalogue images are re-encoded to WebP (≤ 2000 px) and moved to the public bucket (ADR 0012). |
+| ACTION | `getMediaDownloadUrlAction` (`/admin/orders`) | staff (designer, owner) | yes | none | 16 KiB | no-store | 10-minute signed link named `SL2052_item1_photo1.jpg` (or `SL2052_slip.pdf`), audited `media.downloaded`. Catalogue images return their public URL. |
+
+Server-only methods (no route): `attachToOrder` (checkout, prompt 07, inside the order transaction), `markForDeletion` and `purgeDue` (retention job, prompt 12; system actor only).

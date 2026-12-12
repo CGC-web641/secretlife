@@ -43,6 +43,22 @@ describe("R2StorageAdapter", () => {
     expect(request.headers.get("authorization")).toContain("AWS4-HMAC-SHA256");
   });
 
+  it("reads a byte range with a signed Range header", async () => {
+    const { r2, fetchFn } = adapter(new Response(new Uint8Array([1, 2]), { status: 206 }));
+    await expect(r2.getRange(ref, 0, 4095)).resolves.toEqual(new Uint8Array([1, 2]));
+    const request = fetchFn.mock.calls[0]?.[0] as Request;
+    expect(request.headers.get("range")).toBe("bytes=0-4095");
+  });
+
+  it("cuts the range itself when the server ignores Range", async () => {
+    await expect(adapter(new Response(new Uint8Array([9, 8, 7, 6]))).r2.getRange(ref, 1, 2)).resolves.toEqual(new Uint8Array([8, 7]));
+  });
+
+  it("returns an empty range past the end and null for a missing object", async () => {
+    await expect(adapter(new Response(null, { status: 416 })).r2.getRange(ref, 10, 20)).resolves.toEqual(new Uint8Array());
+    await expect(adapter(new Response(null, { status: 404 })).r2.getRange(ref, 0, 1)).resolves.toBeNull();
+  });
+
   it("returns null for missing objects", async () => {
     await expect(adapter(new Response(null, { status: 404 })).r2.get(ref)).resolves.toBeNull();
     await expect(adapter(new Response(null, { status: 404 })).r2.head(ref)).resolves.toBeNull();

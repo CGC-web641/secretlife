@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Check, Minus, Plus, Ruler, ShieldCheck, Sparkles } from "lucide-react";
 import { useCart } from "@/features/cart";
 import { FrameSizeGuide } from "@/features/catalog";
-import { PhotoDropzone, type UploadedPhoto } from "@/features/uploads";
+import { PhotoDropzone, type UploadedPhoto, type UploadTarget } from "@/features/uploads";
 import { salePriceCents, sizeDims, TEXT_FIELD_LABELS, type ProductDto, type TextField } from "@/shared/catalog";
 import { formatLkr } from "@/shared/format";
 
@@ -34,6 +34,8 @@ export function ProductConfigurator({ product }: { product: ProductDto }) {
   const purchasable = product.available && size !== undefined && colour !== undefined;
   const personalised = product.kind === "personalised";
   const uploaded = photos.filter(Boolean).length;
+  // The server checks each photo against the print size chosen when it was uploaded.
+  const photoTarget: UploadTarget = { purpose: "photo", owner: { type: "cart" }, ...(size ? { printSize: { widthIn: size.widthIn, heightIn: size.heightIn } } : {}) };
 
   const addToCart = () => {
     if (!size || !colour) return;
@@ -99,7 +101,7 @@ export function ProductConfigurator({ product }: { product: ProductDto }) {
           </div>
           <div className={`mt-4 grid gap-3 ${slotGrid(product.photoSlots)}`}>
             {photos.map((ph, i) => (
-              <PhotoDropzone key={i} index={i} photo={ph} compact={product.photoSlots > 2} onChange={(p) => setPhotos((arr) => arr.map((x, j) => (j === i ? p : x)))} />
+              <PhotoDropzone key={i} index={i} photo={ph} compact={product.photoSlots > 2} target={photoTarget} onChange={(p) => setPhotos((arr) => arr.map((x, j) => (j === i ? p : x)))} />
             ))}
           </div>
           <p className="mt-3 text-[11px] leading-relaxed text-neutral-600">JPG, PNG or HEIC. Original photos give the best print. You can also add photos later at checkout.</p>

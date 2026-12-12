@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { render, type RenderResult } from "@testing-library/react";
 import { CartProvider, useCart, type CartLine } from "@/features/cart";
+import { UploaderProvider, type Uploader, type UploadTarget } from "@/features/uploads";
 
 /** Renders the cart state as JSON so tests can assert on what a component put in the cart. */
 function CartProbe() {
@@ -22,13 +23,34 @@ function CartSeed({ lines }: { lines: CartLine[] }) {
   return null;
 }
 
-export function renderWithCart(ui: React.ReactNode, seed: CartLine[] = []): RenderResult {
+/**
+ * Stands in for storage: every file "uploads" at once and is verified. The real uploader is
+ * covered against a mocked network in photo-dropzone.ui.test.tsx.
+ */
+export function fakeUploader(): Uploader & { readonly files: string[]; readonly targets: UploadTarget[] } {
+  const files: string[] = [];
+  const targets: UploadTarget[] = [];
+  return {
+    files,
+    targets,
+    async upload(file, target, onProgress) {
+      files.push(file.name);
+      targets.push(target);
+      onProgress(1);
+      return { uploadId: `00000000-0000-4000-8000-${String(files.length).padStart(12, "0")}`, lowResolution: false };
+    },
+  };
+}
+
+export function renderWithCart(ui: React.ReactNode, seed: CartLine[] = [], uploader: Uploader = fakeUploader()): RenderResult {
   return render(
-    <CartProvider>
-      {ui}
-      <CartProbe />
-      <CartSeed lines={seed} />
-    </CartProvider>,
+    <UploaderProvider uploader={uploader}>
+      <CartProvider>
+        {ui}
+        <CartProbe />
+        <CartSeed lines={seed} />
+      </CartProvider>
+    </UploaderProvider>,
   );
 }
 
@@ -45,7 +67,7 @@ export function line(overrides: Partial<CartLine> = {}): CartLine {
   return {
     key: "line-1", slug: "classic-photo-frame", name: "Classic Personalised Photo Frame", image: "/placeholders/f-couple-oak.svg",
     kind: "personalised", sizeLabel: "A4 · 8.3 × 11.7 in", colourName: "Matte Black", colourHex: "#1d1d1d",
-    unitPriceCents: 349_000, qty: 1, photoSlots: 1, textFields: [], photos: [{ name: "a.jpg", url: "blob:test/a", size: 500_000 }], personalisation: {},
+    unitPriceCents: 349_000, qty: 1, photoSlots: 1, textFields: [], photos: [{ name: "a.jpg", url: "blob:test/a", uploadId: "11111111-1111-4111-8111-111111111111", lowResolution: false }], personalisation: {},
     ...overrides,
   };
 }

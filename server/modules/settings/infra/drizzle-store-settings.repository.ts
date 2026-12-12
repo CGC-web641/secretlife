@@ -1,5 +1,5 @@
 import "server-only";
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { DbOrTx } from "@/server/db/client";
 import { settings } from "@/server/db/schema";
 import type { StoreSettingsRepository } from "../ports";
@@ -10,5 +10,10 @@ export class DrizzleStoreSettingsRepository implements StoreSettingsRepository {
     if (keys.length === 0) return new Map();
     const rows = await db.select({ key: settings.key, value: settings.value }).from(settings).where(inArray(settings.key, [...keys]));
     return new Map(rows.flatMap((row) => (Number.isSafeInteger(row.value) ? [[row.key, row.value as number] as const] : [])));
+  }
+
+  async getJson(db: DbOrTx, key: string): Promise<unknown> {
+    const [row] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, key));
+    return row?.value ?? null;
   }
 }

@@ -7,6 +7,7 @@ import { formatLkr } from "@/shared/format";
 import { LIMITS } from "@/shared/schemas/catalog";
 import type { ProductDraft } from "./product-draft";
 import { FieldError, SeoFields, SlugChangeNotice, slugify } from "./seo-fields";
+import { CatalogImageUpload } from "./CatalogImageUpload";
 
 type Props = {
   p: ProductDraft; set: (p: ProductDraft) => void; readOnly: boolean; err: (field: string) => string | undefined;
@@ -124,6 +125,7 @@ function Images({ p, set, err, library }: Pick<Props, "p" | "set" | "err" | "lib
           </select>
         </label>
       </div>
+      <div className="mt-3"><CatalogImageUpload purpose="product_image" /></div>
       <p className="mt-2 text-xs text-neutral-600">Use 4:5 mockups of the frame on a wall. The second image shows on hover in the store. Describe each image for screen readers (5–125 characters).</p>
       <FieldError id="pf-images-err" message={err("images")} />
     </Section>

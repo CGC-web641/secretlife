@@ -7,7 +7,7 @@ import { AlertCircle, Banknote, Building2, Check, CheckCircle2, CreditCard, Imag
 import { missingPhotos, useCart, type CartLine } from "@/features/cart";
 import { TEXT_FIELD_LABELS, type AddOnDto, type DeliverySettingsDto } from "@/shared/catalog";
 import { formatLkr } from "@/shared/format";
-import { PhotoDropzone, type UploadedPhoto } from "@/features/uploads";
+import { localOnlyUploader, PhotoDropzone, UploaderProvider, type UploadedPhoto, type UploadTarget } from "@/features/uploads";
 import { daysUntil } from "@/lib/format";
 
 const STEPS = ["Photos & details", "Delivery", "Payment"] as const;
@@ -15,6 +15,8 @@ const DISTRICTS = ["Colombo", "Gampaha", "Kalutara", "Kandy", "Matale", "Nuwara 
 const OCCASIONS = ["Birthday", "Anniversary", "Graduation", "Wedding", "New baby", "Just because", "Other"];
 /** Days before the occasion below which we suggest Express design. */
 const EXPRESS_SUGGEST_DAYS = 6;
+/** The slip accepts a PDF too. The local-only uploader doesn't send it, so the owner is a placeholder until prompt 08. */
+const SLIP_TARGET: UploadTarget = { purpose: "slip", owner: { type: "cart" } };
 
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 /** Sri Lankan mobile: 07X XXX XXXX, optionally written as +94 7X XXX XXXX. */
@@ -230,7 +232,10 @@ export function CheckoutFlow({ options }: { options: CheckoutOptions }) {
                   <div className="text-sm">
                     <p className="text-neutral-600">Transfer <b>{formatLkr(total)}</b> to:</p>
                     <dl className="mt-2 grid grid-cols-[110px_1fr] gap-x-2 gap-y-1 text-neutral-800"><dt className="text-neutral-600">Bank</dt><dd>Commercial Bank, Nugegoda</dd><dt className="text-neutral-600">Account name</dt><dd>Secret Life (Pvt) Ltd</dd><dt className="text-neutral-600">Account no.</dt><dd>XXXX XXXX XXXX</dd><dt className="text-neutral-600">Reference</dt><dd>Your mobile number</dd></dl>
-                    <div className="mt-4 w-28"><PhotoDropzone index={0} photo={slip} onChange={setSlip} compact label="Slip" /></div>
+                    <div className="mt-4 w-28">
+                      {/* TODO(prompt-08): the slip belongs to the order, which doesn't exist yet; it stays in the browser until then. */}
+                      <UploaderProvider uploader={localOnlyUploader}><PhotoDropzone index={0} photo={slip} onChange={setSlip} compact label="Slip" target={SLIP_TARGET} /></UploaderProvider>
+                    </div>
                     <p className="mt-1 text-xs text-neutral-600">Upload your payment slip (photo or screenshot). You can also send it on WhatsApp later.</p>
                   </div>
                 </PayOption>

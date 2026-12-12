@@ -32,6 +32,11 @@ export class MemoryStorageAdapter implements StorageAdapter {
     return object ? Uint8Array.from(object.body) : null;
   }
 
+  async getRange(ref: ObjectRef, start: number, end: number): Promise<Uint8Array | null> {
+    const object = this.objects.get(this.id(ref));
+    return object ? Uint8Array.from(object.body.subarray(start, end + 1)) : null;
+  }
+
   async put(ref: ObjectRef, body: Uint8Array, options: { readonly contentType: string }): Promise<void> {
     this.objects.set(this.id(ref), { body: Uint8Array.from(body), contentType: options.contentType });
   }
@@ -53,9 +58,11 @@ export class MemoryStorageAdapter implements StorageAdapter {
     };
   }
 
-  async signDownload(ref: ObjectRef, options: { readonly expiresInSeconds: number }): Promise<string> {
+  async signDownload(ref: ObjectRef, options: { readonly expiresInSeconds: number; readonly downloadName?: string }): Promise<string> {
     const expires = this.clock.now().getTime() + options.expiresInSeconds * 1000;
-    return `memory://${this.id(ref)}?expires=${expires}`;
+    // Like R2's response-content-disposition, so tests can see the name the file downloads as.
+    const name = options.downloadName ? `&filename=${encodeURIComponent(options.downloadName)}` : "";
+    return `memory://${this.id(ref)}?expires=${expires}${name}`;
   }
 
   private id(ref: ObjectRef): string {

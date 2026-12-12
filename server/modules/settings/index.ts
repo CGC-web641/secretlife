@@ -10,6 +10,7 @@ import { DrizzleAddOnRepository, DrizzleFrameColourRepository, DrizzleFrameSizeR
 import { DrizzleStoreSettingsRepository } from "./infra/drizzle-store-settings.repository";
 import type { OptionUsage } from "./ports";
 import { StoreOptionsService, type StaffGuard } from "./store-options.service";
+import { UploadSettingsReader } from "./upload-settings";
 
 // Public surface of the settings module (prompt 04: store options and delivery settings).
 export { DELIVERY_DEFAULTS, OPTIONS_CHANGED, StoreOptionsService, type StaffGuard } from "./store-options.service";
@@ -18,6 +19,8 @@ export type * from "./types";
 
 export interface SettingsServices {
   readonly options: StoreOptionsService;
+  /** The uploads module's `UploadLimitsSource` port. */
+  readonly uploads: UploadSettingsReader;
 }
 
 export interface SettingsModuleDeps {
@@ -34,16 +37,17 @@ export interface SettingsModuleDeps {
 
 /** Wiring for the composition root. Builds no connection until a service is used. */
 export function createSettingsModule(deps: SettingsModuleDeps): SettingsServices {
+  const settings = new DrizzleStoreSettingsRepository();
   const options = new StoreOptionsService(
     extendDeps(deps, {
       sizes: new DrizzleFrameSizeRepository(),
       colours: new DrizzleFrameColourRepository(),
       addOns: new DrizzleAddOnRepository(),
-      settings: new DrizzleStoreSettingsRepository(),
+      settings,
       get usage() {
         return deps.optionUsage;
       },
     }),
   );
-  return { options };
+  return { options, uploads: new UploadSettingsReader(settings) };
 }

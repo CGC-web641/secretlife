@@ -1,10 +1,14 @@
 "use client";
 import { createContext, useContext, useState } from "react";
 import type { ProductKind, TextField } from "@/shared/catalog";
+import { previewLine, previewSubtotalCents } from "@/shared/pricing-display";
 import type { UploadedPhoto } from "@/features/uploads";
 
 export type CartLine = {
   key: string;
+  productId: string;
+  sizeId: string;
+  colourId: string;
   slug: string;
   name: string;
   image: string;
@@ -12,8 +16,10 @@ export type CartLine = {
   sizeLabel: string;
   colourName: string;
   colourHex: string;
-  /** Integer cents (LKR), from the product page the server rendered. */
-  unitPriceCents: number;
+  /** Integer cents (LKR) from the product page the server rendered; the server re-prices at checkout. */
+  sizePriceCents: number;
+  colourSurchargeCents: number;
+  discountPct: number | null;
   qty: number;
   photoSlots: number;
   textFields: TextField[];
@@ -42,7 +48,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const update = (key: string, patch: Partial<CartLine>) => setLines((p) => p.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const remove = (key: string) => setLines((p) => p.filter((l) => l.key !== key));
   const count = lines.reduce((a, l) => a + l.qty, 0);
-  const subtotal = lines.reduce((a, l) => a + l.qty * l.unitPriceCents, 0);
+  const subtotal = previewSubtotalCents(lines);
   return (
     <CartCtx.Provider value={{ lines, count, subtotal, open, setOpen, add, update, remove, clear: () => setLines([]), replaceAll: setLines }}>
       {children}
@@ -55,5 +61,8 @@ export const useCart = () => {
   if (!c) throw new Error("useCart must be used inside CartProvider");
   return c;
 };
+
+/** A line's display unit price and total (the pricing engine's mirror). */
+export const linePrice = (l: CartLine) => previewLine(l);
 
 export const missingPhotos = (l: CartLine) => l.photos.filter((p) => !p).length;

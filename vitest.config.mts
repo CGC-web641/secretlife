@@ -56,7 +56,9 @@ export default defineConfig({
         "server/modules/identity-shared/**": { lines: 95, branches: 90 },
         // Customer accounts (prompt 03B): auth-critical.
         "server/modules/customers/**": { lines: 95, branches: 90 },
-        // Add as these modules land: pricing, payments and orders/state-machine need ≥ 95% lines.
+        // Pricing (prompt 05): every amount shown or charged comes from here.
+        "server/modules/pricing/**": { lines: 95, branches: 95 },
+        // Add as these modules land: payments and orders/state-machine need ≥ 95% lines.
       },
     },
   },

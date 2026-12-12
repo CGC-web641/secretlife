@@ -64,6 +64,7 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.0",
     "eslint-plugin-boundaries": "^7.4.5",
+    "fast-check": "^4.11.0",
     "jsdom": "^29.1.1",
     "madge": "^8.0.0",
     "postcss": "^8.4.49",

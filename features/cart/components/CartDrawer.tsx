@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AlertCircle, Minus, Plus, X } from "lucide-react";
 import { missingPhotos, useCart } from "./CartProvider";
 import { useDismiss } from "@/components/ui/useDismiss";
-import { formatRs } from "@/lib/format";
+import { formatLkr } from "@/shared/format";
 import { FREE_DELIVERY } from "../delivery";
 
 export function CartDrawer() {
@@ -24,7 +24,7 @@ export function CartDrawer() {
           <button onClick={() => setOpen(false)} aria-label="Close cart" className="-mr-2 grid h-10 w-10 place-items-center"><X size={22} strokeWidth={1.5} /></button>
         </div>
         <div className="px-6 pt-5 sm:px-8">
-          <p className="text-xs text-neutral-600">{remaining > 0 ? <>You are <b>{formatRs(remaining)}</b> away from free delivery</> : "You've unlocked free delivery"}</p>
+          <p className="text-xs text-neutral-600">{remaining > 0 ? <>You are <b>{formatLkr(remaining)}</b> away from free delivery</> : "You've unlocked free delivery"}</p>
           <div className="mt-2 h-1 bg-neutral-100" role="progressbar" aria-label="Progress towards free delivery" aria-valuemin={0} aria-valuemax={FREE_DELIVERY} aria-valuenow={Math.min(subtotal, FREE_DELIVERY)}>
             <div className="h-full bg-blush transition-all" style={{ width: `${Math.min(100, (subtotal / FREE_DELIVERY) * 100)}%` }} />
           </div>
@@ -38,7 +38,7 @@ export function CartDrawer() {
                 <div className="relative h-32 w-24 shrink-0 bg-cream"><Image src={l.image} alt="" fill sizes="96px" className="object-cover" /></div>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs uppercase tracking-[0.18em]">{l.name}</p>
-                  <p className="mt-1 text-sm text-neutral-600">{formatRs(l.unitPrice)}</p>
+                  <p className="mt-1 text-sm text-neutral-600">{formatLkr(l.unitPriceCents)}</p>
                   <p className="mt-1 text-[11px] uppercase tracking-[0.12em] text-neutral-600">{l.sizeLabel} · {l.colourName}</p>
                   {l.photoSlots > 0 && (
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -65,7 +65,7 @@ export function CartDrawer() {
           <p className="mb-4 text-xs text-neutral-600">You can add or change photos at checkout. Shipping is calculated there too.</p>
           {empty
             ? <span aria-disabled="true" className="btn-primary w-full cursor-not-allowed opacity-40">Checkout</span>
-            : <Link href="/checkout" onClick={() => setOpen(false)} className="btn-primary w-full">Checkout · {formatRs(subtotal)}</Link>}
+            : <Link href="/checkout" onClick={() => setOpen(false)} className="btn-primary w-full">Checkout · {formatLkr(subtotal)}</Link>}
         </div>
       </aside>
     </div>

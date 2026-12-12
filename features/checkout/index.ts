@@ -1,1 +1,1 @@
-export { CheckoutFlow } from "./components/CheckoutFlow";
+export { CheckoutFlow, type CheckoutOptions } from "./components/CheckoutFlow";

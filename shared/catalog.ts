@@ -1,0 +1,235 @@
+// Catalogue shapes the storefront and the admin panel receive from the catalog and settings
+// services (prompt 04). Client-safe: plain JSON (dates are ISO strings), money in integer cents.
+
+export type ProductKind = "personalised" | "wall_art";
+export type ProductStatus = "active" | "draft" | "archived";
+export type CategoryType = "occasion" | "collection";
+
+export const TEXT_FIELDS = ["names", "date", "message", "title"] as const;
+export type TextField = (typeof TEXT_FIELDS)[number];
+export const TEXT_FIELD_SHORT: Record<TextField, string> = { names: "Names", date: "Date", message: "Message", title: "Title" };
+export const TEXT_FIELD_LABELS: Record<TextField, string> = {
+  names: "Name(s) to print",
+  date: "Special date",
+  message: "Short message / quote",
+  title: "Title (e.g. Happy 25th)",
+};
+
+/** Built-in collections that are filters, not categories. */
+export const SPECIAL_COLLECTIONS = ["new-arrivals", "special-offers", "personalised", "wall-art"] as const;
+export type SpecialCollection = (typeof SPECIAL_COLLECTIONS)[number];
+
+export const PRODUCT_SORTS = ["featured", "price_asc", "price_desc", "newest"] as const;
+export type ProductSort = (typeof PRODUCT_SORTS)[number];
+
+export interface ImageDto {
+  readonly url: string;
+  readonly alt: string;
+}
+
+export interface FrameSizeDto {
+  readonly id: string;
+  readonly label: string;
+  readonly widthIn: number;
+  readonly heightIn: number;
+  readonly basePriceCents: number;
+}
+
+export interface FrameColourDto {
+  readonly id: string;
+  readonly name: string;
+  readonly hex: string;
+  readonly surchargeCents: number;
+}
+
+export interface AddOnDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly description: string;
+  readonly priceCents: number;
+}
+
+export interface DeliverySettingsDto {
+  readonly feeCents: number;
+  readonly freeThresholdCents: number;
+}
+
+/** Active options for the configurator and checkout (`getStoreOptions`). */
+export interface StoreOptionsDto {
+  readonly sizes: readonly FrameSizeDto[];
+  readonly colours: readonly FrameColourDto[];
+  readonly addOns: readonly AddOnDto[];
+  readonly delivery: DeliverySettingsDto;
+}
+
+export interface CategoryDto {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly type: CategoryType;
+  readonly description: string;
+  readonly intro: string | null;
+  readonly outro: string | null;
+  readonly seoTitle: string | null;
+  readonly seoDescription: string | null;
+  readonly imageUrl: string | null;
+  readonly featured: boolean;
+}
+
+/** What a product card needs. Only purchasable products (an active size) appear in lists. */
+export interface ProductCardDto {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly kind: ProductKind;
+  /** The first two images (the second shows on hover). */
+  readonly images: readonly ImageDto[];
+  readonly photoSlots: number;
+  readonly isNew: boolean;
+  /** Only while the discount runs (no end date, or an end date in the future). */
+  readonly discountPct: number | null;
+  /** Lowest active size price, before the discount. */
+  readonly fromPriceCents: number;
+  readonly categoryIds: readonly string[];
+  readonly createdAt: string;
+}
+
+export interface ProductSizeDto {
+  readonly id: string;
+  readonly label: string;
+  readonly widthIn: number;
+  readonly heightIn: number;
+  readonly priceCents: number;
+}
+
+export interface ProductDto {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly kind: ProductKind;
+  readonly description: string;
+  readonly included: readonly string[];
+  readonly photoSlots: number;
+  readonly textFields: readonly TextField[];
+  readonly isNew: boolean;
+  readonly discountPct: number | null;
+  readonly discountEndsAt: string | null;
+  readonly images: readonly ImageDto[];
+  readonly categories: readonly { readonly id: string; readonly slug: string; readonly name: string }[];
+  /** Active sizes only, in the shop's size order. */
+  readonly sizes: readonly ProductSizeDto[];
+  readonly colours: readonly FrameColourDto[];
+  /** False when every size is inactive: the page still renders, without "Add to cart". */
+  readonly available: boolean;
+  readonly seoTitle: string | null;
+  readonly seoDescription: string | null;
+  readonly updatedAt: string;
+}
+
+/**
+ * Price after a whole-percent discount, rounded half up to the cent. Mirrors `Money.applyPercentOff`
+ * on the server so the page shows exactly what checkout will charge.
+ */
+export function salePriceCents(cents: number, discountPct: number | null): number {
+  if (!discountPct) return cents;
+  return Math.floor((cents * (100 - discountPct) + 50) / 100);
+}
+
+/** "12 × 16 in", trimming trailing zeros ("8.3 × 11.7 in"). */
+export function sizeDims(size: { readonly widthIn: number; readonly heightIn: number }): string {
+  return `${size.widthIn} × ${size.heightIn} in`;
+}
+
+/* ------------------------------ Admin panel shapes ------------------------------ */
+
+export interface AdminFrameSizeDto extends FrameSizeDto {
+  readonly active: boolean;
+}
+export interface AdminFrameColourDto extends FrameColourDto {
+  readonly active: boolean;
+}
+export interface AdminAddOnDto extends AddOnDto {
+  readonly active: boolean;
+}
+
+/** Every option, active or not, for "Sizes & Frames" and the product form. */
+export interface AdminOptionsDto {
+  readonly sizes: readonly AdminFrameSizeDto[];
+  readonly colours: readonly AdminFrameColourDto[];
+  readonly addOns: readonly AdminAddOnDto[];
+  readonly delivery: DeliverySettingsDto;
+}
+
+/** Products an option change touches (deactivating a size or colour that active products use). */
+export interface AffectedProductDto {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+}
+
+export interface OptionSaveResultDto {
+  readonly id: string;
+  /** Non-empty when the change hides this option from active products: a warning, not an error. */
+  readonly affectedProducts: readonly AffectedProductDto[];
+}
+
+export interface AdminCategoryDto extends CategoryDto {
+  readonly visible: boolean;
+  readonly sort: number;
+  readonly productCount: number;
+}
+
+export interface AdminImageDto {
+  readonly uploadId: string;
+  readonly url: string;
+  readonly alt: string;
+}
+
+export interface AdminProductDto {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly kind: ProductKind;
+  readonly status: ProductStatus;
+  readonly description: string;
+  readonly included: readonly string[];
+  readonly photoSlots: number;
+  readonly textFields: readonly TextField[];
+  readonly isNew: boolean;
+  readonly discountPct: number | null;
+  readonly discountEndsAt: string | null;
+  readonly seoTitle: string | null;
+  readonly seoDescription: string | null;
+  readonly categoryIds: readonly string[];
+  /** Every linked size (active or not) with this product's price. */
+  readonly sizes: readonly { readonly sizeId: string; readonly priceCents: number }[];
+  readonly colourIds: readonly string[];
+  readonly images: readonly AdminImageDto[];
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** A verified catalogue image the owner can attach to products or use as a cover. */
+export interface ImageLibraryItemDto {
+  readonly uploadId: string;
+  readonly url: string;
+  readonly name: string;
+}
+
+/** What the product form's save returns. */
+export interface ProductSaveResultDto {
+  readonly id: string;
+  readonly slug: string;
+  readonly status: ProductStatus;
+  /** Set when the slug changed on a live product and a 308 redirect now points old → new. */
+  readonly redirectedFrom: string | null;
+}
+
+/** Storefront copy for the built-in collections (prompt 04: they filter, they aren't categories). */
+export const SPECIAL_COLLECTION_COPY: Record<SpecialCollection, { readonly name: string; readonly description: string }> = {
+  personalised: { name: "Personalised Photo Frames", description: "Upload your photos — we edit, print and frame them for you." },
+  "new-arrivals": { name: "New Arrivals", description: "The latest frames and prints from Secret Life." },
+  "special-offers": { name: "Special Offers", description: "Limited-time prices on selected frames and wall art." },
+  "wall-art": { name: "Wall Art", description: "Ready-made prints to style your walls." },
+};

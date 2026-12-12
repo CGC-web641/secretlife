@@ -41,6 +41,8 @@ const EnvShape = z.object({
   /** Where security alerts go (breach handling, PDPA). Staff address, not a secret. */
   ADMIN_ALERT_EMAIL: optionalString.pipe(z.email().optional()),
   SENTRY_DSN: optionalString.pipe(z.url().optional()),
+  /** Public bucket's base URL for catalogue images (prompt 04), e.g. https://images.secretlife.lk. */
+  PUBLIC_ASSETS_URL: optionalString.pipe(z.url().startsWith("https://", "must use https").optional()),
 });
 
 type RawEnv = z.output<typeof EnvShape>;

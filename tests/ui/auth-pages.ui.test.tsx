@@ -55,7 +55,9 @@ describe("register form", () => {
     const user = userEvent.setup();
     render(<RegisterForm action={fails("Please check the form.", { email: ["Enter a valid email address."] })} returnTo="/account" marketingText="Send me offers." />);
     await user.click(screen.getByRole("button", { name: "Create account" }));
-    const email = await screen.findByLabelText("Email");
+    // Wait for the action's result to render: the field itself exists before the submit settles.
+    await screen.findByText("Enter a valid email address.");
+    const email = screen.getByLabelText("Email");
     expect(email.getAttribute("aria-invalid")).toBe("true");
     const describedBy = email.getAttribute("aria-describedby") ?? "";
     expect(describedBy.split(" ").map((id) => document.getElementById(id)?.textContent).join(" ")).toContain("Enter a valid email address.");

@@ -1,4 +1,5 @@
 import { CheckoutFlow } from "@/features/checkout";
+import { catalogPages } from "@/server/http/catalog-pages";
 import { requireCustomerPage } from "@/server/http/next-customer";
 
 /**
@@ -7,5 +8,6 @@ import { requireCustomerPage } from "@/server/http/next-customer";
  */
 export default async function CheckoutPage() {
   await requireCustomerPage("/checkout", { verified: true });
-  return <CheckoutFlow />;
+  const { addOns, delivery } = await catalogPages.storeOptions();
+  return <CheckoutFlow options={{ addOns, delivery }} />;
 }

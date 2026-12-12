@@ -1,21 +1,21 @@
 "use client";
 import { useMemo, useState } from "react";
-import { fromPrice, salePrice, type Product } from "../data";
+import type { ProductCardDto } from "@/shared/catalog";
+import { cardPrice } from "../pricing";
 import { ProductCard } from "./ProductCard";
 
+const price = (p: ProductCardDto) => cardPrice(p).price;
+
+/** "Featured" keeps the server's order (the owner's order; newest first on New Arrivals). */
 const SORTS = {
   featured: { label: "Featured", fn: () => 0 },
-  "price-asc": { label: "Price, low to high", fn: (a: Product, b: Product) => price(a) - price(b) },
-  "price-desc": { label: "Price, high to low", fn: (a: Product, b: Product) => price(b) - price(a) },
-  newest: { label: "Newest", fn: (a: Product, b: Product) => b.createdAt.localeCompare(a.createdAt) },
+  "price-asc": { label: "Price, low to high", fn: (a: ProductCardDto, b: ProductCardDto) => price(a) - price(b) },
+  "price-desc": { label: "Price, high to low", fn: (a: ProductCardDto, b: ProductCardDto) => price(b) - price(a) },
+  newest: { label: "Newest", fn: (a: ProductCardDto, b: ProductCardDto) => b.createdAt.localeCompare(a.createdAt) },
 } as const;
 type SortKey = keyof typeof SORTS;
 
-function price(p: Product) {
-  return salePrice(fromPrice(p), p);
-}
-
-export function CollectionGrid({ products }: { products: Product[] }) {
+export function CollectionGrid({ products }: { products: readonly ProductCardDto[] }) {
   const [sort, setSort] = useState<SortKey>("featured");
   const list = useMemo(() => [...products].sort(SORTS[sort].fn), [products, sort]);
 

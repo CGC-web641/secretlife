@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { AlertCircle, Banknote, Building2, Check, CheckCircle2, CreditCard, ImageIcon, Pencil } from "lucide-react";
-import { DELIVERY_FEE, FREE_DELIVERY, missingPhotos, useCart, type CartLine } from "@/features/cart";
-import { addOns, TEXT_FIELD_LABELS } from "@/features/catalog";
+import { missingPhotos, useCart, type CartLine } from "@/features/cart";
+import { TEXT_FIELD_LABELS, type AddOnDto, type DeliverySettingsDto } from "@/shared/catalog";
+import { formatLkr } from "@/shared/format";
 import { PhotoDropzone, type UploadedPhoto } from "@/features/uploads";
-import { daysUntil, formatRs } from "@/lib/format";
+import { daysUntil } from "@/lib/format";
 
 const STEPS = ["Photos & details", "Delivery", "Payment"] as const;
 const DISTRICTS = ["Colombo", "Gampaha", "Kalutara", "Kandy", "Matale", "Nuwara Eliya", "Galle", "Matara", "Hambantota", "Jaffna", "Kurunegala", "Puttalam", "Anuradhapura", "Polonnaruwa", "Badulla", "Monaragala", "Ratnapura", "Kegalle", "Trincomalee", "Batticaloa", "Ampara", "Mannar", "Vavuniya", "Mullaitivu", "Kilinochchi"];
@@ -28,14 +29,21 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day
 
 const SAMPLE: CartLine[] = [
   { key: "demo-1", slug: "four-photo-collage-frame", name: "Four-Photo Collage Frame", image: "/placeholders/f-collage-oak.svg", kind: "personalised", sizeLabel: "Large · 16 × 20 in", colourName: "Natural Oak", colourHex: "#c49a6c",
-    unitPrice: 7047, qty: 1, photoSlots: 4, textFields: ["title"], photos: [null, null, null, null], personalisation: { title: "Amma's 60th" } },
+    unitPriceCents: 704_700, qty: 1, photoSlots: 4, textFields: ["title"], photos: [null, null, null, null], personalisation: { title: "Amma's 60th" } },
   { key: "demo-2", slug: "anniversary-names-frame", name: "Anniversary Names & Date Print", image: "/placeholders/f-names-black.svg", kind: "personalised", sizeLabel: "A4 · 8.3 × 11.7 in", colourName: "Matte Black", colourHex: "#1d1d1d",
-    unitPrice: 2792, qty: 1, photoSlots: 1, textFields: ["names", "date", "message"], photos: [null], personalisation: {} },
-  { key: "demo-3", slug: "sage-botanical-print", name: "Sage Botanical Wall Art", image: "/placeholders/a-botanical-oak.svg", kind: "wall-art", sizeLabel: "A4 · 8.3 × 11.7 in", colourName: "Natural Oak", colourHex: "#c49a6c",
-    unitPrice: 3790, qty: 1, photoSlots: 0, textFields: [], photos: [], personalisation: {} },
+    unitPriceCents: 279_200, qty: 1, photoSlots: 1, textFields: ["names", "date", "message"], photos: [null], personalisation: {} },
+  { key: "demo-3", slug: "sage-botanical-print", name: "Sage Botanical Wall Art", image: "/placeholders/a-botanical-oak.svg", kind: "wall_art", sizeLabel: "A4 · 8.3 × 11.7 in", colourName: "Natural Oak", colourHex: "#c49a6c",
+    unitPriceCents: 379_000, qty: 1, photoSlots: 0, textFields: [], photos: [], personalisation: {} },
 ];
 
-export function CheckoutFlow() {
+/** Live add-ons and delivery pricing from the store options service; the order service re-prices on submit. */
+export interface CheckoutOptions {
+  readonly addOns: readonly AddOnDto[];
+  readonly delivery: DeliverySettingsDto;
+}
+
+export function CheckoutFlow({ options }: { options: CheckoutOptions }) {
+  const { addOns, delivery } = options;
   const router = useRouter();
   const { lines, update, subtotal, replaceAll, clear } = useCart();
   const [step, setStep] = useState(0);
@@ -48,8 +56,9 @@ export function CheckoutFlow() {
   const [slip, setSlip] = useState<UploadedPhoto | null>(null);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
 
-  const extrasTotal = extras.reduce((a, id) => a + (addOns.find((x) => x.id === id)?.price ?? 0), 0);
-  const shipping = subtotal >= FREE_DELIVERY ? 0 : DELIVERY_FEE;
+  const chosen = addOns.filter((a) => extras.includes(a.id));
+  const extrasTotal = chosen.reduce((a, x) => a + x.priceCents, 0);
+  const shipping = subtotal >= delivery.freeThresholdCents ? 0 : delivery.feeCents;
   const total = subtotal + extrasTotal + shipping;
   const missingTotal = lines.reduce((a, l) => a + missingPhotos(l), 0);
   const uploadedTotal = lines.reduce((a, l) => a + l.photos.filter(Boolean).length, 0);
@@ -170,7 +179,7 @@ export function CheckoutFlow() {
                 <Field label="Needed by (optional)" type="date" min={today} value={form.neededBy} onChange={set("neededBy")} error={tried ? errors.neededBy : ""} />
               </div>
               {days !== undefined && days >= 0 && days < EXPRESS_SUGGEST_DAYS && (
-                extras.includes("express")
+                chosen.some((a) => a.code === "express")
                   ? <p className="mt-3 flex items-start gap-2 bg-sage-soft p-3 text-sm text-sage-deep" role="status"><CheckCircle2 size={16} className="mt-0.5 shrink-0" />Express design added. We&apos;ll send your proof within 6 hours.</p>
                   : <p className="mt-3 flex items-start gap-2 bg-amber-50 p-3 text-sm text-amber-900" role="status"><AlertCircle size={16} className="mt-0.5 shrink-0" /><span>That&apos;s only {days === 0 ? "today" : `${days} day${days === 1 ? "" : "s"} away`}. Add <b>Express design</b> below so we can make it in time.</span></p>
               )}
@@ -178,16 +187,16 @@ export function CheckoutFlow() {
             <div>
               <h2 className="text-lg">Extras</h2>
               <div className="mt-4 space-y-3">
-                {addOns.filter((a) => a.active).map((a) => {
+                {addOns.map((a) => {
                   const on = extras.includes(a.id);
                   return (
                     <div key={a.id}>
                       <label className={`flex cursor-pointer items-center gap-3 border px-4 py-3 ${on ? "border-ink" : "border-neutral-300"}`}>
                         <input type="checkbox" checked={on} onChange={() => setExtras(on ? extras.filter((x) => x !== a.id) : [...extras, a.id])} className="accent-ink" />
                         <span className="flex-1"><span className="block text-sm">{a.name}</span><span className="block text-xs text-neutral-600">{a.description}</span></span>
-                        <span className="shrink-0 text-sm">+{formatRs(a.price)}</span>
+                        <span className="shrink-0 text-sm">+{formatLkr(a.priceCents)}</span>
                       </label>
-                      {a.id === "giftwrap" && on && (
+                      {a.code === "giftwrap" && on && (
                         <textarea rows={2} maxLength={200} value={form.giftMessage} onChange={set("giftMessage")} aria-label="Message for the handwritten gift card" placeholder="Message for the handwritten card" className="mt-2 w-full border border-neutral-300 px-3 py-2.5 text-sm outline-none focus:border-ink" />
                       )}
                     </div>
@@ -219,7 +228,7 @@ export function CheckoutFlow() {
                 </PayOption>
                 <PayOption id="bank" current={payment} set={setPayment} icon={Building2} title="Bank transfer" note="Upload your payment slip">
                   <div className="text-sm">
-                    <p className="text-neutral-600">Transfer <b>{formatRs(total)}</b> to:</p>
+                    <p className="text-neutral-600">Transfer <b>{formatLkr(total)}</b> to:</p>
                     <dl className="mt-2 grid grid-cols-[110px_1fr] gap-x-2 gap-y-1 text-neutral-800"><dt className="text-neutral-600">Bank</dt><dd>Commercial Bank, Nugegoda</dd><dt className="text-neutral-600">Account name</dt><dd>Secret Life (Pvt) Ltd</dd><dt className="text-neutral-600">Account no.</dt><dd>XXXX XXXX XXXX</dd><dt className="text-neutral-600">Reference</dt><dd>Your mobile number</dd></dl>
                     <div className="mt-4 w-28"><PhotoDropzone index={0} photo={slip} onChange={setSlip} compact label="Slip" /></div>
                     <p className="mt-1 text-xs text-neutral-600">Upload your payment slip (photo or screenshot). You can also send it on WhatsApp later.</p>
@@ -240,7 +249,7 @@ export function CheckoutFlow() {
             ? <button onClick={next} className="btn-primary">Continue to {STEPS[step + 1]?.toLowerCase()}</button>
             : (
               <div className="flex flex-col items-end gap-2">
-                <button onClick={placeOrder} disabled={!agree} aria-describedby={agree ? undefined : "agree-hint"} className="btn-primary">{payment === "card" ? "Pay now" : "Place order"} · {formatRs(total)}</button>
+                <button onClick={placeOrder} disabled={!agree} aria-describedby={agree ? undefined : "agree-hint"} className="btn-primary">{payment === "card" ? "Pay now" : "Place order"} · {formatLkr(total)}</button>
                 {!agree && <p id="agree-hint" className="text-xs text-neutral-600">Tick the box above to place your order.</p>}
               </div>
             )}
@@ -268,7 +277,7 @@ export function CheckoutFlow() {
                     </p>
                   )}
                 </div>
-                <span className="text-sm tabular-nums">{formatRs(l.unitPrice * l.qty)}</span>
+                <span className="text-sm tabular-nums">{formatLkr(l.unitPriceCents * l.qty)}</span>
               </li>
             );
           })}
@@ -278,10 +287,10 @@ export function CheckoutFlow() {
           <button className="border border-neutral-300 bg-white px-4 text-sm hover:border-ink">Apply</button>
         </div>
         <dl className="mt-6 space-y-2 border-t pt-4 text-sm">
-          <div className="flex justify-between"><dt>Subtotal</dt><dd className="tabular-nums">{formatRs(subtotal)}</dd></div>
-          {extras.map((id) => { const a = addOns.find((x) => x.id === id)!; return <div key={id} className="flex justify-between text-neutral-700"><dt>{a.name}</dt><dd className="tabular-nums">{formatRs(a.price)}</dd></div>; })}
-          <div className="flex justify-between"><dt>Shipping</dt><dd className="tabular-nums">{shipping ? formatRs(shipping) : "Free"}</dd></div>
-          <div className="flex items-baseline justify-between border-t pt-3 text-lg"><dt>Total</dt><dd className="tabular-nums"><span className="mr-1 text-xs text-neutral-600">LKR</span>{formatRs(total)}</dd></div>
+          <div className="flex justify-between"><dt>Subtotal</dt><dd className="tabular-nums">{formatLkr(subtotal)}</dd></div>
+          {chosen.map((a) => <div key={a.id} className="flex justify-between text-neutral-700"><dt>{a.name}</dt><dd className="tabular-nums">{formatLkr(a.priceCents)}</dd></div>)}
+          <div className="flex justify-between"><dt>Shipping</dt><dd className="tabular-nums">{shipping ? formatLkr(shipping) : "Free"}</dd></div>
+          <div className="flex items-baseline justify-between border-t pt-3 text-lg"><dt>Total</dt><dd className="tabular-nums"><span className="mr-1 text-xs text-neutral-600">LKR</span>{formatLkr(total)}</dd></div>
         </dl>
         <p className="mt-5 text-xs leading-relaxed text-neutral-600">Free digital proof · 2 free revisions · printed only after your approval</p>
       </aside>
@@ -306,7 +315,7 @@ function LinePhotos({ l, onChange, highlight }: { l: CartLine; onChange: (p: Par
           )}
         </div>
       </header>
-      {l.kind === "wall-art" ? (
+      {l.kind === "wall_art" ? (
         <p className="mt-4 bg-cream px-4 py-3 text-sm text-neutral-700">Ready-made wall art: no photos needed.</p>
       ) : (
         <>

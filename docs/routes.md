@@ -56,3 +56,22 @@ Storefront actions go through `performCustomerAction` (`server/http/next-custome
 **Pages:** `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` (public, `noindex`) and `/account/**` (customer; the layout and every page call `requireCustomerPage`/`loadAsCustomer`, checked by `server/__tests__/admin-guard-scan.unit.test.ts`). `/checkout` calls `requireCustomerPage("/checkout", { verified: true })`. All of these send `Cache-Control: private, no-store` (`next.config.mjs`). `/account/orders/[number]` returns 404 for an order that isn't the customer's.
 
 **Authorization matrix:** the `customer` role is in `server/modules/customers/__tests__/sessions.int.test.ts` (a customer session reaches no staff service; staff and customer tokens aren't accepted across realms) and `server/http/__tests__/customer-actions.route.test.ts` (runner level).
+
+## Catalogue and store options (prompt 04)
+
+Admin catalogue actions use `performAction` with `auth: "staff"` (same contract as the staff actions above). Inputs are plain objects validated by the strict schemas in `shared/schemas/catalog.ts`. The services allow **owners only** to write; designers get 403. Every write purges the storefront cache after commit (`revalidateTag` for `catalog`, `product:<slug>`, `category:<slug>`, `store-options`; `revalidatePath` for `/`, `/sitemap.xml` and the affected product and collection paths), so a successful save shows "Live on site".
+
+| Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
+|---|---|---|---|---|---|---|---|
+| ACTION | `saveProductAction` (`/admin/products`) | owner | yes | none | 48 KiB | no-store | Composite save in one transaction: details, categories, sizes, colours, images, status. Publishing needs an image, a size, a colour, an 80-character description and (personalised) a photo slot. A slug change on an active product creates a 308 redirect. |
+| ACTION | `setProductStatusAction` | owner | yes | none | 16 KiB | no-store | active / draft / archived, with the same publishing checks. |
+| ACTION | `archiveProductAction` | owner | yes | none | 16 KiB | no-store | The admin "delete": the product leaves the store; its URL redirects to its first visible collection. |
+| ACTION | `duplicateProductAction` | owner | yes | none | 16 KiB | no-store | Draft copy (`-copy`, `-copy-2`…) with links. |
+| ACTION | `createCategoryAction` / `updateCategoryAction` (`/admin/categories`) | owner | yes | none | 16 KiB | no-store | A slug change on a visible category creates a 308 redirect. The cover must be a verified catalogue image. |
+| ACTION | `reorderCategoriesAction` | owner | yes | none | 16 KiB | no-store | Must list every category once. |
+| ACTION | `setCategoryVisibilityAction` / `setCategoryFeaturedAction` | owner | yes | none | 16 KiB | no-store | Hiding unfeatures; a hidden category can't be featured. |
+| ACTION | `deleteCategoryAction` | owner | yes | none | 16 KiB | no-store | 409 with the product count when products use it. |
+| ACTION | `saveSizeAction` / `saveColourAction` / `saveAddOnAction` (`/admin/options`) | owner | yes | none | 16 KiB | no-store | Deactivating a size or colour returns the active products that lose it (a warning). |
+| ACTION | `deleteOptionAction` | owner | yes | none | 16 KiB | no-store | Hard delete only when no product or past order refers to the option (409 otherwise). |
+
+**Storefront pages** (`/`, `/collections/[slug]`, `/products/[slug]`, `/sitemap.xml`, and the store options on `/checkout`) read through `server/http/catalog-pages.ts`: anonymous, `unstable_cache` with the tags above, `revalidate` 3600 s. Renamed slugs answer **308**; drafts and unknown slugs answer 404; archived products 308 to a collection. Product and collection pages are prerendered from the database at build time (`generateStaticParams`).

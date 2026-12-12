@@ -45,6 +45,9 @@ for (const p of PAGES) {
     page.on("console", (msg) => { if (msg.type() === "error") errors.push(msg.text()); });
     page.on("pageerror", (err) => errors.push(err.message));
 
+    // Every page is captured signed out. The header's session check is stubbed: the e2e server
+    // has no database (playwright.config.ts), and the endpoint has its own route tests.
+    await page.route("**/api/account/me", (route) => route.fulfill({ json: { signedIn: false } }));
     // Page timers stay paused, so the rotating announcement bar never moves.
     await page.clock.install({ time: FROZEN_AT });
     await page.clock.pauseAt(new Date(FROZEN_AT.getTime() + 1_000));

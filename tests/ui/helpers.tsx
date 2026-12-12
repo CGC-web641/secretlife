@@ -45,7 +45,7 @@ export function line(overrides: Partial<CartLine> = {}): CartLine {
   return {
     key: "line-1", slug: "classic-photo-frame", name: "Classic Personalised Photo Frame", image: "/placeholders/f-couple-oak.svg",
     kind: "personalised", sizeLabel: "A4 · 8.3 × 11.7 in", colourName: "Matte Black", colourHex: "#1d1d1d",
-    unitPrice: 3490, qty: 1, photoSlots: 1, textFields: [], photos: [{ name: "a.jpg", url: "blob:test/a", size: 500_000 }], personalisation: {},
+    unitPriceCents: 349_000, qty: 1, photoSlots: 1, textFields: [], photos: [{ name: "a.jpg", url: "blob:test/a", size: 500_000 }], personalisation: {},
     ...overrides,
   };
 }

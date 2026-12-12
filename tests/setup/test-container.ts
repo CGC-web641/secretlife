@@ -1,3 +1,4 @@
+import { RecordingCacheInvalidator } from "@/server/adapters/cache/types";
 import { FakeClock } from "@/server/adapters/clock";
 import { MemoryEmailAdapter } from "@/server/adapters/email/memory";
 import { DisabledHumanVerifier, type HumanVerifier } from "@/server/adapters/human-check/types";
@@ -16,6 +17,7 @@ import { enforceRateLimit } from "@/server/adapters/rate-limit/types";
 import { HmacSha256 } from "@/server/lib/hmac";
 import { MemoryLogger } from "@/server/lib/logger";
 import { DrizzleOutbox } from "@/server/lib/outbox/infra/drizzle-outbox.repository";
+import { StaticPublicAssetUrls } from "@/server/lib/public-asset-url";
 import { AesGcmSecretBox } from "@/server/lib/secret-box";
 import { createPasswordHasher } from "@/server/modules/identity-shared";
 
@@ -40,6 +42,7 @@ export interface TestPorts extends Ports {
   readonly image: FakeImageProcessor;
   readonly email: MemoryEmailAdapter;
   readonly payhere: FakePayHereClient;
+  readonly cache: RecordingCacheInvalidator;
 }
 
 export type TestContainer = Container & { readonly ports: TestPorts };
@@ -64,6 +67,8 @@ export function createTestPorts(db: Db, options: TestPortOptions = {}): TestPort
     hasher: createPasswordHasher(random),
     hmac: new HmacSha256(TEST_AUTH_SECRET),
     human: options.human ?? new DisabledHumanVerifier(),
+    cache: new RecordingCacheInvalidator(),
+    assets: new StaticPublicAssetUrls("https://images.secretlife.test"),
   };
 }
 

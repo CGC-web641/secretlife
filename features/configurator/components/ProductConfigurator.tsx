@@ -2,9 +2,10 @@
 import { useState } from "react";
 import { Check, Minus, Plus, Ruler, ShieldCheck, Sparkles } from "lucide-react";
 import { useCart } from "@/features/cart";
-import { frameColours, frameSizes, FrameSizeGuide, salePrice, TEXT_FIELD_LABELS, type Product, type TextField } from "@/features/catalog";
+import { FrameSizeGuide } from "@/features/catalog";
 import { PhotoDropzone, type UploadedPhoto } from "@/features/uploads";
-import { formatRs } from "@/lib/format";
+import { salePriceCents, sizeDims, TEXT_FIELD_LABELS, type ProductDto, type TextField } from "@/shared/catalog";
+import { formatLkr } from "@/shared/format";
 
 const PLACEHOLDERS: Record<TextField, string> = {
   names: "e.g. Nethmi & Kasun", date: "e.g. 12 June 2021", message: "e.g. Five years, a lifetime to go", title: "e.g. Happy 25th Birthday",
@@ -14,9 +15,9 @@ const MAX_LENGTH: Record<TextField, number> = { names: 60, date: 40, message: 12
 /** Photo grid columns by number of upload slots: 1–2 slots stay large; 3+ go 2 × 2 on phones and one row on larger screens. */
 const slotGrid = (n: number) => (n <= 2 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-4");
 
-export function ProductConfigurator({ product }: { product: Product }) {
-  const sizes = product.sizePrices.map((sp) => ({ ...frameSizes.find((s) => s.id === sp.sizeId)!, price: sp.price }));
-  const colours = frameColours.filter((c) => product.colourIds.includes(c.id) && c.active);
+/** Size, colour and personalisation picker. Prices are integer cents from the server; checkout re-prices everything. */
+export function ProductConfigurator({ product }: { product: ProductDto }) {
+  const { sizes, colours } = product;
   const [sizeId, setSizeId] = useState(sizes[0]?.id ?? "");
   const [colourId, setColourId] = useState(colours[0]?.id ?? "");
   const [qty, setQty] = useState(1);
@@ -26,18 +27,20 @@ export function ProductConfigurator({ product }: { product: Product }) {
   const [guide, setGuide] = useState(false);
   const { add } = useCart();
 
-  const size = sizes.find((s) => s.id === sizeId)!;
-  const colour = colours.find((c) => c.id === colourId)!;
-  const base = size.price + colour.surcharge; // size price + frame-colour extra charge
-  const price = salePrice(base, product);
+  const size = sizes.find((s) => s.id === sizeId);
+  const colour = colours.find((c) => c.id === colourId);
+  const base = (size?.priceCents ?? 0) + (colour?.surchargeCents ?? 0); // size price + frame-colour extra charge
+  const price = salePriceCents(base, product.discountPct);
+  const purchasable = product.available && size !== undefined && colour !== undefined;
   const personalised = product.kind === "personalised";
   const uploaded = photos.filter(Boolean).length;
 
   const addToCart = () => {
+    if (!size || !colour) return;
     add({
-      slug: product.slug, name: product.name, image: product.images[0] ?? "", kind: product.kind,
-      sizeLabel: `${size.label} · ${size.dims}`, colourName: colour.name, colourHex: colour.hex,
-      unitPrice: price, qty, photoSlots: product.photoSlots, textFields: product.textFields, photos, personalisation: text, instructions,
+      slug: product.slug, name: product.name, image: product.images[0]?.url ?? "", kind: product.kind,
+      sizeLabel: `${size.label} · ${sizeDims(size)}`, colourName: colour.name, colourHex: colour.hex,
+      unitPriceCents: price, qty, photoSlots: product.photoSlots, textFields: [...product.textFields], photos, personalisation: text, instructions,
     });
     setPhotos(Array(product.photoSlots).fill(null)); setText({}); setInstructions(""); setQty(1);
   };
@@ -47,9 +50,9 @@ export function ProductConfigurator({ product }: { product: Product }) {
       <p className="eyebrow">{personalised ? "Personalised frame" : "Wall art"}</p>
       <h1 className="mt-3 h-display text-2xl leading-snug md:text-[28px]">{product.name}</h1>
       <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg tracking-[0.08em]" aria-live="polite">
-        {product.discountPct && <s className="text-neutral-500">{formatRs(base)}</s>}
-        <span className={product.discountPct ? "text-blush-deep" : "text-neutral-800"}>{formatRs(price)}</span>
-        {product.discountPct && <span className="bg-blush-deep px-2 py-1 text-[10px] uppercase tracking-[0.15em] text-white">-{product.discountPct}%</span>}
+        {product.discountPct !== null && <s className="text-neutral-500">{formatLkr(base)}</s>}
+        <span className={product.discountPct !== null ? "text-blush-deep" : "text-neutral-800"}>{formatLkr(price)}</span>
+        {product.discountPct !== null && <span className="bg-blush-deep px-2 py-1 text-[10px] uppercase tracking-[0.15em] text-white">-{product.discountPct}%</span>}
       </p>
 
       <hr className="my-7" />
@@ -58,7 +61,7 @@ export function ProductConfigurator({ product }: { product: Product }) {
       {/* Size */}
       <div className="mt-8">
         <div className="mb-3 flex items-center justify-between gap-4">
-          <p id="size-label" className="text-sm">Frame size: <span className="text-neutral-600">{size.label} · {size.dims}</span></p>
+          <p id="size-label" className="text-sm">Frame size: <span className="text-neutral-600">{size ? `${size.label} · ${sizeDims(size)}` : "Unavailable"}</span></p>
           <button type="button" onClick={() => setGuide(true)} className="flex min-h-10 shrink-0 items-center gap-1.5 text-xs uppercase tracking-[0.15em] link-underline"><Ruler size={14} /> Size guide</button>
         </div>
         <div role="radiogroup" aria-labelledby="size-label" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -66,8 +69,8 @@ export function ProductConfigurator({ product }: { product: Product }) {
             <button type="button" role="radio" key={s.id} onClick={() => setSizeId(s.id)} aria-checked={s.id === sizeId}
               className={`border px-3 py-3 text-left transition ${s.id === sizeId ? "border-ink ring-1 ring-ink" : "border-neutral-300 hover:border-neutral-500"}`}>
               <span className="block text-sm">{s.label}</span>
-              <span className="block text-[11px] text-neutral-600">{s.dims}</span>
-              <span className="mt-1 block text-xs text-neutral-800">{formatRs(salePrice(s.price, product))}</span>
+              <span className="block text-[11px] text-neutral-600">{sizeDims(s)}</span>
+              <span className="mt-1 block text-xs text-neutral-800">{formatLkr(salePriceCents(s.priceCents, product.discountPct))}</span>
             </button>
           ))}
         </div>
@@ -75,11 +78,11 @@ export function ProductConfigurator({ product }: { product: Product }) {
 
       {/* Colour */}
       <div className="mt-7">
-        <p id="colour-label" className="mb-3 text-sm">Frame colour: <span className="text-neutral-600">{colour.name}{colour.surcharge ? ` (+${formatRs(colour.surcharge)})` : ""}</span></p>
+        <p id="colour-label" className="mb-3 text-sm">Frame colour: <span className="text-neutral-600">{colour ? `${colour.name}${colour.surchargeCents ? ` (+${formatLkr(colour.surchargeCents)})` : ""}` : "Unavailable"}</span></p>
         <div role="radiogroup" aria-labelledby="colour-label" className="flex flex-wrap gap-3">
           {colours.map((c) => (
             <button type="button" role="radio" key={c.id} onClick={() => setColourId(c.id)} aria-checked={c.id === colourId}
-              aria-label={`${c.name}${c.surcharge ? `, plus ${formatRs(c.surcharge)}` : ""}`} title={c.name}
+              aria-label={`${c.name}${c.surchargeCents ? `, plus ${formatLkr(c.surchargeCents)}` : ""}`} title={c.name}
               className={`grid h-11 w-11 place-items-center rounded-full border-2 ${c.id === colourId ? "border-ink" : "border-transparent hover:border-neutral-300"}`}>
               <span className="h-8 w-8 rounded-full border border-black/15" style={{ background: c.hex }} />
             </button>
@@ -127,7 +130,9 @@ export function ProductConfigurator({ product }: { product: Product }) {
           <span className="w-8 text-center" aria-live="polite" aria-label={`Quantity ${qty}`}>{qty}</span>
           <button type="button" className="grid h-full w-11 place-items-center" onClick={() => setQty(qty + 1)} aria-label="Increase quantity"><Plus size={15} /></button>
         </div>
-        <button type="button" onClick={addToCart} className="btn-primary flex-1 px-4">Add to cart · <span className="whitespace-nowrap normal-case">{formatRs(price * qty)}</span></button>
+        {purchasable
+          ? <button type="button" onClick={addToCart} className="btn-primary flex-1 px-4">Add to cart · <span className="whitespace-nowrap normal-case">{formatLkr(price * qty)}</span></button>
+          : <p className="flex flex-1 items-center justify-center border border-neutral-300 px-4 text-sm text-neutral-600" role="status">Currently unavailable</p>}
       </div>
 
       <ul className="mt-6 space-y-2 text-sm text-neutral-600">
@@ -135,7 +140,7 @@ export function ProductConfigurator({ product }: { product: Product }) {
         <li className="flex items-center gap-2"><Check size={15} className="shrink-0 text-sage-deep" />Island-wide delivery · cash on delivery available</li>
       </ul>
 
-      <FrameSizeGuide open={guide} onClose={() => setGuide(false)} sizeIds={product.sizePrices.map((s) => s.sizeId)} />
+      <FrameSizeGuide open={guide} onClose={() => setGuide(false)} sizes={sizes} />
     </div>
   );
 }

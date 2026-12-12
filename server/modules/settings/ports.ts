@@ -1,0 +1,64 @@
+import "server-only";
+import type { DbOrTx, Tx } from "@/server/db/client";
+import type { AffectedProductDto, OptionKind } from "./types";
+
+export interface FrameSizeRecord {
+  readonly id: string;
+  readonly label: string;
+  readonly widthIn: number;
+  readonly heightIn: number;
+  readonly basePriceCents: number;
+  readonly active: boolean;
+  readonly sort: number;
+}
+
+export interface FrameColourRecord {
+  readonly id: string;
+  readonly name: string;
+  readonly hex: string;
+  readonly surchargeCents: number;
+  readonly active: boolean;
+  readonly sort: number;
+}
+
+export interface AddOnRecord {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly description: string;
+  readonly priceCents: number;
+  readonly active: boolean;
+  readonly sort: number;
+}
+
+export type OptionRecord = FrameSizeRecord | FrameColourRecord | AddOnRecord;
+
+/**
+ * One option table (frame sizes, frame colours or add-ons). The same small contract for each,
+ * so the service handles all three kinds with one code path.
+ */
+export interface OptionStore<R extends OptionRecord> {
+  readonly kind: OptionKind;
+  /** Audit `entity_type`. */
+  readonly entityType: string;
+  list(db: DbOrTx, options: { readonly activeOnly: boolean }): Promise<R[]>;
+  find(db: DbOrTx, id: string): Promise<R | null>;
+  nextSort(tx: Tx): Promise<number>;
+  /** Insert or update by id. Returns false on a unique clash (label, name or code already used). */
+  save(tx: Tx, record: R, now: Date): Promise<boolean>;
+  /** Returns false when another table still references the row (Postgres refuses the delete). */
+  delete(tx: Tx, id: string): Promise<boolean>;
+}
+
+/** Key/value business settings (the `settings` table). */
+export interface StoreSettingsRepository {
+  getIntegers(db: DbOrTx, keys: readonly string[]): Promise<Map<string, number>>;
+}
+
+/**
+ * Which products use a size or colour. Implemented by the catalog module (it owns the product
+ * tables) and handed in by the composition root.
+ */
+export interface OptionUsage {
+  productsUsingOption(db: DbOrTx, kind: "size" | "colour", id: string, options: { readonly activeOnly: boolean }): Promise<AffectedProductDto[]>;
+}

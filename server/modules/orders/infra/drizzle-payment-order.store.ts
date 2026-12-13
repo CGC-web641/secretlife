@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, inArray, isNull, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, type SQL } from "drizzle-orm";
 import type { DbOrTx, Tx } from "@/server/db/client";
 import { orderEvents, orders } from "@/server/db/schema";
 import { actorRef } from "@/server/domain/request-context";
@@ -46,13 +46,6 @@ export class DrizzlePaymentOrderStore implements PaymentOrderStore {
   async changeStage(tx: Tx, orderId: string, change: Change<OrderStage>, options: { readonly now: Date; readonly cancelledReason?: string }): Promise<boolean> {
     const set = { stage: change.to, updatedAt: options.now, ...(options.cancelledReason ? { cancelledReason: options.cancelledReason } : {}) };
     return this.update(tx, set, [eq(orders.id, orderId), inArray(orders.stage, [...change.from])]);
-  }
-
-  async confirmCod(tx: Tx, orderId: string, adminId: string, now: Date): Promise<boolean> {
-    return this.update(tx, { stage: "new", codConfirmedAt: now, codConfirmedBy: adminId, updatedAt: now }, [
-      eq(orders.id, orderId), eq(orders.paymentMethod, "cod"), eq(orders.paymentStatus, "pending"),
-      eq(orders.stage, "awaiting_payment"), isNull(orders.codConfirmedAt),
-    ]);
   }
 
   async markNeedsReview(tx: Tx, orderId: string, now: Date): Promise<void> {

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Payments (prompt 08): customer retry and bank slip, staff COD/bank/refund actions. Strict.
+// Payments (prompt 08): customer retry and bank slip, staff bank/refund actions. Strict.
 
 const orderNumber = z.string().trim().regex(/^SL[0-9]{1,10}$/, "That isn't an order number.");
 
@@ -14,7 +14,7 @@ export type RetryPaymentInput = z.input<typeof RetryPaymentInput>;
 export const SubmitBankSlipInput = z.strictObject({ orderNumber, uploadId: z.uuid("Upload your slip first.") });
 export type SubmitBankSlipInput = z.input<typeof SubmitBankSlipInput>;
 
-/** Staff: an action on one order (COD confirm, COD collected, retrieval re-check). */
+/** Staff: an action on one order (retrieval re-check). */
 export const StaffOrderInput = z.strictObject({ orderNumber });
 export type StaffOrderInput = z.input<typeof StaffOrderInput>;
 

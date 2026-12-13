@@ -46,9 +46,7 @@ export interface CheckoutCatalog {
 }
 
 export interface CheckoutSettings {
-  readonly codEnabled: boolean;
   readonly bankTransferEnabled: boolean;
-  readonly codMaxOpenPerPhone: number;
   readonly turnstileEnabled: boolean;
   readonly bankDetails: Omit<BankDetailsDto, "reference">;
 }
@@ -175,8 +173,6 @@ export interface StoredOrder extends Omit<PlacedOrder, "itemsSummary"> {
 export interface CheckoutOrderStore {
   findByIdempotencyKey(db: DbOrTx, key: string): Promise<StoredOrder | null>;
   findByNumberForCustomer(db: DbOrTx, customerId: string, number: string): Promise<StoredOrder | null>;
-  /** COD orders for this phone that are still waiting for payment (not cancelled, not paid). */
-  countOpenCodForPhone(db: DbOrTx, phone: string): Promise<number>;
   /** The phone on the customer's most recent order, for pre-filling checkout. */
   lastPhoneForCustomer(db: DbOrTx, customerId: string): Promise<string | null>;
   /** Inserts the order and returns its number (from the sequence). */

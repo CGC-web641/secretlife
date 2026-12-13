@@ -42,8 +42,6 @@ describe("BankSlipUpload", () => {
 function actions(): PaymentActionSet {
   const state = { ok: true as const, data: { orderNumber: "SL2052", paymentStatus: "paid", stage: "new" } };
   return {
-    confirmCod: vi.fn(async () => state),
-    markCodCollected: vi.fn(async () => ({ ok: false as const, error: { code: "CONFLICT" as const, message: "Only an unpaid order that has shipped can be marked collected." } })),
     verifyBankPayment: vi.fn(async () => state),
     refund: vi.fn(async () => ({ ok: true as const, data: { ...state.data, paymentStatus: "partially_refunded", refundedCents: 125_050 } })),
     retryRetrieval: vi.fn(async () => ({ ok: true as const, data: { outcome: "match" as const } })),
@@ -51,15 +49,14 @@ function actions(): PaymentActionSet {
 }
 
 describe("PaymentActions (admin order card)", () => {
-  it("confirms a COD order and shows a refused collection's message", async () => {
-    const set = actions();
+  it("verifies a bank transfer and shows a refusal's message", async () => {
+    const set = { ...actions(), verifyBankPayment: vi.fn(async () => ({ ok: false as const, error: { code: "CONFLICT" as const, message: "This payment was verified already." } })) };
     const user = userEvent.setup();
-    render(<PaymentActions orderNumber="SL2052" method="cod" actions={set} />);
-    await user.click(screen.getByRole("button", { name: /Confirm COD/ }));
-    expect(set.confirmCod).toHaveBeenCalledWith({ orderNumber: "SL2052" });
-    expect(await screen.findByText("Order #SL2052: payment paid, stage new.")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: /Cash collected/ }));
-    expect((await screen.findByRole("alert")).textContent).toContain("has shipped");
+    render(<PaymentActions orderNumber="SL2052" method="bank" actions={set} />);
+    expect(screen.queryByRole("button", { name: /COD|Cash collected/ })).toBeNull();
+    await user.type(screen.getByLabelText("Bank reference"), "SMP-42");
+    await user.click(screen.getByRole("button", { name: /Verify transfer/ }));
+    expect((await screen.findByRole("alert")).textContent).toBe("This payment was verified already.");
   });
 
   it("verifies a bank transfer with its reference", async () => {

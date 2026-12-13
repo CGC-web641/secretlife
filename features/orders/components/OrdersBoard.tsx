@@ -25,7 +25,7 @@ const downloadAll = (files: { src: string; name: string }[]) => files.forEach(({
 }, i * 250));
 const addressLines = (o: Order) => [o.shipping.address, o.shipping.apartment, o.shipping.city, o.shipping.district, o.shipping.postalCode].filter(Boolean) as string[];
 
-const METHOD: Record<Order["payment"], PaymentMethodView> = { "Cash on Delivery": "cod", Card: "card", "Bank Transfer": "bank" };
+const METHOD: Record<Order["payment"], PaymentMethodView> = { Card: "card", "Bank Transfer": "bank" };
 
 export function OrdersBoard({ initialStage, paymentActions }: { initialStage: OrderStage; paymentActions?: PaymentActionSet }) {
   const [list, setList] = useState<Order[]>(seed);
@@ -115,7 +115,7 @@ function OrderCard({ o, onPhoto, actions }: { o: Order; onPhoto: (p: { src: stri
             <CalendarClock size={12} /> Needed by {fmtDay(o.neededBy)} · {d! <= 0 ? "today" : `${d}d left`}
           </span>
         )}
-        <span className={`badge ${o.payment === "Cash on Delivery" ? "bg-amber-50 text-amber-800" : "bg-neutral-100 text-neutral-700"}`}>{o.payment}{o.payment !== "Cash on Delivery" && " · Paid"}</span>
+        <span className="badge bg-neutral-100 text-neutral-700">{o.payment} · Paid</span>
         {o.addOns.map((a) => <span key={a} className="badge bg-sage-soft text-sage-deep">{a}</span>)}
         <span className="w-full font-semibold tabular-nums sm:ml-auto sm:w-auto">{formatRs(orderTotal(o))}</span>
       </header>
@@ -292,7 +292,6 @@ function ShipModal({ o, onClose, onShip }: { o: Order | null; onClose: () => voi
         <div><label htmlFor="ship-courier" className="label">Courier</label><select id="ship-courier" className="input" value={courier} onChange={(e) => setCourier(e.target.value)}>{COURIERS.map((c) => <option key={c}>{c}</option>)}</select></div>
         <div><label htmlFor="ship-tracking" className="label">Tracking / waybill number</label><input id="ship-tracking" className="input" value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="e.g. KB55120934" /></div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" defaultChecked /> Send tracking number to the customer by SMS / WhatsApp</label>
-        {o.payment === "Cash on Delivery" && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Cash on delivery — courier to collect <b>{formatRs(orderTotal(o))}</b>.</p>}
       </div>
     </Modal>
   );

@@ -76,19 +76,14 @@ describe("createOrder validation", () => {
   });
 
   it("refuses a payment method that is switched off", async () => {
-    await h.setting("cod_enabled", false);
-    await rejectsWith(create(h.input([await h.line()], { paymentMethod: "cod" })), "paymentMethod");
     await h.setting("bank_transfer_enabled", false);
     await rejectsWith(create(h.input([await h.line()], { paymentMethod: "bank" })), "paymentMethod");
     await expect(create(h.input([await h.line()], { paymentMethod: "card" }))).resolves.toMatchObject({ method: "card" });
   });
 
-  it("limits open COD orders per phone", async () => {
-    await h.setting("cod_max_open_per_phone", 2);
-    await create(h.input([await h.line()]));
-    await create(h.input([await h.line()]));
-    await rejectsWith(create(h.input([await h.line()])), "paymentMethod");
-    await expect(create(h.input([await h.line()], { paymentMethod: "bank" }))).resolves.toMatchObject({ method: "bank" });
+  it("refuses cash on delivery, which the shop no longer offers", async () => {
+    const raw: unknown = { ...h.input([await h.line()]), paymentMethod: "cod" };
+    await rejectsWith(h.c.checkout.orders.createOrder(h.rc, raw, h.cart), "paymentMethod");
   });
 
   it("limits orders to 5 an hour per phone", async () => {

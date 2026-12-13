@@ -146,7 +146,7 @@ export default async function HomePage() {
       {/* PROMISE STRIP */}
       <section className="border-y" aria-label="Our promise">
         <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-px bg-neutral-200 text-center md:grid-cols-4">
-          {["Free digital proof", "Premium archival prints", "Island-wide delivery", "Cash on delivery"].map((t) => (
+          {["Free digital proof", "Premium archival prints", "Island-wide delivery", "Secure card payments"].map((t) => (
             <li key={t} className="bg-white px-2 py-8 text-[11px] uppercase tracking-[0.25em]">{t}</li>
           ))}
         </ul>

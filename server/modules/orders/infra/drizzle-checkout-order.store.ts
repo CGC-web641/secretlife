@@ -13,9 +13,6 @@ const columns = {
   city: orders.city, neededBy: orders.neededBy,
 };
 
-/** Stages in which a COD order still counts as open for the per-phone limit. */
-const OPEN_COD_STAGES = ["awaiting_payment", "new", "designing", "proof_sent", "production"] as const;
-
 /** Orders as the checkout module writes and reads them (its `CheckoutOrderStore` port). */
 export class DrizzleCheckoutOrderStore implements CheckoutOrderStore {
   async findByIdempotencyKey(db: DbOrTx, key: string): Promise<StoredOrder | null> {
@@ -26,14 +23,6 @@ export class DrizzleCheckoutOrderStore implements CheckoutOrderStore {
   async findByNumberForCustomer(db: DbOrTx, customerId: string, number: string): Promise<StoredOrder | null> {
     const [row] = await db.select(columns).from(orders).where(and(eq(orders.number, number), eq(orders.customerId, customerId)));
     return row ?? null;
-  }
-
-  async countOpenCodForPhone(db: DbOrTx, phone: string): Promise<number> {
-    const [row] = await db
-      .select({ n: count() })
-      .from(orders)
-      .where(and(eq(orders.phone, phone), eq(orders.paymentMethod, "cod"), eq(orders.paymentStatus, "pending"), inArray(orders.stage, [...OPEN_COD_STAGES])));
-    return row?.n ?? 0;
   }
 
   async lastPhoneForCustomer(db: DbOrTx, customerId: string): Promise<string | null> {

@@ -69,7 +69,7 @@ export interface OrderChoices {
   readonly form: DeliveryForm;
   readonly addOnCodes: readonly string[];
   readonly proofChannel: "whatsapp" | "email";
-  readonly paymentMethod: "card" | "cod" | "bank";
+  readonly paymentMethod: "card" | "bank";
   readonly termsVersion: string;
 }
 

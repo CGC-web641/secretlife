@@ -25,19 +25,20 @@ const place = (input: Parameters<CheckoutHarness["input"]>[1] & object, lines: A
   h.c.checkout.orders.createOrder(h.rc, h.input(lines, input), h.cart);
 
 describe("createOrder", () => {
-  it("places a COD order with the server's totals, snapshots and the account's email", async () => {
+  it("places a bank-transfer order with the server's totals, snapshots and the account's email; it expires in 72 hours", async () => {
     const line = await h.line({ qty: 2, priceCents: 549_000 });
-    const result = await place({ paymentMethod: "cod" }, [line]);
+    const result = await place({ paymentMethod: "bank" }, [line]);
 
     const [order] = await h.orders();
-    expect(result).toEqual({ orderNumber: order?.number, method: "cod", next: { type: "redirect", url: `/checkout/success?order=${order?.number}` } });
+    expect(result).toEqual({ orderNumber: order?.number, method: "bank", next: { type: "redirect", url: `/checkout/success?order=${order?.number}` } });
     expect(order?.number).toMatch(/^SL\d+$/);
     expect(order).toMatchObject({
-      customerId: h.customerId, paymentMethod: "cod", paymentStatus: "pending", stage: "awaiting_payment",
+      customerId: h.customerId, paymentMethod: "bank", paymentStatus: "pending", stage: "awaiting_payment",
       subtotalCents: 1_098_000, addonsCents: 0, shippingCents: 40_000, discountCents: 0, totalCents: 1_138_000,
-      phone: "+94771234567", district: "Colombo", proofChannel: "whatsapp", expiresAt: null,
+      phone: "+94771234567", district: "Colombo", proofChannel: "whatsapp",
       termsVersion: CURRENT_TERMS.version, termsText: CURRENT_TERMS.text, neededBy: null,
     });
+    expect(order?.expiresAt?.getTime()).toBe(h.c.ports.clock.now().getTime() + 72 * HOUR);
     expect(order?.contactEmail).toMatch(/@example\.test$/);
     const [item] = await h.items(order?.id ?? "");
     expect(item).toMatchObject({ productName: "Classic Photo Frame", sizeDims: "12 × 16 in", colourHex: "#1d1d1d", unitPriceCents: 549_000, qty: 2, personalisation: { names: "Nimali & Kasun" } });
@@ -48,13 +49,6 @@ describe("createOrder", () => {
     expect(result.next).toMatchObject({ type: "payhere", url: "https://sandbox.payhere.lk/pay/checkout", fields: { order_id: `${result.orderNumber}-1` } });
     const [order] = await h.orders();
     expect(order?.expiresAt?.getTime()).toBe(h.c.ports.clock.now().getTime() + 24 * HOUR);
-  });
-
-  it("places a bank-transfer order that expires in 72 hours", async () => {
-    const result = await place({ paymentMethod: "bank" }, [await h.line()]);
-    expect(result).toMatchObject({ method: "bank", next: { type: "redirect", url: `/checkout/success?order=${result.orderNumber}` } });
-    const [order] = await h.orders();
-    expect(order?.expiresAt?.getTime()).toBe(h.c.ports.clock.now().getTime() + 72 * HOUR);
   });
 
   it("attaches photos in slot order and moves them from the cart to the order", async () => {
@@ -95,7 +89,7 @@ describe("createOrder", () => {
     expect(await h.events()).toEqual([expect.objectContaining({ orderId: order?.id, type: "order.created", actorType: "customer", actorId: h.customerId })]);
     expect(await h.audit("order.created")).toEqual([expect.objectContaining({ entityId: order?.id, actorType: "customer", ip: "203.0.113.10" })]);
     expect(await h.outbox("order.received")).toEqual([
-      expect.objectContaining({ payload: { orderId: order?.id, number: order?.number, method: "cod" }, dedupeKey: `order.received:${order?.id}` }),
+      expect.objectContaining({ payload: { orderId: order?.id, number: order?.number, method: "bank" }, dedupeKey: `order.received:${order?.id}` }),
     ]);
   });
 

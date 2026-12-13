@@ -15,7 +15,7 @@ export interface PaymentMethodHandler {
   readonly method: PaymentMethod;
   /** Whether the shop currently offers this method. */
   isEnabled(settings: CheckoutSettings): boolean;
-  /** When an unpaid order lapses (null: never, e.g. COD waits for a phone call). */
+  /** When an unpaid order lapses . */
   expiresAt(now: Date): Date | null;
   /** Inside the order transaction: what the browser does next. */
   start(tx: Tx, rc: RequestContext, order: PlacedOrder): Promise<CheckoutNext>;
@@ -40,23 +40,6 @@ export class CardPaymentHandler implements PaymentMethodHandler {
   }
   resume(db: DbOrTx, order: PlacedOrder): Promise<CheckoutNext> {
     return this.payments.resumeCardPayment(db, order);
-  }
-}
-
-/** Cash on delivery: stays `awaiting_payment` until staff confirm by phone (prompt 09). */
-export class CashOnDeliveryHandler implements PaymentMethodHandler {
-  readonly method = "cod";
-  isEnabled(settings: CheckoutSettings): boolean {
-    return settings.codEnabled;
-  }
-  expiresAt(): null {
-    return null;
-  }
-  async start(_tx: Tx, _rc: RequestContext, order: PlacedOrder): Promise<CheckoutNext> {
-    return successPage(order);
-  }
-  async resume(_db: DbOrTx, order: PlacedOrder): Promise<CheckoutNext> {
-    return successPage(order);
   }
 }
 

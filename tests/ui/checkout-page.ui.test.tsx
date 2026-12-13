@@ -17,7 +17,7 @@ const PREFILL: CheckoutFlowProps["prefill"] = {
 };
 
 const okCart: ValidateCart = vi.fn(async (input: Parameters<ValidateCart>[0]) => ({ ok: true as const, data: { ok: true, lines: input.items.map((_: unknown, index: number) => ({ index, problems: [] })) } }));
-const placed = (): CreateOrder => vi.fn(async () => ({ ok: true as const, data: { orderNumber: "SL2052", method: "cod" as const, next: { type: "redirect" as const, url: "/checkout/success?order=SL2052" } } }));
+const placed = (): CreateOrder => vi.fn(async () => ({ ok: true as const, data: { orderNumber: "SL2052", method: "bank" as const, next: { type: "redirect" as const, url: "/checkout/success?order=SL2052" } } }));
 
 function renderCheckout(props: Partial<CheckoutFlowProps> = {}, seed: CartLine[] = []) {
   const all: CheckoutFlowProps = { options: checkoutOptions(), getQuote: pendingQuote(), validateCart: okCart, createOrder: placed(), prefill: PREFILL, allowSample: true, ...props };
@@ -109,12 +109,13 @@ describe("Checkout page", () => {
   it("places the order with the cart, choices and current terms, then follows the server", async () => {
     const createOrder = placed();
     const { user } = await atPaymentStep({ createOrder });
-    await user.click(screen.getByLabelText("Cash on delivery", { exact: false }));
+    expect(screen.queryByLabelText("Cash on delivery", { exact: false })).toBeNull();
+    await user.click(screen.getByLabelText("Bank transfer", { exact: false }));
     await user.click(screen.getByLabelText(CURRENT_TERMS.text));
     await user.click(screen.getByRole("button", { name: /^Place order/ }));
     const [input] = vi.mocked(createOrder).mock.calls[0] ?? [];
     expect(input).toMatchObject({
-      paymentMethod: "cod", termsVersion: CURRENT_TERMS.version, acceptTerms: true, contactName: "Nimali Perera", phone: "0771234567",
+      paymentMethod: "bank", termsVersion: CURRENT_TERMS.version, acceptTerms: true, contactName: "Nimali Perera", phone: "0771234567",
       items: [{ productId: line().productId, photoUploadIds: ["11111111-1111-4111-8111-111111111111"], qty: 1 }],
     });
     expect(input).not.toHaveProperty("totalCents");

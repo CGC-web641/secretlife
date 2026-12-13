@@ -8,21 +8,20 @@ import type { DemoCustomer } from "./people";
 import { asDistrict, rupeesToCents, toE164, type CatalogRefs, type SeedContext } from "./types";
 
 type MockOrder = mock.Order;
-type PaymentMethod = "card" | "cod" | "bank";
+type PaymentMethod = "card" | "bank";
 type PaymentStatus = "pending" | "paid";
 
 const METHODS: Record<MockOrder["payment"], PaymentMethod> = {
   Card: "card",
-  "Cash on Delivery": "cod",
   "Bank Transfer": "bank",
 };
 
 /** Mock times have no zone: they are Colombo wall-clock times. */
 const colombo = (localDateTime: string): Date => new Date(`${localDateTime}+05:30`);
 
-/** Card and bank orders past awaiting_payment are paid; COD is paid on delivery, so still pending. */
-function paymentStatusFor(method: PaymentMethod): PaymentStatus {
-  return method === "cod" ? "pending" : "paid";
+/** Seeded orders are past awaiting_payment, so card and bank orders alike are paid. */
+function paymentStatusFor(_method: PaymentMethod): PaymentStatus {
+  return "paid";
 }
 
 function totalsFor(o: MockOrder, refs: CatalogRefs): { subtotalCents: number; addonsCents: number; shippingCents: number; totalCents: number } {

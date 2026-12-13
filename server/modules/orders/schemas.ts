@@ -10,7 +10,7 @@ export interface CustomerOrderSummaryDto {
   readonly number: string;
   readonly placedAt: string;
   readonly stage: OrderStage;
-  readonly paymentMethod: "card" | "cod" | "bank";
+  readonly paymentMethod: "card" | "bank";
   readonly paymentStatus: string;
   readonly totalCents: number;
   readonly itemCount: number;

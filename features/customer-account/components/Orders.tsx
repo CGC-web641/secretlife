@@ -17,7 +17,7 @@ export const STAGE_LABELS: Readonly<Record<OrderStageView, string>> = {
   cancelled: "Cancelled",
 };
 
-const PAYMENT_LABELS = { card: "Card (PayHere)", cod: "Cash on delivery", bank: "Bank transfer" } as const;
+const PAYMENT_LABELS = { card: "Card (PayHere)", bank: "Bank transfer" } as const;
 
 export interface OrderSummaryView {
   readonly number: string;

@@ -36,41 +36,11 @@ const state = (order: PaymentOrder, paymentStatus: PaymentStatus, stage: string)
 const succeeded = (order: PaymentOrder, method: PaymentMethod) => ({ type: "payment.succeeded", payload: { orderId: order.id, number: order.number, method }, dedupeKey: `payment.succeeded:${order.id}` });
 
 /**
- * Cash on delivery and bank transfer: payments staff confirm by hand. COD is confirmed by phone
- * (stage → new) and marked paid once collected; a bank transfer is paid when the owner matches
- * the customer's slip to the bank statement.
+ * Bank transfer: the customer sends a slip, and the order is paid when the owner matches it to
+ * the bank statement. (Cash on delivery was removed at the client's request: ADR 0015.)
  */
 export class OfflinePaymentService {
   constructor(private readonly d: OfflinePaymentDeps) {}
-
-  /**
-   * Staff (owner or designer) confirmed a COD order by phone: stage awaiting_payment → new.
-   * @throws UnauthorizedError, ForbiddenError, NotFoundError, ValidationError (not COD), ConflictError (already confirmed).
-   */
-  async confirmCod(rc: RequestContext, raw: unknown): Promise<PaymentStateDto> {
-    const admin = await this.d.staff.requireRole(rc, "owner", "designer");
-    const order = await this.staffOrder(raw, "cod");
-    return this.d.tx.run(async (tx) => {
-      if (!(await this.d.orders.confirmCod(tx, order.id, admin.id, this.d.clock.now()))) throw new ConflictError("This order is no longer waiting for confirmation.");
-      await this.d.journal.record(tx, rc, { order, type: "payment.cod_confirmed", messages: [{ type: "order.confirmed", payload: { orderId: order.id, number: order.number, method: "cod" }, dedupeKey: `order.confirmed:${order.id}` }] });
-      return state(order, order.paymentStatus, "new");
-    });
-  }
-
-  /**
-   * Owner: the courier collected the cash for a shipped COD order → paid.
-   * @throws UnauthorizedError, ForbiddenError (designer), NotFoundError, ValidationError, ConflictError (not shipped, or already paid).
-   */
-  async markCodCollected(rc: RequestContext, raw: unknown): Promise<PaymentStateDto> {
-    await this.d.staff.requireRole(rc, "owner");
-    const order = await this.staffOrder(raw, "cod");
-    return this.d.tx.run(async (tx) => {
-      const changed = await this.d.orders.changePaymentStatus(tx, order.id, PAYMENT_TRANSITIONS.codCollected, { now: this.d.clock.now(), method: "cod", stages: ["shipped"] });
-      if (!changed) throw new ConflictError("Only an unpaid order that has shipped can be marked collected.");
-      await this.d.journal.record(tx, rc, { order, type: "payment.cod_collected", messages: [succeeded(order, "cod")] });
-      return state(order, "paid", order.stage);
-    });
-  }
 
   /**
    * The owner of a bank-transfer order submits their verified slip upload. Staff are alerted.
@@ -120,7 +90,7 @@ export class OfflinePaymentService {
     const { orderNumber } = parseInput(StaffOrderInput, raw);
     const order = await this.d.orders.findByNumber(this.d.db, orderNumber);
     if (!order) throw new NotFoundError();
-    if (order.paymentMethod !== method) throw new ValidationError(method === "cod" ? "This isn't a cash-on-delivery order." : "This isn't a bank-transfer order.");
+    if (order.paymentMethod !== method) throw new ValidationError("This isn't a bank-transfer order.");
     return order;
   }
 }

@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { OrdersBoard, STAGES, type OrderStage } from "@/features/orders";
 import { requireAdminPage } from "@/server/http/next-admin";
-import { confirmCodAction, markCodCollectedAction, refundAction, retryRetrievalAction, verifyBankPaymentAction } from "./actions";
+import { refundAction, retryRetrievalAction, verifyBankPaymentAction } from "./actions";
 
 const PAYMENT_ACTIONS = {
-  confirmCod: confirmCodAction,
-  markCodCollected: markCodCollectedAction,
   verifyBankPayment: verifyBankPaymentAction,
   refund: refundAction,
   retryRetrieval: retryRetrievalAction,

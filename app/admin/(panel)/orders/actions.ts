@@ -23,25 +23,8 @@ export async function getMediaDownloadUrlAction(input: unknown): Promise<ActionR
   }, input);
 }
 
-// Payment actions (prompt 08). The payments module authorizes each one: COD confirmation and the
-// PayHere re-check are for designers and owners; COD collected, bank verification and refunds
-// for the owner only.
-
-/** COD confirmed by phone: stage awaiting_payment → new. */
-export async function confirmCodAction(input: unknown): Promise<ActionResult<PaymentStateDto>> {
-  return performAction({
-    name: "payments.confirm_cod", schema: StaffOrderInput, auth: "staff",
-    handler: ({ container, rc }, data) => container.payments.offline.confirmCod(rc, data),
-  }, input);
-}
-
-/** The courier collected the cash for a shipped COD order → paid. Owner only. */
-export async function markCodCollectedAction(input: unknown): Promise<ActionResult<PaymentStateDto>> {
-  return performAction({
-    name: "payments.cod_collected", schema: StaffOrderInput, auth: "staff",
-    handler: ({ container, rc }, data) => container.payments.offline.markCodCollected(rc, data),
-  }, input);
-}
+// Payment actions (prompt 08). The payments module authorizes each one: the PayHere re-check is
+// for designers and owners; bank verification and refunds for the owner only.
 
 /** The bank transfer is in the account → paid, stage new. Owner only. */
 export async function verifyBankPaymentAction(input: unknown): Promise<ActionResult<PaymentStateDto>> {

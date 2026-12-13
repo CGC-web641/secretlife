@@ -21,15 +21,15 @@ beforeEach(async () => {
   h = await createCheckoutHarness(testDb.db);
 });
 
-const order = async (paymentMethod: "card" | "cod" | "bank") =>
+const order = async (paymentMethod: "card" | "bank") =>
   (await h.c.checkout.orders.createOrder(h.rc, h.input([await h.line()], { paymentMethod, neededBy: "2026-02-01" }), h.cart)).orderNumber;
 
 describe("getOrderForCustomer", () => {
   it("returns status, items, totals and the needed-by date, with no address, email or photos", async () => {
-    const number = await order("cod");
+    const number = await order("card");
     const view = await h.c.checkout.status.getOrderForCustomer(h.rc, number);
     expect(view).toEqual({
-      number, paymentMethod: "cod", paymentStatus: "pending", stage: "awaiting_payment",
+      number, paymentMethod: "card", paymentStatus: "pending", stage: "awaiting_payment",
       items: [{ productName: "Classic Photo Frame", sizeLabel: expect.any(String), colourName: expect.any(String), qty: 1 }],
       totals: { subtotalCents: 549_000, addonsCents: 0, shippingCents: 40_000, discountCents: 0, totalCents: 589_000 },
       neededBy: "2026-02-01", bank: null, slipOrderId: null,
@@ -56,7 +56,7 @@ describe("getOrderForCustomer", () => {
   });
 
   it("answers 404 for another customer's order, a missing number and a malformed one alike", async () => {
-    const number = await order("cod");
+    const number = await order("card");
     const other = await h.otherCustomer();
     for (const [rc, n] of [[other, number], [h.rc, "SL999999"], [h.rc, "not-a-number"]] as const) {
       await expect(h.c.checkout.status.getOrderForCustomer(rc, n)).rejects.toBeInstanceOf(NotFoundError);
@@ -66,7 +66,7 @@ describe("getOrderForCustomer", () => {
 
   it("returns the last order's phone for pre-filling checkout", async () => {
     expect(await h.c.checkout.status.lastPhone(h.rc)).toBeNull();
-    await order("cod");
+    await order("card");
     expect(await h.c.checkout.status.lastPhone(h.rc)).toBe("+94771234567");
   });
 });

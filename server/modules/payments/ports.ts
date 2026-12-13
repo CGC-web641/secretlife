@@ -47,8 +47,6 @@ export interface PaymentOrderStore {
     options: { readonly now: Date; readonly method?: PaymentMethod; readonly stages?: readonly OrderStage[] },
   ): Promise<boolean>;
   changeStage(tx: Tx, orderId: string, change: Change<OrderStage>, options: { readonly now: Date; readonly cancelledReason?: string }): Promise<boolean>;
-  /** COD, payment pending, stage awaiting_payment and not yet confirmed → stage new, confirmed by `adminId`. */
-  confirmCod(tx: Tx, orderId: string, adminId: string, now: Date): Promise<boolean>;
   markNeedsReview(tx: Tx, orderId: string, now: Date): Promise<void>;
   setExpiry(tx: Tx, orderId: string, expiresAt: Date, now: Date): Promise<void>;
   addEvent(tx: Tx, event: OrderEventInput): Promise<void>;

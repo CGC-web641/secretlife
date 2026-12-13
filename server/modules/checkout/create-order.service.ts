@@ -101,7 +101,6 @@ export class CreateOrderService {
     const settings = await this.d.settings.checkoutSettings(this.d.db);
     const handler = this.d.methods.enabled(input.paymentMethod, settings);
     await this.checkHuman(settings, input, rc);
-    await this.checkCodLimit(settings, input, phone);
     const { email } = await this.d.customers.getProfile(rc);
     const placement: Placement = { rc, customerId, input: { ...input, phone: phone.e164 }, handler, email, cart, now };
     let result: CreateOrderResultDto;
@@ -135,15 +134,6 @@ export class CreateOrderService {
     if (!settings.turnstileEnabled) return;
     if (await this.d.human.verify(input.turnstileToken, rc.ip)) return;
     throw new ValidationError(undefined, { turnstileToken: ["Please complete the security check and try again."] });
-  }
-
-  private async checkCodLimit(settings: CheckoutSettings, input: CreateOrderData, phone: PhoneNumber): Promise<void> {
-    if (input.paymentMethod !== "cod") return;
-    const open = await this.d.orders.countOpenCodForPhone(this.d.db, phone.e164);
-    if (open < settings.codMaxOpenPerPhone) return;
-    throw new ValidationError(undefined, {
-      paymentMethod: ["You already have cash on delivery orders waiting. Please pay by card or bank transfer, or contact us."],
-    });
   }
 
   private async place(tx: Tx, p: Placement): Promise<CreateOrderResultDto> {

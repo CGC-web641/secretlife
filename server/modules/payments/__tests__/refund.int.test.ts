@@ -90,11 +90,11 @@ describe("refund", () => {
     expect(JSON.stringify([requested?.details, succeeded?.details])).not.toContain("damaged");
   });
 
-  it("refuses an unpaid order, a COD order, an unknown number and a customer", async () => {
+  it("refuses an unpaid order, a bank-transfer order, an unknown number and a customer", async () => {
     const { order: unpaid } = await h.cardOrder();
     await expect(refund(unpaid.number, 1_000)).rejects.toThrow(ConflictError);
-    const cod = await h.order({ method: "cod", paymentStatus: "paid", stage: "shipped" });
-    await expect(refund(cod.number, 1_000)).rejects.toThrow(ValidationError);
+    const bank = await h.order({ method: "bank", paymentStatus: "paid", stage: "shipped" });
+    await expect(refund(bank.number, 1_000)).rejects.toThrow(ValidationError);
     await expect(refund("SL1", 1_000)).rejects.toThrow(NotFoundError);
     await expect(refund(unpaid.number, 1_000, h.customer)).rejects.toThrow(UnauthorizedError);
   });

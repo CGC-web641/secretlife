@@ -94,7 +94,7 @@ An edge labelled `restrict` blocks deleting the parent. An unlabelled edge casca
 ### Orders: `orders.ts`
 | Table | Purpose |
 |---|---|
-| `orders` | `number` is `SL` plus a sequence starting at 2052. Each order has a customer (`restrict`), a phone (`+947XXXXXXXX`), a contact and shipping snapshot, payment method, status and stage, and totals with a `CHECK` that they add up and are above 0. It records the accepted terms version, time and exact text (Electronic Transactions Act). Further checks: COD confirmation only on COD orders, and a cancellation needs a reason. |
+| `orders` | `number` is `SL` plus a sequence starting at 2052. Each order has a customer (`restrict`), a phone (`+947XXXXXXXX`), a contact and shipping snapshot, payment method, status and stage, and totals with a `CHECK` that they add up and are above 0. It records the accepted terms version, time and exact text (Electronic Transactions Act). Payment method is `card` or `bank` (cash on delivery was removed in migration 0004, ADR 0015). A cancellation needs a reason. |
 | `order_items` | Snapshot of product, size and colour names and the unit price at order time, plus personalisation JSON. |
 | `order_item_photos` | Customer photos per item slot, pointing to `uploads`. |
 | `order_add_ons` | Snapshot of add-on name and price. |

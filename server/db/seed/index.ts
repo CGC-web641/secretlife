@@ -15,11 +15,9 @@ export { DEMO_PASSWORD } from "./people";
 
 /** Default business settings. Values a later admin edit changed are left alone (insert only). */
 const DEFAULT_SETTINGS: Readonly<Record<string, unknown>> = {
-  cod_enabled: true,
   bank_transfer_enabled: true,
   free_delivery_threshold_cents: 1_200_000,
   delivery_fee_cents: 40_000,
-  cod_max_open_per_phone: 2,
   retention_days_photos: 90,
   // TODO(client): is the business VAT-registered? Default: not registered, prices are final.
   vat_registered: false,

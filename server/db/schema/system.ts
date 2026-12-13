@@ -70,7 +70,7 @@ export const rateLimits = pgTable(
   ],
 );
 
-/** Feature flags and business settings (cod_enabled, turnstile_enabled, ...). */
+/** Feature flags and business settings (bank_transfer_enabled, turnstile_enabled, ...). */
 export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),

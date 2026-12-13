@@ -1,19 +1,17 @@
 "use client";
 import { useId, useState } from "react";
-import { BadgeCheck, Banknote, RefreshCw, Undo2 } from "lucide-react";
+import { BadgeCheck, RefreshCw, Undo2 } from "lucide-react";
 import type { ActionResult } from "@/shared/action-result";
 import type { PaymentStateDto, RefundInput, RefundResultDto, RetrievalResultDto, StaffOrderInput, VerifyBankPaymentInput } from "@/shared/schemas/payments";
 
 /** The payment server actions (prompt 08). The server authorizes each one; buttons are a convenience. */
 export interface PaymentActionSet {
-  confirmCod(input: StaffOrderInput): Promise<ActionResult<PaymentStateDto>>;
-  markCodCollected(input: StaffOrderInput): Promise<ActionResult<PaymentStateDto>>;
   verifyBankPayment(input: VerifyBankPaymentInput): Promise<ActionResult<PaymentStateDto>>;
   refund(input: RefundInput): Promise<ActionResult<RefundResultDto>>;
   retryRetrieval(input: StaffOrderInput): Promise<ActionResult<RetrievalResultDto>>;
 }
 
-export type PaymentMethodView = "card" | "cod" | "bank";
+export type PaymentMethodView = "card" | "bank";
 
 const RETRIEVAL_TEXT: Record<RetrievalResultDto["outcome"], string> = {
   match: "PayHere agrees with our records.",
@@ -51,12 +49,6 @@ export function PaymentActions({ orderNumber, method, actions }: { orderNumber: 
   return (
     <div className="space-y-2 rounded-lg border p-3 text-sm">
       <p className="text-xs font-medium uppercase tracking-wider text-neutral-600">Payment</p>
-      {method === "cod" && (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="abtn-light" disabled={busy} onClick={() => void run(() => actions.confirmCod({ orderNumber }), stateText)}><BadgeCheck size={15} /> Confirm COD</button>
-          <button type="button" className="abtn-light" disabled={busy} onClick={() => void run(() => actions.markCodCollected({ orderNumber }), stateText)}><Banknote size={15} /> Cash collected</button>
-        </div>
-      )}
       {method === "bank" && (
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void run(() => actions.verifyBankPayment({ orderNumber, bankRef }), stateText); }}>
           <label className="flex-1 text-xs" htmlFor={`${id}-ref`}>Bank reference

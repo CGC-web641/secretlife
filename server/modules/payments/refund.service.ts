@@ -56,7 +56,7 @@ export class RefundService {
     const input = parseInput(RefundInput, raw);
     const order = await this.d.orders.findByNumber(this.d.db, input.orderNumber);
     if (!order) throw new NotFoundError();
-    // TODO(client): COD and bank refunds are paid back by hand; record them here once the owner decides how.
+    // TODO(client): bank-transfer refunds are paid back by hand; record them here once the owner decides how.
     if (order.paymentMethod !== "card") throw new ValidationError("Cash and bank-transfer payments are refunded outside the site.");
     if (!REFUNDABLE.includes(order.paymentStatus)) throw new ConflictError("Only a paid order can be refunded.");
     const requested = await this.request(rc, order, { ...input, adminId: admin.id });

@@ -42,7 +42,7 @@ describe("createOrder action", () => {
   it("places the order with the cart from the signed cookie, then clears the cookie", async () => {
     const { jar, line } = await cartWithLine();
     const result = await runAction(runtime(h.rc.actor), createOrderAction(jar), h.input([line]));
-    expect(result).toMatchObject({ ok: true, data: { method: "cod" } });
+    expect(result).toMatchObject({ ok: true, data: { method: "bank" } });
     expect(jar.cleared).toBe(1);
   });
 

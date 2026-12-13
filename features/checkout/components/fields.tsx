@@ -25,7 +25,7 @@ export function Review({ label, value, onEdit }: { label: string; value: string;
   );
 }
 
-export type PayMethod = "card" | "cod" | "bank";
+export type PayMethod = "card" | "bank";
 
 export function PayOption({ id, current, set, icon: Icon, title, note, children }: {
   id: PayMethod; current: string; set: (v: PayMethod) => void; icon: React.ComponentType<{ size?: number }>; title: string; note: string; children: React.ReactNode;

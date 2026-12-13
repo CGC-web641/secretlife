@@ -43,7 +43,6 @@ export default async function SuccessPage({ searchParams }: Props) {
           <Link href={`/account/orders/${order.number}?upload=slip`} className="btn-primary mt-4 inline-block">Upload payment slip</Link>
         </div>
       )}
-      {order.paymentMethod === "cod" && <p className="mt-6 text-sm text-neutral-700">We&apos;ll call you to confirm your order before we start the design.</p>}
       <ol className="mx-auto mt-12 max-w-md space-y-0 text-left">
         {NEXT.map(({ icon: Icon, title, text, done }, i) => (
           <li key={title} className="relative flex gap-4 pb-8 last:pb-0">

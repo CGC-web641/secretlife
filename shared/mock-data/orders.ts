@@ -30,7 +30,7 @@ export type Order = {
   neededBy?: string; // occasion date the customer needs it by
   occasion?: string;
   stage: OrderStage;
-  payment: "Cash on Delivery" | "Card" | "Bank Transfer";
+  payment: "Card" | "Bank Transfer";
   customer: { name: string; email: string; phone: string; whatsapp?: boolean };
   shipping: { address: string; apartment?: string; city: string; district: string; postalCode?: string };
   items: OrderItem[];
@@ -51,7 +51,7 @@ export const orders: Order[] = [
     items: [{ productId: "p3", name: "Anniversary Names & Date Print", image: "/placeholders/f-names-black.svg", sizeLabel: "Medium · 12 × 16 in", colour: "Walnut", qty: 1, price: 4630,
       photos: ["/placeholders/cust-1.svg"], personalisation: { names: "Nethmi & Kasun", date: "12 June 2021", message: "Five years, a lifetime to go" }, instructions: "Please make the background a little warmer." }],
     addOns: ["Gift wrapping"], giftMessage: "Happy 5th anniversary my love ♥", shippingFee: 400 },
-  { id: "o2", number: "SL2050", createdAt: "2026-12-05T19:10:00", neededBy: "2026-12-08", occasion: "Birthday", stage: "new", payment: "Cash on Delivery",
+  { id: "o2", number: "SL2050", createdAt: "2026-12-05T19:10:00", neededBy: "2026-12-08", occasion: "Birthday", stage: "new", payment: "Bank Transfer",
     customer: { name: "Ishara Fernando", email: "ishara.f@example.com", phone: "071 987 6543", whatsapp: true },
     shipping: { address: "12, Lake Drive", apartment: "Apt 3B", city: "Kandy", district: "Kandy", postalCode: "20000" },
     items: [{ productId: "p5", name: "Four-Photo Collage Frame", image: "/placeholders/f-collage-oak.svg", sizeLabel: "Large · 16 × 20 in", colour: "Natural Oak", qty: 1, price: 7047,
@@ -78,7 +78,7 @@ export const orders: Order[] = [
       { productId: "p8", name: "Sage Botanical Wall Art", image: "/placeholders/a-botanical-oak.svg", sizeLabel: "A4 · 8.3 × 11.7 in", colour: "Natural Oak", qty: 1, price: 3790, photos: [], personalisation: {} }],
     addOns: ["Wall-mount kit"], shippingFee: 0,
     proof: { image: "/placeholders/proof-1.svg", sentAt: "2026-12-04T09:00:00", revisions: 1, customerNote: "Approved — love it!" } },
-  { id: "o6", number: "SL2046", createdAt: "2026-12-01T14:22:00", stage: "shipped", payment: "Cash on Delivery",
+  { id: "o6", number: "SL2046", createdAt: "2026-12-01T14:22:00", stage: "shipped", payment: "Card",
     customer: { name: "Ravindu Bandara", email: "ravindu.b@example.com", phone: "075 333 8080" },
     shipping: { address: "18, Peradeniya Road", city: "Kandy", district: "Kandy", postalCode: "20000" },
     items: [{ productId: "p9", name: "Terracotta Arch Wall Art", image: "/placeholders/a-abstract-oak.svg", sizeLabel: "Medium · 12 × 16 in", colour: "Natural Oak", qty: 1, price: 4343, photos: [], personalisation: {} }],

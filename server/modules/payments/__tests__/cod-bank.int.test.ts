@@ -21,64 +21,10 @@ beforeEach(async () => {
   h = await createPaymentsHarness(testDb.db);
 });
 
-const codOrder = () => h.order({ method: "cod" });
 const bankOrder = (overrides: Parameters<PaymentsHarness["order"]>[0] = {}) => h.order({ method: "bank", ...overrides });
 const slip = async (orderId: string, overrides: Parameters<PaymentsHarness["f"]["makeUpload"]>[0] = {}) =>
   (await h.f.makeUpload({ purpose: "slip", ownerType: "order", ownerRef: orderId, mime: "application/pdf", width: null, height: null, ...overrides })).id;
 const ship = (id: string) => testDb.db.update(orders).set({ stage: "shipped" }).where(eq(orders.id, id));
-
-describe("confirmCod", () => {
-  it("lets a designer confirm a COD order: stage new, confirmed by them, payment still pending", async () => {
-    const order = await codOrder();
-    expect(await h.c.payments.offline.confirmCod(h.designer, { orderNumber: order.number })).toEqual({ orderNumber: order.number, paymentStatus: "pending", stage: "new" });
-    const row = await h.orderRow(order.id);
-    expect(row).toMatchObject({ stage: "new", paymentStatus: "pending", codConfirmedBy: h.designer.actor.type === "admin" ? h.designer.actor.id : "" });
-    expect(row.codConfirmedAt).toEqual(h.c.ports.clock.now());
-    expect((await h.audit("payment.cod_confirmed"))[0]).toMatchObject({ actorType: "admin", entityId: order.id });
-    expect(await h.outbox("order.confirmed")).toHaveLength(1);
-  });
-
-  it("refuses a second confirmation, a non-COD order and an unknown number", async () => {
-    const order = await codOrder();
-    await h.c.payments.offline.confirmCod(h.owner, { orderNumber: order.number });
-    await expect(h.c.payments.offline.confirmCod(h.owner, { orderNumber: order.number })).rejects.toThrow(ConflictError);
-    const { order: card } = await h.cardOrder();
-    await expect(h.c.payments.offline.confirmCod(h.owner, { orderNumber: card.number })).rejects.toThrow(ValidationError);
-    await expect(h.c.payments.offline.confirmCod(h.owner, { orderNumber: "SL1" })).rejects.toThrow(NotFoundError);
-  });
-
-  it("is staff only", async () => {
-    const order = await codOrder();
-    await expect(h.c.payments.offline.confirmCod(h.customer, { orderNumber: order.number })).rejects.toThrow(UnauthorizedError);
-    await expect(h.c.payments.offline.confirmCod(h.anonymous, { orderNumber: order.number })).rejects.toThrow(UnauthorizedError);
-  });
-});
-
-describe("markCodCollected", () => {
-  it("requires the owner (a designer gets 403, audited)", async () => {
-    const order = await codOrder();
-    await ship(order.id);
-    await expect(h.c.payments.offline.markCodCollected(h.designer, { orderNumber: order.number })).rejects.toThrow(ForbiddenError);
-    expect(await h.audit("authz.denied")).toHaveLength(1);
-    expect((await h.orderRow(order.id)).paymentStatus).toBe("pending");
-  });
-
-  it("marks a shipped COD order paid", async () => {
-    const order = await codOrder();
-    await ship(order.id);
-    expect(await h.c.payments.offline.markCodCollected(h.owner, { orderNumber: order.number })).toEqual({ orderNumber: order.number, paymentStatus: "paid", stage: "shipped" });
-    expect((await h.orderRow(order.id)).paymentStatus).toBe("paid");
-    expect((await h.outbox("payment.succeeded"))[0]?.payload).toMatchObject({ method: "cod" });
-  });
-
-  it("refuses an order that hasn't shipped, or was already collected", async () => {
-    const order = await codOrder();
-    await expect(h.c.payments.offline.markCodCollected(h.owner, { orderNumber: order.number })).rejects.toThrow(ConflictError);
-    await ship(order.id);
-    await h.c.payments.offline.markCodCollected(h.owner, { orderNumber: order.number });
-    await expect(h.c.payments.offline.markCodCollected(h.owner, { orderNumber: order.number })).rejects.toThrow(ConflictError);
-  });
-});
 
 describe("submitBankSlip", () => {
   it("records the customer's verified slip and alerts staff", async () => {
@@ -165,8 +111,8 @@ describe("verifyBankPayment", () => {
     expect(await h.c.payments.offline.verifyBankPayment(h.owner, { orderNumber: order.number, bankRef: "SMP-1" })).toMatchObject({ paymentStatus: "paid", stage: "designing" });
   });
 
-  it("refuses a COD order", async () => {
-    const order = await codOrder();
+  it("refuses a card order", async () => {
+    const order = await h.order({ method: "card" });
     await expect(h.c.payments.offline.verifyBankPayment(h.owner, { orderNumber: order.number, bankRef: "SMP-1" })).rejects.toThrow(ValidationError);
   });
 

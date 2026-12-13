@@ -148,7 +148,7 @@ describe("retryCardPayment", () => {
     await setPayment(order.id, "failed");
     await expect(h.c.payments.card.retryCardPayment(await h.otherCustomer(), { orderNumber: order.number })).rejects.toThrow(NotFoundError);
     await expect(h.c.payments.card.retryCardPayment(h.c.rc, { orderNumber: order.number })).rejects.toThrow(UnauthorizedError);
-    await testDb.db.update(orders).set({ paymentMethod: "cod" }).where(eq(orders.id, order.id));
+    await testDb.db.update(orders).set({ paymentMethod: "bank" }).where(eq(orders.id, order.id));
     await expect(h.c.payments.card.retryCardPayment(h.rc, { orderNumber: order.number })).rejects.toThrow(NotFoundError);
   });
 

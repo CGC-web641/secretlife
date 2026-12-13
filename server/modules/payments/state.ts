@@ -66,13 +66,11 @@ export const PAYMENT_TRANSITIONS = {
   expire: { from: ["pending"], to: "expired" },
   refundPartial: { from: ["paid", "partially_refunded"], to: "partially_refunded" },
   refundFull: { from: ["paid", "partially_refunded"], to: "refunded" },
-  /** COD collected by the courier; the order must have shipped. */
-  codCollected: { from: ["pending"], to: "paid" },
   /** Bank transfer seen in the account; a late transfer for an expired order still counts. */
   bankVerified: { from: ["pending", "expired"], to: "paid" },
 } as const satisfies Record<string, Change<PaymentStatus>>;
 
 export const STAGE_TRANSITIONS = {
-  /** Payment confirmed (card notify, COD phone confirmation, bank verification). */
+  /** Payment confirmed (card notify, bank verification). */
   confirmed: { from: ["awaiting_payment"], to: "new" },
 } as const satisfies Record<string, Change<OrderStage>>;

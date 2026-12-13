@@ -8,7 +8,7 @@ import { QUOTE_LIMITS, QuoteItemInput } from "./pricing";
 // the `createOrder` action. Strict everywhere: a price or total sent by the browser is an error.
 // Parsing is idempotent (optional text accepts null), because the action and the service both parse.
 
-export const PAYMENT_METHODS = ["card", "cod", "bank"] as const;
+export const PAYMENT_METHODS = ["card", "bank"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export const PROOF_CHANNELS = ["whatsapp", "email"] as const;
 /** The furthest ahead a needed-by date may be. */

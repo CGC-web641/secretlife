@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AlertCircle, Banknote, Building2, Check, CheckCircle2, CreditCard, ImageIcon } from "lucide-react";
+import { AlertCircle, Building2, Check, CheckCircle2, CreditCard, ImageIcon } from "lucide-react";
 import { missingPhotos, useCart, type CartLine } from "@/features/cart";
 import { PhotoDropzone } from "@/features/uploads";
 import { TEXT_FIELD_LABELS, type AddOnDto, type DeliverySettingsDto } from "@/shared/catalog";
@@ -228,9 +228,6 @@ export function CheckoutFlow({ options, getQuote, validateCart, createOrder, pre
               <div className="mt-4 divide-y border">
                 <PayOption id="card" current={payment} set={setPayment} icon={CreditCard} title="Credit / Debit card" note="Visa, Mastercard, Amex via PayHere">
                   <p className="text-sm text-neutral-600">You&apos;ll be redirected to PayHere to complete your payment securely. We never see your card details.</p>
-                </PayOption>
-                <PayOption id="cod" current={payment} set={setPayment} icon={Banknote} title="Cash on delivery" note="Pay the courier when your frame arrives">
-                  <p className="text-sm text-neutral-600">We&apos;ll call you to confirm before we start the design.</p>
                 </PayOption>
                 <PayOption id="bank" current={payment} set={setPayment} icon={Building2} title="Bank transfer" note="Transfer, then upload your payment slip">
                   <p className="text-sm text-neutral-600">After you place the order we&apos;ll show our bank details. Transfer <b>{formatLkr(total)}</b> within 72 hours and upload the slip on your order page.</p>

@@ -12,7 +12,7 @@ import type { Logger } from "@/server/lib/logger";
 import type { Outbox } from "@/server/lib/outbox/outbox";
 import { CartValidationService } from "./cart-validation.service";
 import { CreateOrderService } from "./create-order.service";
-import { BankTransferHandler, CardPaymentHandler, CashOnDeliveryHandler, PaymentMethodRegistry } from "./domain/payment-methods";
+import { BankTransferHandler, CardPaymentHandler, PaymentMethodRegistry } from "./domain/payment-methods";
 import { OrderStatusService } from "./order-status.service";
 import type {
   CardPaymentStarter,
@@ -76,7 +76,6 @@ export function createCheckoutModule(deps: CheckoutModuleDeps): CheckoutServices
       startCardPayment: (tx, rc, order) => deps.cardPayments.startCardPayment(tx, rc, order),
       resumeCardPayment: (db, order) => deps.cardPayments.resumeCardPayment(db, order),
     }),
-    new CashOnDeliveryHandler(),
     new BankTransferHandler(),
   ]);
   return {

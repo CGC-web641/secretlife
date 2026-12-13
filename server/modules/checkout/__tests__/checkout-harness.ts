@@ -78,7 +78,7 @@ export async function createCheckoutHarness(db: Db, options: { readonly human?: 
       return {
         idempotencyKey: newKey(), items: [...lines], addOnCodes: [], contactName: "Nimali Perera", phone: "077 123 4567",
         address: "45/2, Temple Road", apartment: "", city: "Nugegoda", district: "Colombo", postalCode: "10250", saveAddress: false,
-        occasion: "Birthday", neededBy: "", giftMessage: "", proofChannel: "whatsapp", paymentMethod: "cod",
+        occasion: "Birthday", neededBy: "", giftMessage: "", proofChannel: "whatsapp", paymentMethod: "bank",
         termsVersion: CURRENT_TERMS.version, acceptTerms: true, ...overrides,
       };
     },

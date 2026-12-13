@@ -82,7 +82,8 @@ describe("seed", () => {
     const rows = await testDb.db.select().from(settings);
     const value = (key: string) => rows.find((r) => r.key === key)?.value;
 
-    expect(value("cod_enabled")).toBe(true);
+    expect(value("bank_transfer_enabled")).toBe(true);
+    expect(value("cod_enabled")).toBeUndefined();
     expect(value("free_delivery_threshold_cents")).toBe(1_200_000);
     expect(value("delivery_fee_cents")).toBe(40_000);
     expect(value("vat_registered")).toBe(false);

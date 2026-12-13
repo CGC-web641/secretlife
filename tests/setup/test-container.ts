@@ -69,6 +69,7 @@ export function createTestPorts(db: Db, options: TestPortOptions = {}): TestPort
     human: options.human ?? new DisabledHumanVerifier(),
     cache: new RecordingCacheInvalidator(),
     assets: new StaticPublicAssetUrls("https://images.secretlife.test"),
+    storagePrefix: "test",
   };
 }
 

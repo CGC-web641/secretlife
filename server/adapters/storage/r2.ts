@@ -55,6 +55,16 @@ export class R2StorageAdapter implements StorageAdapter {
     return new Uint8Array(await response.arrayBuffer());
   }
 
+  async getRange(ref: ObjectRef, start: number, end: number): Promise<Uint8Array | null> {
+    const response = await this.send(ref, { method: "GET", headers: { range: `bytes=${start}-${end}` } });
+    if (response.status === 404) return null;
+    if (response.status === 416) return new Uint8Array(); // The object is shorter than `start`.
+    this.assertOk(response, "getRange");
+    // 206 is the requested range; a 200 means the server ignored Range, so cut it here.
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    return response.status === 206 ? bytes : bytes.subarray(start, end + 1);
+  }
+
   async put(ref: ObjectRef, body: Uint8Array, options: { readonly contentType: string }): Promise<void> {
     const response = await this.send(ref, {
       method: "PUT",

@@ -53,6 +53,8 @@ export interface OptionStore<R extends OptionRecord> {
 /** Key/value business settings (the `settings` table). */
 export interface StoreSettingsRepository {
   getIntegers(db: DbOrTx, keys: readonly string[]): Promise<Map<string, number>>;
+  /** The raw JSON value of one setting, or null when it isn't set. */
+  getJson(db: DbOrTx, key: string): Promise<unknown>;
 }
 
 /**

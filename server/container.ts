@@ -7,7 +7,8 @@ import { MemoryEmailAdapter } from "@/server/adapters/email/memory";
 import { ResendEmailAdapter } from "@/server/adapters/email/resend";
 import type { EmailAdapter } from "@/server/adapters/email/types";
 import { DisabledHumanVerifier, type HumanVerifier } from "@/server/adapters/human-check/types";
-import { FakeImageProcessor } from "@/server/adapters/image/fake";
+import { JsquashImageProcessor } from "@/server/adapters/image/jsquash";
+import { nodeJsquashWasm } from "@/server/adapters/image/jsquash-node-loader";
 import type { ImageProcessor } from "@/server/adapters/image/types";
 import { FakePayHereClient } from "@/server/adapters/payhere/fake";
 import type { PayHereClient } from "@/server/adapters/payhere/types";
@@ -40,6 +41,7 @@ import { createPasswordHasher, type PasswordHasher } from "@/server/modules/iden
 import { createOrdersModule, type OrdersServices } from "@/server/modules/orders";
 import { createPricingModule, type PricingServices } from "@/server/modules/pricing";
 import { createSettingsModule, type SettingsServices } from "@/server/modules/settings";
+import { createUploadsModule, type UploadsServices } from "@/server/modules/uploads";
 
 /** Everything services may depend on. Services receive only the ports they need. */
 export interface Ports {
@@ -66,6 +68,8 @@ export interface Ports {
   readonly cache: CacheInvalidator;
   /** Public URLs for catalogue images. */
   readonly assets: PublicAssetUrls;
+  /** First segment of every storage key: the environment, so environments can share a bucket safely. */
+  readonly storagePrefix: string;
 }
 
 /** Module services. Add each module's factory output here as modules are built. */
@@ -77,6 +81,7 @@ export interface Services {
   readonly catalog: CatalogServices;
   readonly settings: SettingsServices;
   readonly pricing: PricingServices;
+  readonly uploads: UploadsServices;
 }
 
 export interface Container extends Services {
@@ -106,13 +111,20 @@ export function wireServices(ports: Ports): Services {
   const customers = lazy(() => createCustomersModule(extendDeps(ports, { get orders() { return orders().forCustomers; } })));
   // Catalog and settings each need a small port from the other; the getters resolve on first use.
   const catalog: () => CatalogServices = lazy(() =>
-    createCatalogModule(extendDeps(ports, { get guard() { return auth().guard; }, get storeOptions() { return settings().options; } })),
+    createCatalogModule(extendDeps(ports, { get guard() { return auth().guard; }, get storeOptions() { return settings().options; }, get images() { return uploads().forCatalog; } })),
   );
   const settings: () => SettingsServices = lazy(() =>
     createSettingsModule(extendDeps(ports, { get guard() { return auth().guard; }, get optionUsage() { return catalog().optionUsage; } })),
   );
   const pricing = lazy(() =>
     createPricingModule(extendDeps(ports, { get catalog() { return catalog().prices; }, get settings() { return settings().options; } })),
+  );
+  const uploads: () => UploadsServices = lazy(() =>
+    createUploadsModule(extendDeps(ports, {
+      get guard() { return auth().guard; },
+      get orders() { return orders().forUploads; },
+      get limits() { return settings().uploads; },
+    })),
   );
   return {
     get health() { return health(); },
@@ -122,6 +134,7 @@ export function wireServices(ports: Ports): Services {
     get catalog() { return catalog(); },
     get settings() { return settings(); },
     get pricing() { return pricing(); },
+    get uploads() { return uploads(); },
   };
 }
 
@@ -187,7 +200,8 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
   const storage = lazy(() => createStorage(env, clock));
   const email = lazy(() => createEmail(env));
   const rateLimiter = lazy(() => new PostgresRateLimiter(db(), clock));
-  const image = lazy(() => (isDeployed(env) ? notBuiltYet("ImageProcessor", "uploads") : new FakeImageProcessor()));
+  // TODO(deploy): Workers can't read node_modules; they need a loader that imports the .wasm files (ADR 0012).
+  const image = lazy(() => (isDeployed(env) ? notBuiltYet("ImageProcessor (Workers WASM loader)", "deployment") : new JsquashImageProcessor(nodeJsquashWasm(process.cwd()))));
   const payhere = lazy(() =>
     env.PAYHERE_DRIVER === "http" ? notBuiltYet("PayHereClient", "payments") : new FakePayHereClient(),
   );
@@ -209,6 +223,7 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
     get secretBox() { return secretBox(); },
     get hmac() { return hmac(); },
     clock, random, log, audit, outbox, hasher, human, cache, assets,
+    storagePrefix: env.APP_ENV,
   };
 }
 

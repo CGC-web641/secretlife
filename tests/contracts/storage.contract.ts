@@ -20,6 +20,15 @@ export function describeStorageContract(name: string, setup: () => Promise<Stora
       await storage.delete(ref);
     });
 
+    it("reads a byte range, shorter at the end of the object", async () => {
+      const ref = { bucket: "private", key: key("range.bin") } as const;
+      await storage.put(ref, Uint8Array.from([0, 1, 2, 3, 4, 5, 6, 7]), { contentType: "application/octet-stream" });
+      await expect(storage.getRange(ref, 0, 3)).resolves.toEqual(Uint8Array.from([0, 1, 2, 3]));
+      await expect(storage.getRange(ref, 6, 4095)).resolves.toEqual(Uint8Array.from([6, 7]));
+      await expect(storage.getRange({ bucket: "private", key: key("no-range.bin") }, 0, 3)).resolves.toBeNull();
+      await storage.delete(ref);
+    });
+
     it("returns null for an object that doesn't exist", async () => {
       const ref = { bucket: "private", key: key("missing.jpg") } as const;
       await expect(storage.get(ref)).resolves.toBeNull();

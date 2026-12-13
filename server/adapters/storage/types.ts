@@ -17,6 +17,8 @@ export interface ObjectInfo {
 export interface ObjectStore {
   head(ref: ObjectRef): Promise<ObjectInfo | null>;
   get(ref: ObjectRef): Promise<Uint8Array | null>;
+  /** Bytes `start`…`end` inclusive (fewer when the object is shorter); null when the object doesn't exist. */
+  getRange(ref: ObjectRef, start: number, end: number): Promise<Uint8Array | null>;
   put(ref: ObjectRef, body: Uint8Array, options: { readonly contentType: string }): Promise<void>;
   /** Idempotent: deleting a missing object succeeds. */
   delete(ref: ObjectRef): Promise<void>;

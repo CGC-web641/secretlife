@@ -7,6 +7,7 @@ import type { AdminCategoryDto, CategoryType, ImageLibraryItemDto } from "@/shar
 import type { CreateCategoryInput, UpdateCategoryInput } from "@/shared/schemas/catalog";
 import { errorFor, SaveToast, useCatalogSave, type CatalogAction } from "./save-status";
 import { FieldError, orNull, SeoFields, SlugChangeNotice, slugify } from "./seo-fields";
+import { CatalogImageUpload } from "./CatalogImageUpload";
 
 type Draft = {
   id: string | null; savedSlug: string; live: boolean; name: string; slug: string; type: CategoryType; description: string;
@@ -131,6 +132,7 @@ function CategoryForm({ draft: d, setDraft, library, readOnly, err }: {
           </select>
         </div>
         <FieldError id="cat-cover-err" message={err("imageUploadId")} />
+        <div className="mt-2"><CatalogImageUpload purpose="category_image" disabled={readOnly} /></div>
       </div>
       <div><label htmlFor="cat-type" className="label">Type</label>
         <select id="cat-type" className="input" value={d.type} onChange={(e) => set({ type: e.target.value === "collection" ? "collection" : "occasion" })}><option value="occasion">Occasion (Birthday, Anniversary…)</option><option value="collection">Collection (Wall Art…)</option></select>

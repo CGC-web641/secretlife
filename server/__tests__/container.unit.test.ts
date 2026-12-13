@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { DevConsoleEmailAdapter } from "@/server/adapters/email/dev-console";
 import { ResendEmailAdapter } from "@/server/adapters/email/resend";
-import { FakeImageProcessor } from "@/server/adapters/image/fake";
+import { JsquashImageProcessor } from "@/server/adapters/image/jsquash";
 import { FakePayHereClient } from "@/server/adapters/payhere/fake";
 import { MemoryStorageAdapter } from "@/server/adapters/storage/memory";
 import { R2StorageAdapter } from "@/server/adapters/storage/r2";
@@ -44,10 +44,10 @@ describe("createContainer (development)", () => {
     expect(() => c.health).toThrow(InternalError);
   });
 
-  it("uses in-memory adapters and fakes", () => {
+  it("uses in-memory adapters, fakes and the real image codecs", () => {
     expect(c.ports.storage).toBeInstanceOf(MemoryStorageAdapter);
     expect(c.ports.email).toBeInstanceOf(DevConsoleEmailAdapter);
-    expect(c.ports.image).toBeInstanceOf(FakeImageProcessor);
+    expect(c.ports.image).toBeInstanceOf(JsquashImageProcessor);
     expect(c.ports.payhere).toBeInstanceOf(FakePayHereClient);
   });
 

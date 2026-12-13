@@ -138,10 +138,7 @@ export interface CatalogUpload {
   readonly originalName: string | null;
 }
 
-/**
- * Catalogue images in the uploads table, read-only. The uploads module (signed uploads and
- * verification) will own this table; until it exists the catalog reads it here (ADR 0009).
- */
+/** Catalogue images, read-only. Implemented by the uploads module, which owns the uploads table. */
 export interface CatalogImageSource {
   findMany(db: DbOrTx, ids: readonly string[]): Promise<CatalogUpload[]>;
   /** Verified product and category images, newest first. */

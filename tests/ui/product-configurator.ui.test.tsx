@@ -5,7 +5,7 @@ import { ProductConfigurator } from "@/features/configurator";
 import { formatLkr } from "@/shared/format";
 import { salePriceCents } from "@/shared/pricing-display";
 import { productDto as product } from "./catalog-fixtures";
-import { cartLines, imageFile, renderWithCart } from "./helpers";
+import { cartLines, fakeUploader, imageFile, renderWithCart } from "./helpers";
 
 const rs = (rupees: number): string => formatLkr(rupees * 100);
 
@@ -70,11 +70,15 @@ describe("ProductConfigurator", () => {
   it("adds a cart line with the chosen size, colour, quantity and photos", async () => {
     const user = userEvent.setup();
     const p = product("classic-photo-frame");
-    const { container } = renderWithCart(<ProductConfigurator product={p} />);
+    const uploader = fakeUploader();
+    const { container } = renderWithCart(<ProductConfigurator product={p} />, [], uploader);
 
     await user.click(screen.getByRole("radio", { name: /Medium/ }));
     await user.click(screen.getByRole("radio", { name: `Natural Oak, plus ${rs(300)}` }));
     await user.upload(screen.getByLabelText("Upload photo 1"), imageFile("us.jpg"));
+    await screen.findByRole("img", { name: "Photo 1: us.jpg" });
+    // The server checks the photo against the chosen print size.
+    expect(uploader.targets).toEqual([{ purpose: "photo", owner: { type: "cart" }, printSize: { widthIn: 12, heightIn: 16 } }]);
     await user.click(screen.getByRole("button", { name: "Increase quantity" }));
     await user.click(priceLine());
 
@@ -92,7 +96,7 @@ describe("ProductConfigurator", () => {
       discountPct: null,
       qty: 2,
       photoSlots: 1,
-      photos: [{ name: "us.jpg", size: 500_000 }],
+      photos: [{ name: "us.jpg", uploadId: expect.any(String), lowResolution: false }],
     });
     // The form resets for the next frame.
     expect(screen.getByLabelText("Upload photo 1")).toBeTruthy();

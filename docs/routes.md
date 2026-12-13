@@ -97,3 +97,15 @@ The browser asks for a signed PUT URL, uploads the file **straight to R2** (the 
 | ACTION | `getMediaDownloadUrlAction` (`/admin/orders`) | staff (designer, owner) | yes | none | 16 KiB | no-store | 10-minute signed link named `SL2052_item1_photo1.jpg` (or `SL2052_slip.pdf`), audited `media.downloaded`. Catalogue images return their public URL. |
 
 Server-only methods (no route): `attachToOrder` (checkout, prompt 07, inside the order transaction), `markForDeletion` and `purgeDue` (retention job, prompt 12; system actor only).
+
+## Checkout (prompt 07, customer accounts)
+
+Checkout needs a **verified customer session** (no guest checkout). The actions are storefront actions (`performCustomerAction`, `runAction` contract: same-origin, body limit, strict schema, actor from `__Host-sl_customer`, `{ ok:false }` errors). Definitions live in `server/http/checkout-actions.ts`; the status route in `server/http/order-status-route.ts`.
+
+| Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
+|---|---|---|---|---|---|---|---|
+| ACTION | `validateCart` (`/checkout`, step 1) | customer | yes | 30 / min per customer | 64 KiB | no-store | Per line: `unavailable` (product, size, colour), `missing_photos`, `price_changed { oldUnit, newUnit }` (a warning only; the browser's price is never charged). |
+| ACTION | `createOrder` (`/checkout`, step 3) | verified customer | yes | 10 / h per IP, 10 / h per customer, 5 / h per phone; COD: `cod_max_open_per_phone` open COD orders; Turnstile when `turnstile_enabled` | 64 KiB | no-store | Strict `CreateOrderInput` (`shared/schemas/checkout.ts`): no price or total anywhere. One transaction: quote, snapshots, photos moved from the `__Host-sl_cart` cart, order + items + photos + add-ons, `order.created` event and audit row, `order.received` outbox message, then the payment method's next step. The same `idempotencyKey` returns the same order (another customer's key: 409). Clears the cart cookie on success. Returns `{ orderNumber, method, next }`. |
+| GET | `/api/account/orders/[number]/status` | customer (owner only; another customer's order or an unknown number: 404; no session: 401) | n/a (read) | 60 / min per IP | none | `private, no-store` | `{ data: { paymentStatus, stage } }` for the return page's polling. POST, PUT, PATCH and DELETE answer 405 (`Allow: GET`). |
+
+**Pages:** `/checkout` (verified customer; pre-fills the account name, email, default address and the last order's phone; "Load sample cart" only outside production) and `/checkout/success?order=<number>` (owner only, 404 otherwise; `noindex`, `no-referrer`; bank details and the slip link for bank transfers).

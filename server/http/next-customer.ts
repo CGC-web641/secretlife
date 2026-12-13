@@ -16,6 +16,8 @@ import {
   type CustomerCookieAttributes,
 } from "./customer-cookie";
 import { safeReturnTo } from "@/shared/return-to";
+import { CART_COOKIE, CART_COOKIE_OPTIONS } from "./cart-cookie";
+import type { CartCookieAccess } from "./checkout-actions";
 import { customerGateRedirect } from "./customer-gate";
 
 // Next.js bindings for the storefront account area: server actions, page guards and cookies.
@@ -42,6 +44,15 @@ async function runtime(): Promise<ActionRuntime> {
     cookie: await customerCookie(),
     createContainer: createRequestContainer,
     resolveActor: async (container, raw) => (await container.customers.sessions.resolve(raw)).actor,
+  };
+}
+
+/** The signed cart cookie (`__Host-sl_cart`) for checkout: read it, and clear it once the order exists. */
+export async function cartCookie(): Promise<CartCookieAccess> {
+  const jar = await cookies();
+  return {
+    get: () => jar.get(CART_COOKIE)?.value,
+    clear: () => jar.set(CART_COOKIE, "", { ...CART_COOKIE_OPTIONS, maxAge: 0 }),
   };
 }
 

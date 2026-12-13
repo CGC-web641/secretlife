@@ -23,7 +23,7 @@ export interface CatalogPriceSource {
 
 export interface CheckoutPricingRecord {
   /** Active add-ons only. */
-  readonly addOns: readonly { readonly code: string; readonly name: string; readonly priceCents: number }[];
+  readonly addOns: readonly { readonly id: string; readonly code: string; readonly name: string; readonly priceCents: number }[];
   readonly delivery: { readonly feeCents: number; readonly freeThresholdCents: number };
 }
 

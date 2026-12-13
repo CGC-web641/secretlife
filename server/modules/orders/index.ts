@@ -5,6 +5,7 @@ import type { CustomerOrders } from "@/server/modules/customers";
 import { CustomerOrdersAdapter } from "./customer-orders.adapter";
 import { CustomerOrderQueryService } from "./customer-order-query.service";
 import { DrizzleCustomerOrderRepository } from "./infra/drizzle-customer-order.repository";
+import { DrizzleCheckoutOrderStore } from "./infra/drizzle-checkout-order.store";
 import { DrizzleOrderUploadAccess } from "./infra/drizzle-order-upload-access";
 
 // Orders module, customer read side only (prompt 03B). Checkout, the studio workflow, proofs and
@@ -20,6 +21,8 @@ export interface OrdersServices {
   readonly forCustomers: CustomerOrders;
   /** Implements the uploads module's `OrderAccess` port. */
   readonly forUploads: DrizzleOrderUploadAccess;
+  /** Implements the checkout module's `CheckoutOrderStore` port (order creation). */
+  readonly forCheckout: DrizzleCheckoutOrderStore;
 }
 
 /** Wiring for the composition root. */
@@ -29,5 +32,6 @@ export function createOrdersModule(deps: { readonly db: DbOrTx }): OrdersService
     customerOrders: new CustomerOrderQueryService(extendDeps(deps, { orders: repository })),
     forCustomers: new CustomerOrdersAdapter(repository),
     forUploads: new DrizzleOrderUploadAccess(),
+    forCheckout: new DrizzleCheckoutOrderStore(),
   };
 }

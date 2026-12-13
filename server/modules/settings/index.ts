@@ -10,17 +10,21 @@ import { DrizzleAddOnRepository, DrizzleFrameColourRepository, DrizzleFrameSizeR
 import { DrizzleStoreSettingsRepository } from "./infra/drizzle-store-settings.repository";
 import type { OptionUsage } from "./ports";
 import { StoreOptionsService, type StaffGuard } from "./store-options.service";
+import { CheckoutSettingsReader } from "./checkout-settings";
 import { UploadSettingsReader } from "./upload-settings";
 
 // Public surface of the settings module (prompt 04: store options and delivery settings).
 export { DELIVERY_DEFAULTS, OPTIONS_CHANGED, StoreOptionsService, type StaffGuard } from "./store-options.service";
 export type { OptionUsage } from "./ports";
+export { BANK_DETAILS_DEFAULT, CHECKOUT_DEFAULTS } from "./checkout-settings";
 export type * from "./types";
 
 export interface SettingsServices {
   readonly options: StoreOptionsService;
   /** The uploads module's `UploadLimitsSource` port. */
   readonly uploads: UploadSettingsReader;
+  /** The checkout module's `CheckoutSettingsSource` port. */
+  readonly forCheckout: CheckoutSettingsReader;
 }
 
 export interface SettingsModuleDeps {
@@ -49,5 +53,5 @@ export function createSettingsModule(deps: SettingsModuleDeps): SettingsServices
       },
     }),
   );
-  return { options, uploads: new UploadSettingsReader(settings) };
+  return { options, uploads: new UploadSettingsReader(settings), forCheckout: new CheckoutSettingsReader(settings) };
 }

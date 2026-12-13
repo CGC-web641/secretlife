@@ -35,6 +35,7 @@ import { StaticPublicAssetUrls, type PublicAssetUrls } from "@/server/lib/public
 import { AesGcmSecretBox, type SecretBox } from "@/server/lib/secret-box";
 import { createAuthModule, type AuthServices } from "@/server/modules/auth";
 import { createCatalogModule, type CatalogServices } from "@/server/modules/catalog";
+import { createCheckoutModule, PendingCardPaymentStarter, type CheckoutServices } from "@/server/modules/checkout";
 import { createCustomersModule, type CustomersServices } from "@/server/modules/customers";
 import { createHealthModule, type HealthService } from "@/server/modules/health";
 import { createPasswordHasher, type PasswordHasher } from "@/server/modules/identity-shared";
@@ -82,6 +83,7 @@ export interface Services {
   readonly settings: SettingsServices;
   readonly pricing: PricingServices;
   readonly uploads: UploadsServices;
+  readonly checkout: CheckoutServices;
 }
 
 export interface Container extends Services {
@@ -98,6 +100,28 @@ export interface Container extends Services {
 function lazy<T>(factory: () => T): () => T {
   let box: { readonly value: T } | undefined;
   return () => (box ??= { value: factory() }).value;
+}
+
+/** Checkout needs a port from six modules; each getter resolves its module on first use. */
+function wireCheckout(
+  ports: Ports,
+  m: {
+    readonly customers: () => CustomersServices; readonly orders: () => OrdersServices; readonly catalog: () => CatalogServices;
+    readonly settings: () => SettingsServices; readonly pricing: () => PricingServices; readonly uploads: () => UploadsServices;
+  },
+): CheckoutServices {
+  return createCheckoutModule(extendDeps(ports, {
+    get guard() { return m.customers().guard; },
+    get customers() { return m.customers().account; },
+    get addressBook() { return m.customers().addresses; },
+    get orders() { return m.orders().forCheckout; },
+    get catalog() { return m.catalog().forCheckout; },
+    get settings() { return m.settings().forCheckout; },
+    get quotes() { return m.pricing().quotes; },
+    get photos() { return m.uploads().lifecycle; },
+    // TODO(prompt-08): the payments module's card payment starter.
+    cardPayments: new PendingCardPaymentStarter(),
+  }));
 }
 
 /**
@@ -126,6 +150,7 @@ export function wireServices(ports: Ports): Services {
       get limits() { return settings().uploads; },
     })),
   );
+  const checkout = lazy(() => wireCheckout(ports, { customers, orders, catalog, settings, pricing, uploads }));
   return {
     get health() { return health(); },
     get auth() { return auth(); },
@@ -135,6 +160,7 @@ export function wireServices(ports: Ports): Services {
     get settings() { return settings(); },
     get pricing() { return pricing(); },
     get uploads() { return uploads(); },
+    get checkout() { return checkout(); },
   };
 }
 

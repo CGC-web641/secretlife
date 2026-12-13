@@ -58,6 +58,8 @@ export default defineConfig({
         "server/modules/customers/**": { lines: 95, branches: 90 },
         // Pricing (prompt 05): every amount shown or charged comes from here.
         "server/modules/pricing/**": { lines: 95, branches: 95 },
+        // Checkout (prompt 07): order creation and the customer's order view.
+        "server/modules/checkout/**": { lines: 95, branches: 90 },
         // Add as these modules land: payments and orders/state-machine need ≥ 95% lines.
       },
     },

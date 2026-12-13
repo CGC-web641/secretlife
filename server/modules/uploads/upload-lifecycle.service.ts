@@ -24,13 +24,13 @@ export class UploadLifecycleService {
   constructor(private readonly d: UploadLifecycleDeps) {}
 
   /**
-   * Checkout (prompt 07): moves the cart's verified photos to the new order, inside its transaction.
+   * Checkout (prompt 07): moves the cart's verified photos (purpose `photo` only) to the new order, inside its transaction.
    * @throws ValidationError when any upload is pending, rejected, deleted or from another cart.
    */
   async attachToOrder(tx: Tx, rc: RequestContext, input: { readonly uploadIds: readonly string[]; readonly orderId: string; readonly cartId: string }): Promise<void> {
     const ids = [...new Set(input.uploadIds)];
     const found = await this.d.uploads.findMany(tx, ids);
-    const usable = (u: UploadRecord): boolean => u.status === "verified" && u.ownerType === "cart" && u.ownerRef === input.cartId;
+    const usable = (u: UploadRecord): boolean => u.purpose === "photo" && u.status === "verified" && u.ownerType === "cart" && u.ownerRef === input.cartId;
     if (found.length !== ids.length || !found.every(usable)) throw new ValidationError("Some photos are no longer available. Please upload them again.");
     const moved = await this.d.uploads.reassign(tx, ids, { type: "cart", ref: input.cartId }, { type: "order", ref: input.orderId });
     if (moved !== ids.length) throw new ValidationError("Some photos are no longer available. Please upload them again.");

@@ -20,7 +20,8 @@ import { OrderQueryService } from "./order-query.service";
 import { OrderTransitions } from "./order-transitions";
 import { OrderWorkflowService } from "./order-workflow.service";
 import { ShippingService } from "./shipping.service";
-import type { OrderMediaLinks, OrderMediaRetention, OrderSettingsSource, OrderStaffGuard } from "./staff-ports";
+import { ProofOrderAccess } from "./proof-order-access";
+import type { CustomerOrderFiles, OrderMediaLinks, OrderMediaRetention, OrderSettingsSource, OrderStaffGuard, ProofDecisionRecorder } from "./staff-ports";
 
 // Orders module: the customer's read side (prompt 03B), the ports checkout, payments and uploads
 // use, and the staff workflow (prompt 09).
@@ -29,11 +30,12 @@ export { OPEN_STAGES, SHIPPED_GRACE_MS } from "./customer-orders.adapter";
 export { allowedNextStages, canTransition, STAGE_TRANSITIONS, stageActorOf, type StageActor, type StageTransition } from "./domain/order-state-machine";
 export { OrderExportService } from "./order-export.service";
 export { OrderQueryService } from "./order-query.service";
-export { OrderTransitions, STALE_ORDER_MESSAGE, type OrderRef, type StageMove } from "./order-transitions";
+export { OrderTransitions, STALE_ORDER_MESSAGE, type OrderEventEntry, type OrderRef, type StageMove } from "./order-transitions";
+export { ProofOrderAccess, type ProofOrderRecord } from "./proof-order-access";
 export { CANCELLED_RETENTION_MS, OrderWorkflowService } from "./order-workflow.service";
 export { ShippingService } from "./shipping.service";
 export type { OrderStage } from "./ports";
-export type { OrderMediaLinks, OrderMediaRetention, OrderSettingsSource, OrderStaffGuard } from "./staff-ports";
+export type { OrderMediaLinks, OrderMediaRetention, OrderSettingsSource, OrderStaffGuard, ProofDecisionRecorder } from "./staff-ports";
 export * from "./schemas";
 
 export interface OrdersServices {
@@ -54,6 +56,8 @@ export interface OrdersServices {
   readonly forCheckout: DrizzleCheckoutOrderStore;
   /** Implements the payments module's `PaymentOrderStore` port (conditional payment and stage updates). */
   readonly forPayments: DrizzlePaymentOrderStore;
+  /** The proofs module's `ProofOrders` port. */
+  readonly forProofs: ProofOrderAccess;
 }
 
 export interface OrdersModuleDeps {
@@ -70,6 +74,10 @@ export interface OrdersModuleDeps {
   readonly retention: OrderMediaRetention;
   /** From the settings module. */
   readonly settings: OrderSettingsSource;
+  /** From the proofs module. */
+  readonly proofs: ProofDecisionRecorder;
+  /** From the uploads module: the customer's own order files. */
+  readonly files: CustomerOrderFiles;
 }
 
 /** Wiring for the composition root. Builds no connection until a service is used. */
@@ -80,7 +88,7 @@ export function createOrdersModule(deps: OrdersModuleDeps): OrdersServices {
   const transitions = new OrderTransitions(extendDeps(deps, { orders: writer }));
   const staff = extendDeps(deps, { orders: reader, writes: writer, transitions });
   return {
-    customerOrders: new CustomerOrderQueryService(extendDeps(deps, { orders: repository })),
+    customerOrders: new CustomerOrderQueryService(extendDeps(deps, { orders: repository, staffOrders: reader })),
     query: new OrderQueryService(staff),
     workflow: new OrderWorkflowService(staff),
     shipping: new ShippingService(staff),
@@ -90,6 +98,7 @@ export function createOrdersModule(deps: OrdersModuleDeps): OrdersServices {
     forUploads: new DrizzleOrderUploadAccess(),
     forCheckout: new DrizzleCheckoutOrderStore(),
     forPayments: new DrizzlePaymentOrderStore(),
+    forProofs: new ProofOrderAccess({ orders: reader, customerOrders: repository, transitions }),
   };
 }
 

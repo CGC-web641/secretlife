@@ -34,7 +34,15 @@ export interface ImageReencoder {
   reencode(bytes: Uint8Array, options: ReencodeOptions): Promise<{ readonly bytes: Uint8Array; readonly info: ImageInfo }>;
 }
 
-export type ImageProcessor = ImageInspector & ImageReencoder;
+/**
+ * Makes the customer-facing preview of a design proof (prompt 10): the text drawn in repeated
+ * diagonal rows across the image, shrunk to `maxDimension`, encoded as WebP. Never the print file.
+ */
+export interface ProofPreviewRenderer {
+  watermark(bytes: Uint8Array, text: string, options: { readonly maxDimension: number }): Promise<{ readonly bytes: Uint8Array; readonly info: ImageInfo }>;
+}
+
+export type ImageProcessor = ImageInspector & ImageReencoder & ProofPreviewRenderer;
 
 /** HEIF/HEIC `ftyp` major brands (iPhone photos use `heic`; bursts and sequences use the others). */
 const HEIF_BRANDS = new Set(["heic", "heix", "hevc", "hevx", "heim", "heis", "mif1", "msf1"]);

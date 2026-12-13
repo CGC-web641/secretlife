@@ -20,6 +20,9 @@ const DEFAULT_SETTINGS: Readonly<Record<string, unknown>> = {
   delivery_fee_cents: 40_000,
   retention_days_photos: 90,
   couriers: ["Koombiyo", "Domex", "Pronto", "Prompt Xpress", "Sri Lanka Post"],
+  // TODO(client): each courier's tracking page, e.g. { "Domex": "https://…?waybill={tracking}" }.
+  courier_tracking_urls: {},
+  free_revisions: 2,
   // TODO(client): is the business VAT-registered? Default: not registered, prices are final.
   vat_registered: false,
   vat_number: null,

@@ -104,6 +104,8 @@ export interface PaymentRepository {
   insertEvent(db: DbOrTx, event: PaymentEventRecord): Promise<boolean>;
   /** Refunds requested or succeeded for the order, in cents. */
   refundedCents(tx: Tx, orderId: string): Promise<number>;
+  /** Refunds PayHere completed for the order, oldest first (the customer's order page). */
+  succeededRefunds(db: DbOrTx, orderId: string): Promise<{ readonly amountCents: number; readonly at: Date }[]>;
   insertRefund(tx: Tx, refund: RefundRecord): Promise<void>;
   finishRefund(tx: Tx, refundId: string, result: { readonly status: "succeeded" | "failed"; readonly payhereRef: string | null; readonly now: Date }): Promise<void>;
   /** False when the order was verified before. */

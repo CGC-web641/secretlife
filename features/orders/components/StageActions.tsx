@@ -10,6 +10,9 @@ import { useOrderAction } from "./useOrderAction";
 
 type Dialog = "changes" | "approval" | "ship" | "cancel" | null;
 
+/** Renders the "send proof" control for an order in design; it calls `onSent` once the proof is out. */
+export type SendProofSlot = (order: StaffOrderDto, onSent: (change: StageChangeDto) => void) => React.ReactNode;
+
 export interface StageActionsProps {
   readonly order: StaffOrderDto;
   readonly actions: OrderActionSet;
@@ -18,8 +21,8 @@ export interface StageActionsProps {
   /** Something changed on this order without moving it (checklist): reload the panel. */
   readonly onUpdated: () => void;
   readonly onConflict: () => void;
-  /** Prompt 10 adds the proof uploader here; without it the designing stage only explains the step. */
-  readonly sendProof?: (order: StaffOrderDto) => React.ReactNode;
+  /** The proof uploader (proofs feature); without it the designing stage only explains the step. */
+  readonly sendProof?: SendProofSlot;
 }
 
 /** The buttons for an order's next steps. Only stages in `allowedNextStages` get a button. */
@@ -38,7 +41,7 @@ export function StageActions({ order, actions, onMoved, onUpdated, onConflict, s
           <Wand2 size={16} /> Start design
         </button>
       )}
-      {order.stage === "designing" && can("proof_sent") && (sendProof?.(order) ?? <p className="flex gap-2 rounded-lg border p-3 text-xs text-neutral-700"><Send size={14} className="shrink-0" /> Send the proof when the design is ready.</p>)}
+      {order.stage === "designing" && can("proof_sent") && (sendProof?.(order, moved) ?? <p className="flex gap-2 rounded-lg border p-3 text-xs text-neutral-700"><Send size={14} className="shrink-0" /> Send the proof when the design is ready.</p>)}
       {order.stage === "proof_sent" && can("production") && <button type="button" className="abtn-dark justify-center" onClick={() => open("approval")}><CheckCircle2 size={16} /> Customer approved</button>}
       {order.stage === "proof_sent" && can("designing") && <button type="button" className="abtn-light justify-center" onClick={() => open("changes")}><RotateCcw size={16} /> Changes requested</button>}
       {order.stage === "production" && <ProductionChecklist order={order} actions={actions} onUpdated={onUpdated} onConflict={onConflict} onShip={can("shipped") ? () => open("ship") : null} />}

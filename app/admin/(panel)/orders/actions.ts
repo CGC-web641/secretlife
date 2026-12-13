@@ -28,6 +28,7 @@ import {
   type StaffOrderDto,
   type StageChangeDto,
 } from "@/shared/schemas/orders";
+import { ProofListInput, SendProofInput, type ProofSentDto, type StaffProofDto } from "@/shared/schemas/proofs";
 import { DownloadUrlInput, type DownloadUrlDto } from "@/shared/schemas/uploads";
 
 // Order media for staff (prompt 06). The service allows designers and owners, signs a 10-minute
@@ -124,4 +125,16 @@ export async function orderPhotosAction(input: unknown): Promise<ActionResult<Ph
 /** Orders placed in a date range as CSV. Owner only. */
 export async function exportOrdersAction(input: unknown): Promise<ActionResult<OrdersExportDto>> {
   return performAction({ name: "orders.export_csv", schema: ExportOrdersInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.export.exportCsv(rc, data) }, input);
+}
+
+// Proofs (prompt 10). The proofs module authorizes each one (designer or owner).
+
+/** Sends a new proof version for an order in design; returns the WhatsApp link for that channel. */
+export async function sendProofAction(input: unknown): Promise<ActionResult<ProofSentDto>> {
+  return performAction({ name: "proofs.send", schema: SendProofInput, auth: "staff", handler: ({ container, rc }, data) => container.proofs.sending.send(rc, data) }, input);
+}
+
+/** Every proof version of an order. */
+export async function listProofsAction(input: unknown): Promise<ActionResult<StaffProofDto[]>> {
+  return performAction({ name: "proofs.list", schema: ProofListInput, auth: "staff", handler: ({ container, rc }, data) => container.proofs.sending.listForOrder(rc, data) }, input);
 }

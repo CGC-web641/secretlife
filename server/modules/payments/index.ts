@@ -15,6 +15,7 @@ import { PaymentJournal } from "./journal";
 import { PayHereNotifyHandler } from "./notify";
 import { OfflinePaymentService } from "./offline-payment.service";
 import type { PaymentCustomerGuard, PaymentOrderStore, PaymentStaffGuard, PayHereConfig, SlipUploads } from "./ports";
+import { CustomerRefundsService } from "./customer-refunds.service";
 import { RefundService } from "./refund.service";
 import { RetrievalService } from "./retrieval.service";
 import { VerifiedPaymentService } from "./verified-payment.service";
@@ -23,6 +24,7 @@ import { VerifiedPaymentService } from "./verified-payment.service";
 export { CardPaymentService, RETRY_RATE_LIMIT, type CardOrder, type PayHereForm } from "./card-payment.service";
 export { PayHereNotifyHandler, REJECTED_NOTIFY_RATE_LIMIT, type NotifyOutcome } from "./notify";
 export { OfflinePaymentService, SLIP_RATE_LIMIT } from "./offline-payment.service";
+export { CustomerRefundsService, type CustomerRefundsDto } from "./customer-refunds.service";
 export { RefundService } from "./refund.service";
 export { RetrievalService } from "./retrieval.service";
 export { VerifiedPaymentService, type PaymentReport, type ReportOutcome } from "./verified-payment.service";
@@ -41,6 +43,8 @@ export interface PaymentsServices {
   readonly verified: VerifiedPaymentService;
   readonly retrieval: RetrievalService;
   readonly offline: OfflinePaymentService;
+  /** Customers: refunds on their own order. */
+  readonly customerRefunds: CustomerRefundsService;
   readonly refunds: RefundService;
 }
 
@@ -78,6 +82,7 @@ export function createPaymentsModule(deps: PaymentsModuleDeps): PaymentsServices
     verified,
     retrieval: new RetrievalService(extendDeps(base, { verified })),
     offline: new OfflinePaymentService(base),
+    customerRefunds: new CustomerRefundsService(base),
     refunds: new RefundService(base),
   };
 }

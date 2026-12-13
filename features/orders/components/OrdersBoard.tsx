@@ -8,6 +8,7 @@ import { STAGES, stageMeta } from "../stages";
 import { ExportOrders } from "./ExportOrders";
 import { OrderCard } from "./OrderCard";
 import type { PaymentActionSet } from "./PaymentActions";
+import type { SendProofSlot } from "./StageActions";
 
 export interface OrdersBoardProps {
   readonly initialStage: OrderStage;
@@ -17,8 +18,10 @@ export interface OrdersBoardProps {
   readonly paymentActions?: PaymentActionSet;
   /** Owner only: the CSV export form. The server checks the role again. */
   readonly canExport?: boolean;
-  /** Prompt 10: the proof uploader for orders in design. */
-  readonly sendProof?: (order: StaffOrderDto) => React.ReactNode;
+  /** The proof uploader for orders in design (proofs feature). */
+  readonly sendProof?: SendProofSlot;
+  /** Extra sections in an open order (the proofs feature's version history). */
+  readonly orderExtras?: (order: StaffOrderDto) => React.ReactNode;
 }
 
 type Notice = { readonly text: string; readonly stage: OrderStage | null };
@@ -29,7 +32,7 @@ function movedText(change: StageChangeDto | CancelResultDto): string {
 }
 
 /** The staff orders board: stage tabs with counts, search, and each order's next steps. */
-export function OrdersBoard({ initialStage, initial, actions, paymentActions, canExport = false, sendProof }: OrdersBoardProps) {
+export function OrdersBoard({ initialStage, initial, actions, paymentActions, canExport = false, sendProof, orderExtras }: OrdersBoardProps) {
   const [stage, setStage] = useState(initialStage);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(initial);
@@ -95,7 +98,7 @@ export function OrdersBoard({ initialStage, initial, actions, paymentActions, ca
       <div className="space-y-4" aria-busy={loading}>
         {page.items.map((card) => (
           <OrderCard key={card.id} card={card} today={page.today} open={openId === card.id} onToggle={() => setOpenId(openId === card.id ? null : card.id)}
-            panel={{ version, actions, paymentActions, sendProof, onMoved, onConflict: () => setConflict(true) }} />
+            panel={{ version, actions, paymentActions, sendProof, orderExtras, onMoved, onConflict: () => setConflict(true) }} />
         ))}
         {!page.items.length && !loading && <div className="card p-12 text-center text-sm text-neutral-600">No orders in this stage.</div>}
         {page.nextCursor && <button type="button" className="abtn-light mx-auto" disabled={loading} onClick={() => void load({ stage, append: true })}>Load more</button>}

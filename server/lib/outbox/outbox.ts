@@ -19,3 +19,11 @@ export interface OutboxMessage {
 export interface Outbox {
   enqueue(tx: Tx, message: OutboxMessage): Promise<void>;
 }
+
+/**
+ * Encryption context for a raw link token carried in an outbox payload (`tokenEnc`), bound to the
+ * message type and the record it belongs to, so a ciphertext can't be replayed in another message.
+ */
+export function outboxTokenContext(type: string, ref: string): string {
+  return `outbox:${type}:${ref}`;
+}

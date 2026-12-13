@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { isOrderStage, OrdersBoard, type OrderActionSet } from "@/features/orders";
+import { isOrderStage, type OrderActionSet } from "@/features/orders";
+import { OrdersBoardWithProofs } from "@/features/proofs";
 import { loadAsAdmin, requireAdminPage } from "@/server/http/next-admin";
 import type { OrderStage } from "@/shared/schemas/orders";
 import {
   addOrderNoteAction, cancelOrderAction, exportOrdersAction, getMediaDownloadUrlAction, getOrderAction, listOrdersAction, orderPhotosAction,
-  recordApprovalAction, recordChangesAction, refundAction, retryRetrievalAction, shipOrderAction, startDesignAction, toggleProductionCheckAction,
-  verifyBankPaymentAction,
+  listProofsAction, recordApprovalAction, recordChangesAction, refundAction, retryRetrievalAction, sendProofAction, shipOrderAction, startDesignAction,
+  toggleProductionCheckAction, verifyBankPaymentAction,
 } from "./actions";
 
 const PAYMENT_ACTIONS = { verifyBankPayment: verifyBankPaymentAction, refund: refundAction, retryRetrieval: retryRetrievalAction };
@@ -15,6 +16,8 @@ const ORDER_ACTIONS: OrderActionSet = {
   toggleCheck: toggleProductionCheckAction, ship: shipOrderAction, cancel: cancelOrderAction, addNote: addOrderNoteAction, photos: orderPhotosAction,
   mediaUrl: getMediaDownloadUrlAction, exportCsv: exportOrdersAction,
 };
+
+const PROOF_ACTIONS = { send: sendProofAction, list: listProofsAction };
 
 export const metadata: Metadata = { title: "Orders" };
 
@@ -29,5 +32,5 @@ export default async function OrdersPage({ searchParams }: Props) {
     initial: await c.orders.query.list(rc, { stage: initialStage }),
     canExport: rc.actor.type === "admin" && rc.actor.role === "owner",
   }));
-  return <OrdersBoard key={initialStage} initialStage={initialStage} initial={initial} actions={ORDER_ACTIONS} paymentActions={PAYMENT_ACTIONS} canExport={canExport} />;
+  return <OrdersBoardWithProofs key={initialStage} initialStage={initialStage} initial={initial} actions={ORDER_ACTIONS} paymentActions={PAYMENT_ACTIONS} proofActions={PROOF_ACTIONS} canExport={canExport} />;
 }

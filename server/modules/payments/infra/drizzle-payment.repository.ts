@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, inArray, sum } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sum } from "drizzle-orm";
 import type { DbOrTx, Tx } from "@/server/db/client";
 import { bankVerifications, paymentAttempts, paymentEvents, refunds } from "@/server/db/schema";
 import type { AttemptRecord, PaymentEventRecord, PaymentRepository, RefundRecord } from "../ports";
@@ -67,6 +67,14 @@ export class DrizzlePaymentRepository implements PaymentRepository {
       .from(refunds)
       .where(and(eq(refunds.orderId, orderId), inArray(refunds.status, ["requested", "succeeded"])));
     return Number(row?.total ?? 0);
+  }
+
+  async succeededRefunds(db: DbOrTx, orderId: string): Promise<{ readonly amountCents: number; readonly at: Date }[]> {
+    return db
+      .select({ amountCents: refunds.amountCents, at: refunds.updatedAt })
+      .from(refunds)
+      .where(and(eq(refunds.orderId, orderId), eq(refunds.status, "succeeded")))
+      .orderBy(asc(refunds.updatedAt));
   }
 
   async insertRefund(tx: Tx, refund: RefundRecord): Promise<void> {

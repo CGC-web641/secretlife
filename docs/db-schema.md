@@ -108,7 +108,7 @@ An edge labelled `restrict` blocks deleting the parent. An unlabelled edge casca
 ### Proofs: `proofs.ts`
 | Table | Purpose |
 |---|---|
-| `proofs` | Proof versions per order: hashed token, decision (`pending`/`approved`/`changes_requested`), and who decided, when and from which IP. A decision must be complete (all of decision, time and decider, or none). |
+| `proofs` | Proof versions per order: hashed token, decision (`pending`/`approved`/`changes_requested`), and who decided, when and from which IP. A decision must be complete (all of decision, time and decider, or none). `preview_upload_id` points to the watermarked WebP preview (null for PDF proofs). `evidence_note` (max 1000 chars) records how the customer answered when staff record the decision, so it is allowed only when `decided_by_type = 'staff'`. Indexed by `order_id` (migration 0005). |
 
 ### Payments: `payments.ts`
 | Table | Purpose |

@@ -20,7 +20,7 @@ import {
   type StageChangeDto,
 } from "@/shared/schemas/orders";
 import { requireOrder, type OrderTransitions } from "./order-transitions";
-import type { OrderMediaRetention, OrderStaffGuard, StaffOrderReader, StaffOrderWriter } from "./staff-ports";
+import type { OrderMediaRetention, OrderStaffGuard, ProofDecisionRecorder, StaffOrderReader, StaffOrderWriter } from "./staff-ports";
 
 /** A cancelled order's photos are deleted after a week (time to change one's mind about a refund). */
 export const CANCELLED_RETENTION_MS = 7 * 24 * 60 * 60_000;
@@ -36,6 +36,8 @@ export interface OrderWorkflowDeps {
   readonly writes: Pick<StaffOrderWriter, "setProductionCheck">;
   readonly transitions: OrderTransitions;
   readonly retention: OrderMediaRetention;
+  /** From the proofs module: the current proof is marked decided with the stage change. */
+  readonly proofs: ProofDecisionRecorder;
 }
 
 const changed = (order: { readonly id: string; readonly number: string }, stage: OrderStage): StageChangeDto => ({ orderId: order.id, number: order.number, stage });
@@ -64,9 +66,10 @@ export class OrderWorkflowService {
     await this.d.guard.requireRole(rc, "owner", "designer");
     const input = parseInput(RecordChangesInput, raw);
     const order = await requireOrder(this.d.db, this.d.orders, input.orderId);
-    await this.d.tx.run((tx) =>
-      this.d.transitions.move(tx, rc, { order, from: "proof_sent", to: "designing", event: "proof.changes_recorded", data: { note: input.note, source: "staff" } }),
-    );
+    await this.d.tx.run(async (tx) => {
+      await this.d.transitions.move(tx, rc, { order, from: "proof_sent", to: "designing", event: "proof.changes_recorded", data: { note: input.note, source: "staff" } });
+      await this.d.proofs.recordStaffDecision(tx, rc, { orderId: order.id, decision: "changes_requested", note: input.note });
+    });
     return changed(order, "designing");
   }
 
@@ -79,9 +82,10 @@ export class OrderWorkflowService {
     await this.d.guard.requireRole(rc, "owner", "designer");
     const input = parseInput(RecordApprovalInput, raw);
     const order = await requireOrder(this.d.db, this.d.orders, input.orderId);
-    await this.d.tx.run((tx) =>
-      this.d.transitions.move(tx, rc, { order, from: "proof_sent", to: "production", event: "proof.approval_recorded", data: { evidenceNote: input.evidenceNote, source: "staff" } }),
-    );
+    await this.d.tx.run(async (tx) => {
+      await this.d.transitions.move(tx, rc, { order, from: "proof_sent", to: "production", event: "proof.approval_recorded", data: { evidenceNote: input.evidenceNote, source: "staff" } });
+      await this.d.proofs.recordStaffDecision(tx, rc, { orderId: order.id, decision: "approved", note: input.evidenceNote });
+    });
     return changed(order, "production");
   }
 

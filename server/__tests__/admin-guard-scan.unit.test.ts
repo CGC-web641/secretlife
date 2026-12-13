@@ -87,6 +87,10 @@ describe("customer account guard scan", () => {
     expect(readFileSync(path, "utf8")).toMatch(/\b(requireCustomerPage|loadAsCustomer)\(/);
   });
 
+  it.each(walk(join(root, "app", "(store)", "proof")).filter((path) => path.endsWith("page.tsx")).map((path) => [relative(root, path).split(sep).join("/"), path]))("guards proof page %s", (_name, path) => {
+    expect(readFileSync(path, "utf8")).toMatch(/\brequireCustomerPage\(/);
+  });
+
   it("gates checkout on a verified customer", () => {
     expect(readFileSync(join(root, "app", "(checkout)", "checkout", "page.tsx"), "utf8")).toMatch(/requireCustomerPage\("\/checkout", \{ verified: true \}\)/);
   });

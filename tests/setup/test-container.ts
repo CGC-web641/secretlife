@@ -81,6 +81,7 @@ export function createTestPorts(db: Db, options: TestPortOptions = {}): TestPort
     cache: new RecordingCacheInvalidator(),
     assets: new StaticPublicAssetUrls("https://images.secretlife.test"),
     storagePrefix: "test",
+    appUrl: "https://secretlife.test",
   };
 }
 

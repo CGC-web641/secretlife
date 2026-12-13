@@ -8,6 +8,7 @@ import encodeWebp, { init as initWebpEncode } from "@jsquash/webp/encode.js";
 import { InternalError } from "@/server/lib/errors";
 import { jpegDimensions, jpegOrientation, pngDimensions, webpDimensions, type Dimensions } from "./header";
 import { applyOrientation, type Pixels } from "./orientation";
+import { drawWatermark } from "./watermark";
 import { sniffImageFormat, type ImageFormat, type ImageInfo, type ImageProcessor, type OutputFormat, type ReencodeOptions } from "./types";
 
 /** Compiled WebAssembly for each codec. How they are loaded depends on the platform (Node, Workers). */
@@ -30,6 +31,8 @@ const DIMENSIONS: Record<Exclude<ImageFormat, "heic">, (bytes: Uint8Array) => Di
 };
 
 const DEFAULT_QUALITY = 90;
+/** Previews are for checking the layout on a phone, not for printing. */
+const PREVIEW_QUALITY = 80;
 
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
@@ -66,6 +69,14 @@ export class JsquashImageProcessor implements ImageProcessor {
     const sized = await this.fit(upright, options.maxDimension);
     const out = await this.encode(sized, options.format, options.quality ?? DEFAULT_QUALITY);
     return { bytes: out, info: { format: options.format, width: sized.width, height: sized.height } };
+  }
+
+  async watermark(bytes: Uint8Array, text: string, options: { readonly maxDimension: number }): Promise<{ readonly bytes: Uint8Array; readonly info: ImageInfo }> {
+    await this.init();
+    const sized = await this.fit(await this.decode(bytes), options.maxDimension);
+    const marked = drawWatermark(sized, text);
+    const out = await this.encode(marked, "webp", PREVIEW_QUALITY);
+    return { bytes: out, info: { format: "webp", width: marked.width, height: marked.height } };
   }
 
   private init(): Promise<void> {

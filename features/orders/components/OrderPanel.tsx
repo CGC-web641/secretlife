@@ -5,7 +5,7 @@ import type { OrderActionSet } from "../order-actions";
 import { OrderDetails, ShipTo } from "./OrderDetails";
 import { OrderTimeline } from "./OrderTimeline";
 import { PaymentActions, type PaymentActionSet } from "./PaymentActions";
-import { StageActions } from "./StageActions";
+import { StageActions, type SendProofSlot } from "./StageActions";
 
 export interface OrderPanelProps {
   readonly orderId: string;
@@ -13,7 +13,9 @@ export interface OrderPanelProps {
   readonly version: number;
   readonly actions: OrderActionSet;
   readonly paymentActions?: PaymentActionSet | undefined;
-  readonly sendProof?: ((order: StaffOrderDto) => React.ReactNode) | undefined;
+  readonly sendProof?: SendProofSlot | undefined;
+  /** More about the order under the timeline (the proofs feature's version history). */
+  readonly orderExtras?: ((order: StaffOrderDto) => React.ReactNode) | undefined;
   readonly onMoved: (change: StageChangeDto | CancelResultDto) => void;
   readonly onConflict: () => void;
 }
@@ -21,7 +23,7 @@ export interface OrderPanelProps {
 type Load = { readonly state: "loading" } | { readonly state: "error"; readonly message: string } | { readonly state: "ready"; readonly order: StaffOrderDto };
 
 /** One order opened on the board: loaded from the server each time it opens or the board refreshes. */
-export function OrderPanel({ orderId, version, actions, paymentActions, sendProof, onMoved, onConflict }: OrderPanelProps) {
+export function OrderPanel({ orderId, version, actions, paymentActions, sendProof, orderExtras, onMoved, onConflict }: OrderPanelProps) {
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [reload, setReload] = useState(0);
 
@@ -41,6 +43,7 @@ export function OrderPanel({ orderId, version, actions, paymentActions, sendProo
     <div className="grid gap-6 border-t p-4 sm:p-5 lg:grid-cols-[1.5fr_1fr_240px]">
       <div className="space-y-5">
         <OrderDetails order={order} actions={actions} onConflict={onConflict} />
+        {orderExtras?.(order)}
         <OrderTimeline key={order.timeline.length} orderId={order.id} entries={order.timeline} actions={actions} onConflict={onConflict} />
       </div>
       <ShipTo order={order} />

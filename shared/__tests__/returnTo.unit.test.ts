@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_RETURN_TO, isSafeReturnTo, safeReturnTo } from "@/shared/return-to";
 
 describe("returnTo", () => {
-  it.each(["/checkout", "/account", "/account/orders/SL2052", "/products/rose-frame?size=a4", "/collections/birthday"])(
+  it.each(["/checkout", "/account", "/account/orders/SL2052", "/products/rose-frame?size=a4", "/collections/birthday", "/proof/abcdefghijklmnopqrstuvwxyzABCDEFG-_0123456"])(
     "accepts the allowlisted relative path %s",
     (value) => {
       expect(isSafeReturnTo(value)).toBe(true);
@@ -22,6 +22,7 @@ describe("returnTo", () => {
     "/admin/login",
     "/checkoutx",
     "/accounting",
+    "/proofx",
     "/account/../admin",
     "/account/%2e%2e/admin",
     "/account\n",

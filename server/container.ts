@@ -42,6 +42,7 @@ import { createHealthModule, type HealthService } from "@/server/modules/health"
 import { createPasswordHasher, type PasswordHasher } from "@/server/modules/identity-shared";
 import { createOrdersModule, type OrdersServices } from "@/server/modules/orders";
 import { createPaymentsModule, PAYHERE_CHECKOUT_URL, type PaymentsServices, type PayHereConfig } from "@/server/modules/payments";
+import { createProofsModule, type ProofsServices } from "@/server/modules/proofs";
 import { createPricingModule, type PricingServices } from "@/server/modules/pricing";
 import { createSettingsModule, type SettingsServices } from "@/server/modules/settings";
 import { createUploadsModule, type UploadsServices } from "@/server/modules/uploads";
@@ -75,6 +76,8 @@ export interface Ports {
   readonly assets: PublicAssetUrls;
   /** First segment of every storage key: the environment, so environments can share a bucket safely. */
   readonly storagePrefix: string;
+  /** The site's public origin without a trailing slash (links in messages, e.g. proof links). */
+  readonly appUrl: string;
 }
 
 /** Module services. Add each module's factory output here as modules are built. */
@@ -89,6 +92,7 @@ export interface Services {
   readonly uploads: UploadsServices;
   readonly checkout: CheckoutServices;
   readonly payments: PaymentsServices;
+  readonly proofs: ProofsServices;
 }
 
 export interface Container extends Services {
@@ -131,15 +135,23 @@ function wireCheckout(
 }
 
 /** Payments needs the order store, the slip lookup and both realms' guards. */
-function wireOrders(
-  ports: Ports,
-  m: { readonly auth: () => AuthServices; readonly uploads: () => UploadsServices; readonly settings: () => SettingsServices },
-): OrdersServices {
+function wireOrders(ports: Ports, m: { readonly auth: () => AuthServices; readonly uploads: () => UploadsServices; readonly settings: () => SettingsServices; readonly proofs: () => ProofsServices }): OrdersServices {
   return createOrdersModule(extendDeps(ports, {
     get guard() { return m.auth().guard; },
     get media() { return m.uploads().access; },
     get retention() { return m.uploads().lifecycle; },
     get settings() { return m.settings().forOrders; },
+    get proofs() { return m.proofs().forOrders; },
+    get files() { return m.uploads().proofMedia; },
+  }));
+}
+
+function wireProofs(ports: Ports, m: { readonly auth: () => AuthServices; readonly orders: () => OrdersServices; readonly uploads: () => UploadsServices; readonly settings: () => SettingsServices }): ProofsServices {
+  return createProofsModule(extendDeps(ports, {
+    get guard() { return m.auth().guard; },
+    get orders() { return m.orders().forProofs; },
+    get files() { return m.uploads().proofMedia; },
+    get settings() { return m.settings().forProofs; },
   }));
 }
 
@@ -166,7 +178,8 @@ function wirePayments(
 export function wireServices(ports: Ports): Services {
   const health = lazy(() => createHealthModule(ports).health);
   const auth = lazy(() => createAuthModule(ports));
-  const orders: () => OrdersServices = lazy(() => wireOrders(ports, { auth, uploads, settings }));
+  const orders: () => OrdersServices = lazy(() => wireOrders(ports, { auth, uploads, settings, proofs }));
+  const proofs: () => ProofsServices = lazy(() => wireProofs(ports, { auth, orders, uploads, settings }));
   const customers = lazy(() => createCustomersModule(extendDeps(ports, { get orders() { return orders().forCustomers; } })));
   // Catalog and settings each need a small port from the other; the getters resolve on first use.
   const catalog: () => CatalogServices = lazy(() =>
@@ -198,6 +211,7 @@ export function wireServices(ports: Ports): Services {
     get uploads() { return uploads(); },
     get checkout() { return checkout(); },
     get payments() { return payments(); },
+    get proofs() { return proofs(); },
   };
 }
 
@@ -303,6 +317,7 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
     get hmac() { return hmac(); },
     clock, random, log, audit, outbox, hasher, human, cache, assets,
     storagePrefix: env.APP_ENV,
+    appUrl: env.APP_URL.replace(/\/+$/, ""),
   };
 }
 

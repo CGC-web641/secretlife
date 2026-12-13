@@ -130,6 +130,25 @@ Staff actions on `/admin/orders`, defined in `app/admin/(panel)/orders/actions.t
 
 **Pages:** `/admin/orders?stage=<stage>` (staff; loads the first page on the server) and `/admin` (overview: real stage counts and occasion deadlines through `orders.query.overview`).
 
+## Proofs and the order portal (prompt 10)
+
+Staff actions live in `app/admin/(panel)/orders/actions.ts` (`performAction`). Customer actions live in `app/(store)/proof/actions.ts` (`performCustomerAction`, `auth: "customer"`). They use the same `runAction` contract: same-origin, body limit, a strict schema from `shared/schemas/proofs.ts` and `{ ok:false }` errors. The proofs services check the actor, the order's owner, the stage and the proof version again.
+
+| Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
+|---|---|---|---|---|---|---|---|
+| ACTION | `sendProofAction` | staff (designer, owner) | yes | none | 16 KiB | no-store | The order must be in `designing` (409 otherwise). The `uploadId` must be a verified proof upload owned by the order. The message is 10–1000 chars, and the channel is `whatsapp` or `email`. Images get a watermarked WebP preview (max 1600 px); PDFs get no preview. Creates version n+1 with a new token valid 30 days, moves the order `designing → proof_sent` and queues `proof.sent` (with the token encrypted). Returns `{ proofId, version, expiresAt, whatsappUrl }`. |
+| ACTION | `listProofsAction` | staff | yes | none | 16 KiB | no-store | Every version for an order, newest first: message, decision, who decided, the note, `replaced`, and a 10-minute preview link. |
+| ACTION | `decideProofAction(token, input)` | customer (the order's owner) | yes | 20 / 10 min per IP | 16 KiB | no-store | `{ decision: "approved" }`, or `{ decision: "changes_requested", note }` with a note of 10–1000 chars. Only the latest pending version of an order in `proof_sent`. Replaced or already decided → 409, expired → 410, someone else's or an unknown link → 404. Records the time and IP. Approved → `production`, changes → `designing`. Queues `proof.approved` / `proof.changes_requested`, plus `alert.proof_extra_revision` once the free revisions are used up. |
+| ACTION | `decideOrderProofAction(number, input)` | customer (the order's owner) | yes | 20 / 10 min per IP | 16 KiB | no-store | The same decision on the order's latest proof, from the account area. No proof yet → 409. |
+
+`recordChangesAction` and `recordApprovalAction` (prompt 09) now also mark the latest pending proof as decided by staff, in the same transaction, with the staff note as evidence.
+
+**Pages** (all send `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer` and `Cache-Control: private, no-store` from `lib/private-headers.mjs`):
+- `/proof/[token]`: needs the owning customer's session. Signed out, it redirects to `/login?returnTo=/proof/<token>` (`/proof` is on the returnTo allowlist). Another customer's link, an unknown link or a malformed link → 404. The customer's own expired, undecided link gets a friendly "expired" page.
+- `/account/orders/[number]`: the order portal. It shows the customer-safe timeline, the current proof link, the bank-slip upload (only while a bank transfer is pending), tracking with the courier link from `courier_tracking_urls`, items, personalisation, 10-minute photo thumbnails, the payment breakdown, refunds, a receipt link, the masked delivery address and WhatsApp support pre-filled with the order number.
+- `/account/orders/[number]/proof`: the order's latest proof, reached by order number. Raw tokens are never stored, so the account area can't rebuild the emailed link.
+- `/account/orders/[number]/receipt`: a printable receipt (print or save as PDF from the browser).
+
 ## Payments (prompt 08)
 
 Card payments use PayHere's **hosted checkout**: the browser POSTs a form we build on the server (hash computed server-side, no secret in the fields) to `https://sandbox.payhere.lk/pay/checkout` or `https://www.payhere.lk/pay/checkout`. Only the verified notify (and reconciliation through the same function) marks a card order paid; the return URL never changes state. Customer actions use `performCustomerAction`; staff actions use `performAction` (`runAction` contract). Every service method authorizes again.

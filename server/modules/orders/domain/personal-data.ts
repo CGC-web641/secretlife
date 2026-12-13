@@ -49,3 +49,21 @@ export function maskContact(contact: ContactDetails): ContactDetails {
     postalCode: null,
   };
 }
+
+/** Events a customer may see on their own order's timeline: no notes, checks or payment reviews. */
+export const CUSTOMER_EVENT_TYPES: ReadonlySet<string> = new Set([
+  "order.created", "payment.succeeded", "payment.slip_submitted", "payment.bank_verified", "payment.refunded",
+  "order.design_started", "proof.sent", "proof.approved", "proof.changes_requested", "proof.approval_recorded", "proof.changes_recorded",
+  "order.shipped", "order.cancelled",
+]);
+
+/** "45/2, Temple Road" → "45/2•••••••••••••": the first few characters, the rest hidden. */
+export function maskAddressLine(line: string): string {
+  const keep = Math.min(4, Math.ceil(line.length / 4));
+  return `${line.slice(0, keep)}${"•".repeat(Math.max(3, line.length - keep))}`;
+}
+
+/** "+94771234567" → "•••• 4567". */
+export function maskPhone(phone: string): string {
+  return `•••• ${phone.replace(/\D/g, "").slice(-4)}`;
+}

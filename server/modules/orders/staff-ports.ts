@@ -126,9 +126,24 @@ export interface OrderSettingsSource {
   couriers(db: DbOrTx): Promise<readonly string[]>;
   /** Days after shipping before an order's photos and proofs are deleted. */
   photoRetentionDays(db: DbOrTx): Promise<number>;
+  /** The courier's tracking page for a number, or null when none is configured. */
+  trackingUrl(db: DbOrTx, courier: string, tracking: string): Promise<string | null>;
 }
 
 /** Staff authorization (the auth module's AdminGuard). 401 without a session, 403 for the wrong role. */
 export interface OrderStaffGuard {
   requireRole(rc: RequestContext, ...roles: readonly AdminRole[]): Promise<{ readonly id: string; readonly role: AdminRole }>;
+}
+
+/**
+ * Marks the order's current proof as decided when staff record the customer's answer (prompt 10).
+ * Implemented by the proofs module; a no-op when the order has no pending proof.
+ */
+export interface ProofDecisionRecorder {
+  recordStaffDecision(tx: Tx, rc: RequestContext, input: { readonly orderId: string; readonly decision: "approved" | "changes_requested"; readonly note: string }): Promise<void>;
+}
+
+/** Signed links to an order's own files for its customer (the uploads module's `ProofMediaService`). */
+export interface CustomerOrderFiles {
+  signOrderFile(input: { readonly uploadId: string; readonly orderId: string; readonly variant: "original" | "thumb" }): Promise<string | null>;
 }

@@ -1,13 +1,14 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CheckoutFlow } from "@/features/checkout";
-import { checkoutOptions } from "./catalog-fixtures";
-import { imageFile, renderWithCart } from "./helpers";
+import { checkoutOptions, fakeGetQuote, pendingQuote } from "./catalog-fixtures";
+import { imageFile, line, renderWithCart } from "./helpers";
+import { formatLkr } from "@/shared/format";
 
 async function withSampleCart() {
   const user = userEvent.setup();
-  renderWithCart(<CheckoutFlow options={checkoutOptions()} />);
+  renderWithCart(<CheckoutFlow options={checkoutOptions()} getQuote={pendingQuote()} />);
   await user.click(screen.getByRole("button", { name: "Load sample cart" }));
   return user;
 }
@@ -67,5 +68,37 @@ describe("Checkout page", () => {
     }
     expect(screen.getByLabelText(/^Last name/).getAttribute("aria-invalid")).toBeNull();
     expect(screen.getByRole("heading", { name: "Contact" })).toBeTruthy();
+  });
+
+  describe("order summary prices", () => {
+    const seed = [line({ sizePriceCents: 500_000, qty: 2 })];
+    const total = (): string => screen.getByText("Total").parentElement?.querySelector("dd")?.textContent ?? "";
+
+    it("asks the server to price exactly the cart lines", async () => {
+      const getQuote = fakeGetQuote(seed);
+      renderWithCart(<CheckoutFlow options={checkoutOptions()} getQuote={getQuote} />, seed);
+
+      await screen.findByText("Total");
+      expect(getQuote).toHaveBeenCalledWith({ items: [{ productId: seed[0]?.productId, sizeId: seed[0]?.sizeId, colourId: seed[0]?.colourId, qty: 2 }], addOnCodes: [] });
+    });
+
+    it("shows the server's total when it differs from the display price", async () => {
+      const getQuote = fakeGetQuote(seed, (q) => ({ ...q, subtotalCents: 900_000, shippingCents: 40_000, totalCents: 940_000 }));
+      renderWithCart(<CheckoutFlow options={checkoutOptions()} getQuote={getQuote} />, seed);
+
+      await vi.waitFor(() => expect(total()).toBe(`LKR${formatLkr(940_000)}`));
+    });
+
+    it("shows the display price until the server answers", () => {
+      renderWithCart(<CheckoutFlow options={checkoutOptions()} getQuote={pendingQuote()} />, seed);
+      expect(total()).toBe(`LKR${formatLkr(1_000_000 + 40_000)}`);
+    });
+
+    it("explains when the server can't price the cart", async () => {
+      const getQuote = vi.fn(async () => ({ ok: false as const, error: { code: "VALIDATION" as const, message: "Some items in your cart have changed. Please review them." } }));
+      renderWithCart(<CheckoutFlow options={checkoutOptions()} getQuote={getQuote} />, seed);
+
+      expect((await screen.findByRole("alert")).textContent).toContain("Some items in your cart have changed.");
+    });
   });
 });

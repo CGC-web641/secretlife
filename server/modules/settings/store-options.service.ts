@@ -61,7 +61,7 @@ export class StoreOptionsService {
       this.d.sizes.list(this.d.db, { activeOnly: true }),
       this.d.colours.list(this.d.db, { activeOnly: true }),
       this.d.addOns.list(this.d.db, { activeOnly: true }),
-      this.delivery(),
+      this.delivery(this.d.db),
     ]);
     return {
       sizes: sizes.map(({ active: _a, sort: _s, ...size }) => size),
@@ -78,7 +78,7 @@ export class StoreOptionsService {
       this.d.sizes.list(this.d.db, { activeOnly: false }),
       this.d.colours.list(this.d.db, { activeOnly: false }),
       this.d.addOns.list(this.d.db, { activeOnly: false }),
-      this.delivery(),
+      this.delivery(this.d.db),
     ]);
     const strip = <R extends OptionRecord>({ sort: _s, ...rest }: R): Omit<R, "sort"> => rest;
     return { sizes: sizes.map(strip), colours: colours.map(strip), addOns: addOns.map(strip), delivery };
@@ -182,8 +182,17 @@ export class StoreOptionsService {
     }
   }
 
-  private async delivery(): Promise<DeliverySettingsDto> {
-    const values = await this.d.settings.getIntegers(this.d.db, Object.values(DELIVERY_KEYS));
+  /**
+   * Active add-ons and delivery settings for the pricing module's quotes (its `CheckoutPricingSource`
+   * port). Reads through `db`, so a checkout transaction sees one snapshot. Public data.
+   */
+  async checkoutPricing(db: DbOrTx): Promise<{ readonly addOns: readonly { readonly code: string; readonly name: string; readonly priceCents: number }[]; readonly delivery: DeliverySettingsDto }> {
+    const [addOns, delivery] = await Promise.all([this.d.addOns.list(db, { activeOnly: true }), this.delivery(db)]);
+    return { addOns: addOns.map(({ code, name, priceCents }) => ({ code, name, priceCents })), delivery };
+  }
+
+  private async delivery(db: DbOrTx): Promise<DeliverySettingsDto> {
+    const values = await this.d.settings.getIntegers(db, Object.values(DELIVERY_KEYS));
     return {
       feeCents: values.get(DELIVERY_KEYS.feeCents) ?? DELIVERY_DEFAULTS.feeCents,
       freeThresholdCents: values.get(DELIVERY_KEYS.freeThresholdCents) ?? DELIVERY_DEFAULTS.freeThresholdCents,

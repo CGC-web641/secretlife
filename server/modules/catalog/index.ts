@@ -14,6 +14,7 @@ import { DrizzleCatalogImageSource } from "./infra/drizzle-catalog-image.source"
 import { DrizzleCatalogReadRepository } from "./infra/drizzle-catalog-read.repository";
 import { DrizzleCategoryRepository } from "./infra/drizzle-category.repository";
 import { DrizzleOptionUsage } from "./infra/drizzle-option-usage.repository";
+import { DrizzleProductPriceSource } from "./infra/drizzle-product-price.source";
 import { DrizzleProductRepository } from "./infra/drizzle-product.repository";
 import { DrizzleSlugRedirectRepository } from "./infra/drizzle-slug-redirect.repository";
 import type { StaffGuard, StoreOptionsSource } from "./ports";
@@ -35,6 +36,8 @@ export interface CatalogServices {
   readonly productLinks: ProductLinksService;
   /** The settings module's `OptionUsage` port (which products use a size or colour). */
   readonly optionUsage: DrizzleOptionUsage;
+  /** The pricing module's `CatalogPriceSource` port (current prices for quotes). */
+  readonly prices: DrizzleProductPriceSource;
 }
 
 export interface CatalogModuleDeps {
@@ -63,5 +66,6 @@ export function createCatalogModule(deps: CatalogModuleDeps): CatalogServices {
     products: new ProductAdminService(extendDeps(deps, { writes, writer, products, images })),
     productLinks: new ProductLinksService(extendDeps(deps, { writes, writer, products })),
     optionUsage: new DrizzleOptionUsage(),
+    prices: new DrizzleProductPriceSource(),
   };
 }

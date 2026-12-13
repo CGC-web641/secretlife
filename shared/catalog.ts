@@ -89,8 +89,10 @@ export interface ProductCardDto {
   readonly isNew: boolean;
   /** Only while the discount runs (no end date, or an end date in the future). */
   readonly discountPct: number | null;
-  /** Lowest active size price, before the discount. */
+  /** Cheapest active size plus cheapest active colour surcharge, before the discount. */
   readonly fromPriceCents: number;
+  /** The same "From" price after the live discount (pricing engine). Equals `fromPriceCents` without one. */
+  readonly fromSaleCents: number;
   readonly categoryIds: readonly string[];
   readonly createdAt: string;
 }
@@ -122,18 +124,11 @@ export interface ProductDto {
   readonly colours: readonly FrameColourDto[];
   /** False when every size is inactive: the page still renders, without "Add to cart". */
   readonly available: boolean;
+  /** Lowest and highest unit price after the discount (pricing engine); null when not purchasable. */
+  readonly priceRange: { readonly lowCents: number; readonly highCents: number } | null;
   readonly seoTitle: string | null;
   readonly seoDescription: string | null;
   readonly updatedAt: string;
-}
-
-/**
- * Price after a whole-percent discount, rounded half up to the cent. Mirrors `Money.applyPercentOff`
- * on the server so the page shows exactly what checkout will charge.
- */
-export function salePriceCents(cents: number, discountPct: number | null): number {
-  if (!discountPct) return cents;
-  return Math.floor((cents * (100 - discountPct) + 50) / 100);
 }
 
 /** "12 × 16 in", trimming trailing zeros ("8.3 × 11.7 in"). */

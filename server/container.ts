@@ -38,6 +38,7 @@ import { createCustomersModule, type CustomersServices } from "@/server/modules/
 import { createHealthModule, type HealthService } from "@/server/modules/health";
 import { createPasswordHasher, type PasswordHasher } from "@/server/modules/identity-shared";
 import { createOrdersModule, type OrdersServices } from "@/server/modules/orders";
+import { createPricingModule, type PricingServices } from "@/server/modules/pricing";
 import { createSettingsModule, type SettingsServices } from "@/server/modules/settings";
 
 /** Everything services may depend on. Services receive only the ports they need. */
@@ -75,6 +76,7 @@ export interface Services {
   readonly orders: OrdersServices;
   readonly catalog: CatalogServices;
   readonly settings: SettingsServices;
+  readonly pricing: PricingServices;
 }
 
 export interface Container extends Services {
@@ -109,6 +111,9 @@ export function wireServices(ports: Ports): Services {
   const settings: () => SettingsServices = lazy(() =>
     createSettingsModule(extendDeps(ports, { get guard() { return auth().guard; }, get optionUsage() { return catalog().optionUsage; } })),
   );
+  const pricing = lazy(() =>
+    createPricingModule(extendDeps(ports, { get catalog() { return catalog().prices; }, get settings() { return settings().options; } })),
+  );
   return {
     get health() { return health(); },
     get auth() { return auth(); },
@@ -116,6 +121,7 @@ export function wireServices(ports: Ports): Services {
     get orders() { return orders(); },
     get catalog() { return catalog(); },
     get settings() { return settings(); },
+    get pricing() { return pricing(); },
   };
 }
 

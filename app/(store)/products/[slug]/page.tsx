@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ProductCard, ProductGallery } from "@/features/catalog";
 import { ProductConfigurator } from "@/features/configurator";
 import { catalogPages, settle } from "@/server/http/catalog-pages";
-import { salePriceCents, type ProductDto } from "@/shared/catalog";
+import type { ProductDto } from "@/shared/catalog";
 import { formatLkr } from "@/shared/format";
 import { SITE_URL } from "@/lib/site";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -38,8 +38,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 function productJsonLd(p: ProductDto): Record<string, unknown> {
-  // Schema.org prices are decimal rupees; ours are integer cents.
-  const prices = p.sizes.map((s) => salePriceCents(s.priceCents, p.discountPct) / 100);
+  // Schema.org prices are decimal rupees; ours are integer cents from the pricing engine.
+  const range = p.priceRange;
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -49,13 +49,13 @@ function productJsonLd(p: ProductDto): Record<string, unknown> {
     sku: p.id,
     brand: { "@type": "Brand", name: "Secret Life" },
     category: p.kind === "personalised" ? "Personalised Photo Frames" : "Wall Art",
-    ...(prices.length > 0 && {
+    ...(range && {
       offers: {
         "@type": "AggregateOffer",
         priceCurrency: "LKR",
-        lowPrice: Math.min(...prices),
-        highPrice: Math.max(...prices),
-        offerCount: prices.length,
+        lowPrice: range.lowCents / 100,
+        highPrice: range.highCents / 100,
+        offerCount: p.sizes.length,
         availability: p.available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
         url: `${SITE_URL}/products/${p.slug}`,
       },

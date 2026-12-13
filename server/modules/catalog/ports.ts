@@ -62,6 +62,8 @@ export interface ProductCardRecord {
   readonly categoryIds: readonly string[];
   /** Lowest price among active sizes; null when no size is active (not purchasable). */
   readonly fromPriceCents: number | null;
+  /** Cheapest active colour surcharge; null when no colour is active. */
+  readonly minSurchargeCents: number | null;
 }
 
 export interface ProductDetailRecord {

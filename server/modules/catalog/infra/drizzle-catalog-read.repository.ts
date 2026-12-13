@@ -41,13 +41,16 @@ export class DrizzleCatalogReadRepository implements CatalogReadRepository {
     const rows = await db.select().from(products).where(eq(products.status, "active")).orderBy(asc(products.sort), asc(products.id));
     const ids = rows.map((r) => r.id);
     if (ids.length === 0) return [];
-    const [images, cats, prices] = await Promise.all([this.images(db, ids), this.visibleCategoryIds(db, ids), this.fromPrices(db, ids)]);
+    const [images, cats, prices, surcharges] = await Promise.all([
+      this.images(db, ids), this.visibleCategoryIds(db, ids), this.fromPrices(db, ids), this.minSurcharges(db, ids),
+    ]);
     return rows.map((r) => ({
       id: r.id, slug: r.slug, name: r.name, kind: r.kind, photoSlots: r.photoSlots, isNew: r.isNew,
       discountPct: r.discountPct, discountEndsAt: r.discountEndsAt, sort: r.sort, createdAt: r.createdAt,
       images: (images.get(r.id) ?? []).slice(0, 2),
       categoryIds: cats.get(r.id) ?? [],
       fromPriceCents: prices.get(r.id) ?? null,
+      minSurchargeCents: surcharges.get(r.id) ?? null,
     }));
   }
 
@@ -118,5 +121,14 @@ export class DrizzleCatalogReadRepository implements CatalogReadRepository {
       .where(and(inArray(productSizes.productId, [...ids]), eq(frameSizes.active, true)))
       .groupBy(productSizes.productId);
     return new Map(rows.flatMap((r) => (r.price === null ? [] : [[r.productId, r.price] as const])));
+  }
+
+  /** Cheapest active frame colour surcharge per product (for "From" prices). */
+  private async minSurcharges(db: DbOrTx, ids: readonly string[]): Promise<Map<string, number>> {
+    const rows = await db.select({ productId: productColours.productId, surcharge: min(frameColours.surchargeCents) })
+      .from(productColours).innerJoin(frameColours, eq(frameColours.id, productColours.colourId))
+      .where(and(inArray(productColours.productId, [...ids]), eq(frameColours.active, true)))
+      .groupBy(productColours.productId);
+    return new Map(rows.flatMap((r) => (r.surcharge === null ? [] : [[r.productId, r.surcharge] as const])));
   }
 }

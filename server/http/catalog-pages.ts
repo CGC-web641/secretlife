@@ -83,8 +83,19 @@ async function withCatalog<T>(read: (catalog: Catalog) => Promise<T>): Promise<T
   }
 }
 
+/**
+ * Bump when a cached DTO changes shape (fields added, renamed or removed). The data cache outlives
+ * a deployment (`.next/cache` locally, OpenNext's incremental cache in production), so without a
+ * new key the new code would read entries the old code wrote. 2: card `fromSaleCents` and product
+ * `priceRange` (prompt 05).
+ */
+export const CATALOG_CACHE_VERSION = "2";
+
+/** The data-cache key for a catalogue read: the version first, then the read's own parts. */
+export const catalogCacheKey = (key: readonly string[]): string[] => [`v${CATALOG_CACHE_VERSION}`, ...key];
+
 const cached = <T>(key: readonly string[], tags: readonly string[], read: (catalog: Catalog) => Promise<T>): Promise<T> =>
-  unstable_cache(() => withCatalog(read), [...key], { tags: [...tags], revalidate: REVALIDATE_SECONDS })();
+  unstable_cache(() => withCatalog(read), catalogCacheKey(key), { tags: [...tags], revalidate: REVALIDATE_SECONDS })();
 
 export interface HomeView {
   readonly categories: readonly CategoryDto[];

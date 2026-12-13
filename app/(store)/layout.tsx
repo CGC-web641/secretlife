@@ -4,6 +4,7 @@ import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/features/cart";
 import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
 import { SITE_URL } from "@/lib/site";
+import { catalogPages } from "@/server/http/catalog-pages";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { customerLogoutAction } from "./(customer-auth)/actions";
 
@@ -19,14 +20,15 @@ const orgJsonLd = {
   sameAs: ["https://www.facebook.com/"],
 };
 
-export default function StoreLayout({ children }: { children: React.ReactNode }) {
+export default async function StoreLayout({ children }: { children: React.ReactNode }) {
+  const { delivery } = await catalogPages.storeOptions();
   return (
     <>
       <AnnouncementBar />
       <Header logoutAction={customerLogoutAction} />
       <main>{children}</main>
       <Footer />
-      <CartDrawer />
+      <CartDrawer delivery={delivery} />
       <WhatsAppButton />
       <JsonLd data={orgJsonLd} />
     </>

@@ -9,6 +9,7 @@ import { TEXT_FIELD_LABELS, type AddOnDto, type DeliverySettingsDto } from "@/sh
 import { formatLkr } from "@/shared/format";
 import { localOnlyUploader, PhotoDropzone, UploaderProvider, type UploadedPhoto, type UploadTarget } from "@/features/uploads";
 import { daysUntil } from "@/lib/format";
+import { useCheckoutQuote, type GetQuote } from "./useCheckoutQuote";
 
 const STEPS = ["Photos & details", "Delivery", "Payment"] as const;
 const DISTRICTS = ["Colombo", "Gampaha", "Kalutara", "Kandy", "Matale", "Nuwara Eliya", "Galle", "Matara", "Hambantota", "Jaffna", "Kurunegala", "Puttalam", "Anuradhapura", "Polonnaruwa", "Badulla", "Monaragala", "Ratnapura", "Kegalle", "Trincomalee", "Batticaloa", "Ampara", "Mannar", "Vavuniya", "Mullaitivu", "Kilinochchi"];
@@ -31,11 +32,11 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day
 
 const SAMPLE: CartLine[] = [
   { key: "demo-1", slug: "four-photo-collage-frame", name: "Four-Photo Collage Frame", image: "/placeholders/f-collage-oak.svg", kind: "personalised", sizeLabel: "Large · 16 × 20 in", colourName: "Natural Oak", colourHex: "#c49a6c",
-    unitPriceCents: 704_700, qty: 1, photoSlots: 4, textFields: ["title"], photos: [null, null, null, null], personalisation: { title: "Amma's 60th" } },
+    productId: "demo-product-1", sizeId: "demo-size-large", colourId: "demo-colour-oak", sizePriceCents: 704_700, colourSurchargeCents: 0, discountPct: null, qty: 1, photoSlots: 4, textFields: ["title"], photos: [null, null, null, null], personalisation: { title: "Amma's 60th" } },
   { key: "demo-2", slug: "anniversary-names-frame", name: "Anniversary Names & Date Print", image: "/placeholders/f-names-black.svg", kind: "personalised", sizeLabel: "A4 · 8.3 × 11.7 in", colourName: "Matte Black", colourHex: "#1d1d1d",
-    unitPriceCents: 279_200, qty: 1, photoSlots: 1, textFields: ["names", "date", "message"], photos: [null], personalisation: {} },
+    productId: "demo-product-2", sizeId: "demo-size-a4", colourId: "demo-colour-black", sizePriceCents: 279_200, colourSurchargeCents: 0, discountPct: null, qty: 1, photoSlots: 1, textFields: ["names", "date", "message"], photos: [null], personalisation: {} },
   { key: "demo-3", slug: "sage-botanical-print", name: "Sage Botanical Wall Art", image: "/placeholders/a-botanical-oak.svg", kind: "wall_art", sizeLabel: "A4 · 8.3 × 11.7 in", colourName: "Natural Oak", colourHex: "#c49a6c",
-    unitPriceCents: 379_000, qty: 1, photoSlots: 0, textFields: [], photos: [], personalisation: {} },
+    productId: "demo-product-3", sizeId: "demo-size-a4", colourId: "demo-colour-oak", sizePriceCents: 379_000, colourSurchargeCents: 0, discountPct: null, qty: 1, photoSlots: 0, textFields: [], photos: [], personalisation: {} },
 ];
 
 /** Live add-ons and delivery pricing from the store options service; the order service re-prices on submit. */
@@ -44,10 +45,10 @@ export interface CheckoutOptions {
   readonly delivery: DeliverySettingsDto;
 }
 
-export function CheckoutFlow({ options }: { options: CheckoutOptions }) {
+export function CheckoutFlow({ options, getQuote }: { options: CheckoutOptions; getQuote: GetQuote }) {
   const { addOns, delivery } = options;
   const router = useRouter();
-  const { lines, update, subtotal, replaceAll, clear } = useCart();
+  const { lines, update, replaceAll, clear } = useCart();
   const [step, setStep] = useState(0);
   const [tried, setTried] = useState(false);
   const [proofVia, setProofVia] = useState<"whatsapp" | "email">("whatsapp");
@@ -59,9 +60,8 @@ export function CheckoutFlow({ options }: { options: CheckoutOptions }) {
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
 
   const chosen = addOns.filter((a) => extras.includes(a.id));
-  const extrasTotal = chosen.reduce((a, x) => a + x.priceCents, 0);
-  const shipping = subtotal >= delivery.freeThresholdCents ? 0 : delivery.feeCents;
-  const total = subtotal + extrasTotal + shipping;
+  const quote = useCheckoutQuote(lines, chosen, delivery, getQuote);
+  const { subtotalCents: subtotal, shippingCents: shipping, totalCents: total } = quote.totals;
   const missingTotal = lines.reduce((a, l) => a + missingPhotos(l), 0);
   const uploadedTotal = lines.reduce((a, l) => a + l.photos.filter(Boolean).length, 0);
   const today = localToday();
@@ -265,7 +265,7 @@ export function CheckoutFlow({ options }: { options: CheckoutOptions }) {
       <aside className="h-fit self-start border-neutral-200 bg-cream/60 p-6 lg:sticky lg:top-6 lg:border-l">
         <h2 className="text-xs uppercase tracking-[0.2em]">Order summary</h2>
         <ul className="mt-5 space-y-5">
-          {lines.map((l) => {
+          {lines.map((l, i) => {
             const missing = missingPhotos(l);
             return (
               <li key={l.key} className="flex gap-4">
@@ -282,7 +282,7 @@ export function CheckoutFlow({ options }: { options: CheckoutOptions }) {
                     </p>
                   )}
                 </div>
-                <span className="text-sm tabular-nums">{formatLkr(l.unitPriceCents * l.qty)}</span>
+                <span className="text-sm tabular-nums">{formatLkr(quote.totals.lines[i]?.lineTotalCents ?? 0)}</span>
               </li>
             );
           })}
@@ -297,6 +297,7 @@ export function CheckoutFlow({ options }: { options: CheckoutOptions }) {
           <div className="flex justify-between"><dt>Shipping</dt><dd className="tabular-nums">{shipping ? formatLkr(shipping) : "Free"}</dd></div>
           <div className="flex items-baseline justify-between border-t pt-3 text-lg"><dt>Total</dt><dd className="tabular-nums"><span className="mr-1 text-xs text-neutral-600">LKR</span>{formatLkr(total)}</dd></div>
         </dl>
+        {quote.error && <p role="alert" className="mt-4 flex items-start gap-2 text-xs text-blush-deep"><AlertCircle size={14} className="mt-px shrink-0" /> {quote.error}</p>}
         <p className="mt-5 text-xs leading-relaxed text-neutral-600">Free digital proof · 2 free revisions · printed only after your approval</p>
       </aside>
     </div>

@@ -65,9 +65,9 @@ export function imageFile(name: string, bytes = 500_000, type = "image/jpeg"): F
 
 export function line(overrides: Partial<CartLine> = {}): CartLine {
   return {
-    key: "line-1", slug: "classic-photo-frame", name: "Classic Personalised Photo Frame", image: "/placeholders/f-couple-oak.svg",
+    key: "line-1", productId: "00000000-0000-4000-8000-000000000001", sizeId: "00000000-0000-4000-8000-000000000002", colourId: "00000000-0000-4000-8000-000000000003", slug: "classic-photo-frame", name: "Classic Personalised Photo Frame", image: "/placeholders/f-couple-oak.svg",
     kind: "personalised", sizeLabel: "A4 · 8.3 × 11.7 in", colourName: "Matte Black", colourHex: "#1d1d1d",
-    unitPriceCents: 349_000, qty: 1, photoSlots: 1, textFields: [], photos: [{ name: "a.jpg", url: "blob:test/a", uploadId: "11111111-1111-4111-8111-111111111111", lowResolution: false }], personalisation: {},
+    sizePriceCents: 349_000, colourSurchargeCents: 0, discountPct: null, qty: 1, photoSlots: 1, textFields: [], photos: [{ name: "a.jpg", url: "blob:test/a", uploadId: "11111111-1111-4111-8111-111111111111", lowResolution: false }], personalisation: {},
     ...overrides,
   };
 }

@@ -57,6 +57,14 @@ Storefront actions go through `performCustomerAction` (`server/http/next-custome
 
 **Authorization matrix:** the `customer` role is in `server/modules/customers/__tests__/sessions.int.test.ts` (a customer session reaches no staff service; staff and customer tokens aren't accepted across realms) and `server/http/__tests__/customer-actions.route.test.ts` (runner level).
 
+## Pricing (prompt 05)
+
+`getQuote` prices the cart on the server for the checkout summary. It is a storefront action (`performCustomerAction`), so it has the same contract as the actions above. The definition lives in `server/http/quote-action.ts` so the route test runs it through `runAction`.
+
+| Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
+|---|---|---|---|---|---|---|---|
+| ACTION | `getQuote` (`/checkout`) | public | yes | 60 / min per IP | 16 KiB | no-store | Strict `QuoteInput` (`productId`, `sizeId`, `colourId`, `qty` 1–10 per item; up to 50 items and 10 extra codes). It never accepts prices. Returns the engine's breakdown plus the prices it used. An unavailable product, size, colour or extra gives `VALIDATION` with `items.<i>.<field>` / `addOnCodes.<i>` paths. |
+
 ## Catalogue and store options (prompt 04)
 
 Admin catalogue actions use `performAction` with `auth: "staff"` (same contract as the staff actions above). Inputs are plain objects validated by the strict schemas in `shared/schemas/catalog.ts`. The services allow **owners only** to write; designers get 403. Every write purges the storefront cache after commit (`revalidateTag` for `catalog`, `product:<slug>`, `category:<slug>`, `store-options`; `revalidatePath` for `/`, `/sitemap.xml` and the affected product and collection paths), so a successful save shows "Live on site".

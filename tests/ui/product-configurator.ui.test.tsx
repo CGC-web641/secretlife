@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ProductConfigurator } from "@/features/configurator";
 import { formatLkr } from "@/shared/format";
-import { salePriceCents } from "@/shared/catalog";
+import { salePriceCents } from "@/shared/pricing-display";
 import { productDto as product } from "./catalog-fixtures";
 import { cartLines, fakeUploader, imageFile, renderWithCart } from "./helpers";
 
@@ -69,8 +69,9 @@ describe("ProductConfigurator", () => {
 
   it("adds a cart line with the chosen size, colour, quantity and photos", async () => {
     const user = userEvent.setup();
+    const p = product("classic-photo-frame");
     const uploader = fakeUploader();
-    const { container } = renderWithCart(<ProductConfigurator product={product("classic-photo-frame")} />, [], uploader);
+    const { container } = renderWithCart(<ProductConfigurator product={p} />, [], uploader);
 
     await user.click(screen.getByRole("radio", { name: /Medium/ }));
     await user.click(screen.getByRole("radio", { name: `Natural Oak, plus ${rs(300)}` }));
@@ -87,7 +88,12 @@ describe("ProductConfigurator", () => {
       slug: "classic-photo-frame",
       sizeLabel: "Medium · 12 × 16 in",
       colourName: "Natural Oak",
-      unitPriceCents: (5490 + 300) * 100,
+      productId: p.id,
+      sizeId: p.sizes.find((x) => x.label === "Medium")?.id,
+      colourId: p.colours.find((x) => x.name === "Natural Oak")?.id,
+      sizePriceCents: 5490 * 100,
+      colourSurchargeCents: 300 * 100,
+      discountPct: null,
       qty: 2,
       photoSlots: 1,
       photos: [{ name: "us.jpg", uploadId: expect.any(String), lowResolution: false }],
@@ -95,5 +101,14 @@ describe("ProductConfigurator", () => {
     // The form resets for the next frame.
     expect(screen.getByLabelText("Upload photo 1")).toBeTruthy();
     expect(priceLine().textContent).toBe(`Add to cart · ${rs(5490 + 300)}`);
+  });
+
+  it("stops the quantity at 10, the most one order line can have", async () => {
+    const user = userEvent.setup();
+    renderWithCart(<ProductConfigurator product={product("classic-photo-frame")} />);
+    const more = screen.getByRole("button", { name: "Increase quantity" });
+    for (let i = 0; i < 12; i++) await user.click(more);
+    expect(screen.getByLabelText("Quantity 10")).toBeTruthy();
+    expect(more.hasAttribute("disabled")).toBe(true);
   });
 });

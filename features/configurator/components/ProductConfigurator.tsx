@@ -4,7 +4,8 @@ import { Check, Minus, Plus, Ruler, ShieldCheck, Sparkles } from "lucide-react";
 import { useCart } from "@/features/cart";
 import { FrameSizeGuide } from "@/features/catalog";
 import { PhotoDropzone, type UploadedPhoto, type UploadTarget } from "@/features/uploads";
-import { salePriceCents, sizeDims, TEXT_FIELD_LABELS, type ProductDto, type TextField } from "@/shared/catalog";
+import { sizeDims, TEXT_FIELD_LABELS, type ProductDto, type TextField } from "@/shared/catalog";
+import { MAX_QTY, previewLine, previewUnitPrice } from "@/shared/pricing-display";
 import { formatLkr } from "@/shared/format";
 
 const PLACEHOLDERS: Record<TextField, string> = {
@@ -29,8 +30,10 @@ export function ProductConfigurator({ product }: { product: ProductDto }) {
 
   const size = sizes.find((s) => s.id === sizeId);
   const colour = colours.find((c) => c.id === colourId);
-  const base = (size?.priceCents ?? 0) + (colour?.surchargeCents ?? 0); // size price + frame-colour extra charge
-  const price = salePriceCents(base, product.discountPct);
+  // Instant display price (the pricing engine's mirror); checkout re-prices everything on the server.
+  const priced = { sizePriceCents: size?.priceCents ?? 0, colourSurchargeCents: colour?.surchargeCents ?? 0, discountPct: product.discountPct };
+  const { base, price } = previewUnitPrice(priced.sizePriceCents, priced.colourSurchargeCents, priced.discountPct);
+  const lineTotal = previewLine({ ...priced, qty }).lineTotalCents;
   const purchasable = product.available && size !== undefined && colour !== undefined;
   const personalised = product.kind === "personalised";
   const uploaded = photos.filter(Boolean).length;
@@ -40,9 +43,10 @@ export function ProductConfigurator({ product }: { product: ProductDto }) {
   const addToCart = () => {
     if (!size || !colour) return;
     add({
+      productId: product.id, sizeId: size.id, colourId: colour.id, ...priced,
       slug: product.slug, name: product.name, image: product.images[0]?.url ?? "", kind: product.kind,
       sizeLabel: `${size.label} · ${sizeDims(size)}`, colourName: colour.name, colourHex: colour.hex,
-      unitPriceCents: price, qty, photoSlots: product.photoSlots, textFields: [...product.textFields], photos, personalisation: text, instructions,
+      qty, photoSlots: product.photoSlots, textFields: [...product.textFields], photos, personalisation: text, instructions,
     });
     setPhotos(Array(product.photoSlots).fill(null)); setText({}); setInstructions(""); setQty(1);
   };
@@ -72,7 +76,7 @@ export function ProductConfigurator({ product }: { product: ProductDto }) {
               className={`border px-3 py-3 text-left transition ${s.id === sizeId ? "border-ink ring-1 ring-ink" : "border-neutral-300 hover:border-neutral-500"}`}>
               <span className="block text-sm">{s.label}</span>
               <span className="block text-[11px] text-neutral-600">{sizeDims(s)}</span>
-              <span className="mt-1 block text-xs text-neutral-800">{formatLkr(salePriceCents(s.priceCents, product.discountPct))}</span>
+              <span className="mt-1 block text-xs text-neutral-800">{formatLkr(previewUnitPrice(s.priceCents, 0, product.discountPct).price)}</span>
             </button>
           ))}
         </div>
@@ -130,10 +134,10 @@ export function ProductConfigurator({ product }: { product: ProductDto }) {
         <div className="inline-flex items-center border">
           <button type="button" className="grid h-full w-11 place-items-center" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Decrease quantity"><Minus size={15} /></button>
           <span className="w-8 text-center" aria-live="polite" aria-label={`Quantity ${qty}`}>{qty}</span>
-          <button type="button" className="grid h-full w-11 place-items-center" onClick={() => setQty(qty + 1)} aria-label="Increase quantity"><Plus size={15} /></button>
+          <button type="button" className="grid h-full w-11 place-items-center" onClick={() => setQty(Math.min(MAX_QTY, qty + 1))} disabled={qty >= MAX_QTY} aria-label="Increase quantity"><Plus size={15} /></button>
         </div>
         {purchasable
-          ? <button type="button" onClick={addToCart} className="btn-primary flex-1 px-4">Add to cart · <span className="whitespace-nowrap normal-case">{formatLkr(price * qty)}</span></button>
+          ? <button type="button" onClick={addToCart} className="btn-primary flex-1 px-4">Add to cart · <span className="whitespace-nowrap normal-case">{formatLkr(lineTotal)}</span></button>
           : <p className="flex flex-1 items-center justify-center border border-neutral-300 px-4 text-sm text-neutral-600" role="status">Currently unavailable</p>}
       </div>
 

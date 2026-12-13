@@ -2,7 +2,8 @@ import "server-only";
 import { z } from "zod";
 import { base64UrlDecode, base64UrlEncode } from "@/server/lib/crypto";
 import { ValidationError } from "@/server/lib/errors";
-import { salePriceCents, type ProductSort, type SpecialCollection } from "@/shared/catalog";
+import { fromPrice } from "@/server/modules/pricing";
+import type { ProductSort, SpecialCollection } from "@/shared/catalog";
 import type { ProductCardRecord } from "../ports";
 
 export const DEFAULT_LIST_LIMIT = 24;
@@ -15,7 +16,16 @@ export function liveDiscount(card: { readonly discountPct: number | null; readon
   return card.discountPct;
 }
 
-type Purchasable = ProductCardRecord & { readonly fromPriceCents: number };
+export type Purchasable = ProductCardRecord & { readonly fromPriceCents: number };
+
+/**
+ * A card's "From" price before and after its live discount: the cheapest active size plus the
+ * cheapest active colour surcharge, priced by the pricing engine.
+ */
+export function cardPrices(card: Purchasable, now: Date): { readonly baseCents: number; readonly saleCents: number } {
+  const surcharge = card.minSurchargeCents ?? 0;
+  return { baseCents: fromPrice([card.fromPriceCents], surcharge, null), saleCents: fromPrice([card.fromPriceCents], surcharge, liveDiscount(card, now)) };
+}
 type Key = readonly (number | string)[];
 
 const SPECIAL_FILTERS: Record<SpecialCollection, (card: Purchasable, now: Date) => boolean> = {
@@ -32,8 +42,8 @@ const SPECIAL_FILTERS: Record<SpecialCollection, (card: Purchasable, now: Date) 
 const SORTS: Record<ProductSort, { readonly key: (card: Purchasable, now: Date) => Key; readonly desc: readonly boolean[] }> = {
   featured: { key: (c) => [c.sort, c.id], desc: [false, false] },
   newest: { key: (c) => [c.createdAt.getTime(), c.id], desc: [true, true] },
-  price_asc: { key: (c, now) => [salePriceCents(c.fromPriceCents, liveDiscount(c, now)), c.sort, c.id], desc: [false, false, false] },
-  price_desc: { key: (c, now) => [salePriceCents(c.fromPriceCents, liveDiscount(c, now)), c.sort, c.id], desc: [true, false, false] },
+  price_asc: { key: (c, now) => [cardPrices(c, now).saleCents, c.sort, c.id], desc: [false, false, false] },
+  price_desc: { key: (c, now) => [cardPrices(c, now).saleCents, c.sort, c.id], desc: [true, false, false] },
 };
 
 function compareKeys(a: Key, b: Key, desc: readonly boolean[]): number {

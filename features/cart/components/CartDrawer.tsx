@@ -2,15 +2,18 @@
 import Image from "next/image";
 import Link from "next/link";
 import { AlertCircle, Minus, Plus, X } from "lucide-react";
-import { missingPhotos, useCart } from "./CartProvider";
+import { linePrice, missingPhotos, useCart } from "./CartProvider";
 import { useDismiss } from "@/components/ui/useDismiss";
 import { formatLkr } from "@/shared/format";
-import { FREE_DELIVERY } from "../delivery";
+import type { DeliverySettingsDto } from "@/shared/catalog";
+import { freeDeliveryRemainingCents, MAX_QTY } from "@/shared/pricing-display";
 
-export function CartDrawer() {
+/** `delivery`: live settings from the store options service (the storefront layout passes them). */
+export function CartDrawer({ delivery }: { delivery: DeliverySettingsDto }) {
   const { open, setOpen, lines, update, remove, subtotal } = useCart();
   const panel = useDismiss<HTMLElement>(open, () => setOpen(false));
-  const remaining = Math.max(0, FREE_DELIVERY - subtotal);
+  const threshold = delivery.freeThresholdCents;
+  const remaining = freeDeliveryRemainingCents(subtotal, threshold);
   const empty = lines.length === 0;
 
   return (
@@ -25,8 +28,8 @@ export function CartDrawer() {
         </div>
         <div className="px-6 pt-5 sm:px-8">
           <p className="text-xs text-neutral-600">{remaining > 0 ? <>You are <b>{formatLkr(remaining)}</b> away from free delivery</> : "You've unlocked free delivery"}</p>
-          <div className="mt-2 h-1 bg-neutral-100" role="progressbar" aria-label="Progress towards free delivery" aria-valuemin={0} aria-valuemax={FREE_DELIVERY} aria-valuenow={Math.min(subtotal, FREE_DELIVERY)}>
-            <div className="h-full bg-blush transition-all" style={{ width: `${Math.min(100, (subtotal / FREE_DELIVERY) * 100)}%` }} />
+          <div className="mt-2 h-1 bg-neutral-100" role="progressbar" aria-label="Progress towards free delivery" aria-valuemin={0} aria-valuemax={threshold} aria-valuenow={Math.min(subtotal, threshold)}>
+            <div className="h-full bg-blush transition-all" style={{ width: `${threshold > 0 ? Math.min(100, (subtotal / threshold) * 100) : 100}%` }} />
           </div>
         </div>
         <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6 sm:px-8">
@@ -38,7 +41,7 @@ export function CartDrawer() {
                 <div className="relative h-32 w-24 shrink-0 bg-cream"><Image src={l.image} alt="" fill sizes="96px" className="object-cover" /></div>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs uppercase tracking-[0.18em]">{l.name}</p>
-                  <p className="mt-1 text-sm text-neutral-600">{formatLkr(l.unitPriceCents)}</p>
+                  <p className="mt-1 text-sm text-neutral-600">{formatLkr(linePrice(l).unitPriceCents)}</p>
                   <p className="mt-1 text-[11px] uppercase tracking-[0.12em] text-neutral-600">{l.sizeLabel} · {l.colourName}</p>
                   {l.photoSlots > 0 && (
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -52,7 +55,7 @@ export function CartDrawer() {
                     <div className="flex items-center border">
                       <button className="grid h-10 w-10 place-items-center" onClick={() => update(l.key, { qty: Math.max(1, l.qty - 1) })} aria-label={`Decrease quantity of ${l.name}`}><Minus size={14} /></button>
                       <span className="w-8 text-center text-sm" aria-live="polite">{l.qty}</span>
-                      <button className="grid h-10 w-10 place-items-center" onClick={() => update(l.key, { qty: l.qty + 1 })} aria-label={`Increase quantity of ${l.name}`}><Plus size={14} /></button>
+                      <button className="grid h-10 w-10 place-items-center" onClick={() => update(l.key, { qty: Math.min(MAX_QTY, l.qty + 1) })} disabled={l.qty >= MAX_QTY} aria-label={`Increase quantity of ${l.name}`}><Plus size={14} /></button>
                     </div>
                     <button onClick={() => remove(l.key)} className="py-2 text-xs link-underline" aria-label={`Remove ${l.name}`}>Remove</button>
                   </div>

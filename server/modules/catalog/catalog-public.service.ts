@@ -5,8 +5,9 @@ import { NotFoundError } from "@/server/lib/errors";
 import type { PublicAssetUrls } from "@/server/lib/public-asset-url";
 import { SPECIAL_COLLECTIONS, type CategoryDto, type ProductCardDto, type ProductDto, type ProductSort, type SpecialCollection, type StoreOptionsDto } from "@/shared/catalog";
 import { SlugSchema } from "@/shared/schemas/catalog";
-import { DEFAULT_LIST_LIMIT, listProducts, liveDiscount, MAX_LIST_LIMIT } from "./domain/product-listing";
-import type { CatalogReadRepository, CategoryRecord, ProductCardRecord, ProductRecord, StoreOptionsSource } from "./ports";
+import { fromPrice, unitPrice } from "@/server/modules/pricing";
+import { cardPrices, DEFAULT_LIST_LIMIT, listProducts, liveDiscount, MAX_LIST_LIMIT, type Purchasable } from "./domain/product-listing";
+import type { CatalogReadRepository, CategoryRecord, ProductCardRecord, ProductDetailRecord, ProductRecord, StoreOptionsSource } from "./ports";
 
 export interface CatalogPublicDeps {
   readonly db: DbOrTx;
@@ -29,6 +30,17 @@ export interface ListProductsQuery {
 }
 
 const isSlug = (slug: string): boolean => SlugSchema.safeParse(slug).success;
+
+/** Lowest and highest unit price on offer (cheapest size and colour vs dearest), for JSON-LD offers. */
+function priceRange(detail: ProductDetailRecord, discountPct: number | null): ProductDto["priceRange"] {
+  if (detail.sizes.length === 0 || detail.colours.length === 0) return null;
+  const sizes = detail.sizes.map((s) => s.priceCents);
+  const surcharges = detail.colours.map((c) => c.surchargeCents);
+  return {
+    lowCents: fromPrice(sizes, Math.min(...surcharges), discountPct),
+    highCents: unitPrice(Math.max(...sizes), Math.max(...surcharges), discountPct).price,
+  };
+}
 
 /**
  * Storefront reads (prompt 04). Anonymous callers are allowed: everything here is public. Only
@@ -130,15 +142,17 @@ export class CatalogPublicService {
       images: detail.images.map((i) => ({ url: this.d.assets.url(i.key), alt: i.alt })),
       categories: detail.categories, sizes: detail.sizes, colours: detail.colours,
       available: detail.sizes.length > 0 && detail.colours.length > 0,
+      priceRange: priceRange(detail, discountPct),
       seoTitle: p.seoTitle, seoDescription: p.seoDescription, updatedAt: p.updatedAt.toISOString(),
     };
   }
 
-  private cardDto(c: ProductCardRecord & { readonly fromPriceCents: number }): ProductCardDto {
+  private cardDto(c: Purchasable): ProductCardDto {
+    const { baseCents, saleCents } = cardPrices(c, this.d.clock.now());
     return {
       id: c.id, slug: c.slug, name: c.name, kind: c.kind, photoSlots: c.photoSlots, isNew: c.isNew,
       images: c.images.map((i) => ({ url: this.d.assets.url(i.key), alt: i.alt })),
-      discountPct: liveDiscount(c, this.d.clock.now()), fromPriceCents: c.fromPriceCents,
+      discountPct: liveDiscount(c, this.d.clock.now()), fromPriceCents: baseCents, fromSaleCents: saleCents,
       categoryIds: c.categoryIds, createdAt: c.createdAt.toISOString(),
     };
   }

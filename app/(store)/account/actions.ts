@@ -49,7 +49,7 @@ export async function requestEmailChangeAction(_prev: ActionState<{ newEmail: st
 
 export async function confirmEmailChangeAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await performCustomerAction({
-    name: "customer.email.change_confirm", schema: ConfirmEmailChangeInput, auth: "customer",
+    name: "customer.email.change_confirm", notifies: true, schema: ConfirmEmailChangeInput, auth: "customer",
     handler: async ({ container, rc, cookie }, input) => {
       cookie.set((await container.customers.account.confirmEmailChange(rc, input)).sessionToken);
     },
@@ -60,7 +60,7 @@ export async function confirmEmailChangeAction(_prev: ActionState, formData: For
 
 export async function changePasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await performCustomerAction({
-    name: "customer.password.change", schema: ChangePasswordInput, auth: "customer",
+    name: "customer.password.change", notifies: true, schema: ChangePasswordInput, auth: "customer",
     handler: async ({ container, rc, cookie }, input) => {
       cookie.set((await container.customers.account.changePassword(rc, input)).sessionToken);
     },
@@ -160,7 +160,7 @@ export async function deleteAccountAction(_prev: ActionState, formData: FormData
 /** Sends the verified slip upload for the customer's own bank-transfer order to staff. */
 export async function submitBankSlipAction(input: unknown): Promise<ActionResult<PaymentStateDto>> {
   const result = await performCustomerAction({
-    name: "payments.submit_slip", schema: SubmitBankSlipInput, auth: "customer",
+    name: "payments.submit_slip", notifies: true, schema: SubmitBankSlipInput, auth: "customer",
     handler: ({ container, rc }, data) => container.payments.offline.submitBankSlip(rc, data),
   }, input);
   if (result.ok) revalidatePath(`/account/orders/${result.data.orderNumber}`);

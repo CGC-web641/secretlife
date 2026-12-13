@@ -1,5 +1,6 @@
 import "server-only";
 import { handleRoute, type RouteOptions } from "./handle-route";
+import { flushOutboxSoon } from "./outbox-flush";
 
 /** Largest notify body accepted (PayHere's is well under 2 KB). */
 export const NOTIFY_MAX_BYTES = 16 * 1024;
@@ -34,6 +35,7 @@ export function payhereNotifyRoute(options: Partial<RouteOptions> = {}): (reques
       return reply(200, "OK");
     }
     await c.payments.notify.handle({ ...c.rc, actor: { type: "payhere" } }, form);
+    flushOutboxSoon(); // "payment received" emails go out within seconds
     return reply(200, "OK");
   });
 }

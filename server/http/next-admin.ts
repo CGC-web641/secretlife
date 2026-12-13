@@ -6,6 +6,7 @@ import type { z } from "zod";
 import { createRequestContainer, type Container } from "@/server/container";
 import type { AdminRole, RequestContext } from "@/server/domain/request-context";
 import type { ActionResult } from "@/server/lib/errors";
+import { flushOutboxSoon } from "./outbox-flush";
 import { runAction, type ActionDefinition, type ActionRuntime, type SessionCookie } from "./action";
 import { ADMIN_SESSION_COOKIE, ADMIN_SESSION_COOKIE_CLEAR, ADMIN_SESSION_COOKIE_OPTIONS } from "./admin-cookie";
 
@@ -28,6 +29,7 @@ async function runtime(): Promise<ActionRuntime> {
     headers: new Headers(await headers()),
     cookie: await sessionCookie(),
     createContainer: createRequestContainer,
+    flushOutbox: () => flushOutboxSoon(),
     resolveActor: async (container, raw) => (await container.auth.sessions.resolve(raw)).actor,
   };
 }

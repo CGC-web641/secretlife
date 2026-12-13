@@ -1,4 +1,5 @@
 import "server-only";
+import { outboxTokenContext } from "@/server/lib/outbox/outbox";
 import { enforceRateLimit } from "@/server/adapters/rate-limit/types";
 import type { CustomerId } from "@/server/domain/ids";
 import type { RequestContext } from "@/server/domain/request-context";
@@ -15,9 +16,9 @@ import type { ChangePasswordInput, ConfirmEmailChangeInput, CustomerProfileDto, 
 export const ACCOUNT_CHANGE_LIMIT = { limit: 5, windowSeconds: 60 * 60 } as const;
 const WRONG_PASSWORD = "That password isn't right.";
 
-/** Context for the old address in a `customer.email_changed` outbox message. */
+/** Context for the old address in an `account.email_changed` outbox message. */
 export function emailChangedContext(customerId: string): string {
-  return `outbox:customer.email_changed:${customerId}`;
+  return outboxTokenContext("account.email_changed", customerId);
 }
 
 export interface CustomerAccountDeps extends CustomerAuthDeps {
@@ -77,7 +78,7 @@ export class CustomerAccountService {
         throw new ConflictError("That email address is already used by another account.");
       }
       await this.d.audit.record(tx, rc, { action: "customer.email_changed", entityType: "customer", entityId: customer.id });
-      await this.d.outbox.enqueue(tx, { type: "customer.email_changed", payload: { customerId: customer.id, previousEmailEnc } });
+      await this.d.outbox.enqueue(tx, { type: "account.email_changed", payload: { customerId: customer.id, previousEmailEnc } });
       return this.d.sessions.replaceAll(tx, rc, customer.id);
     });
     return { sessionToken };
@@ -96,7 +97,7 @@ export class CustomerAccountService {
     const sessionToken = await this.d.tx.run(async (tx) => {
       await this.d.customers.setPassword(tx, customer.id, passwordHash, this.d.clock.now());
       await this.d.audit.record(tx, rc, { action: "customer.password.changed", entityType: "customer", entityId: customer.id });
-      await this.d.outbox.enqueue(tx, { type: "customer.password_changed", payload: { customerId: customer.id } });
+      await this.d.outbox.enqueue(tx, { type: "account.password_changed", payload: { customerId: customer.id } });
       return this.d.sessions.replaceAll(tx, rc, customer.id);
     });
     return { sessionToken };

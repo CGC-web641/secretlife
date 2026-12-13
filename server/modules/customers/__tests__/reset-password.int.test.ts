@@ -36,7 +36,7 @@ describe("forgot password", () => {
     expect((await h.c.customers.sessions.resolve(oldSession)).actor.type).toBe("anonymous");
     expect((await h.c.customers.sessions.resolve(sessionToken)).actor).toMatchObject({ type: "customer", id: customer.id });
     await expect(h.signIn({ ...customer, password: NEW_PASSWORD })).resolves.toBeTypeOf("string");
-    expect((await h.outboxMessages()).map((m) => m.type)).toEqual(["customer.password_changed"]);
+    expect((await h.outboxMessages()).map((m) => m.type)).toEqual(["account.password_changed"]);
     expect(await h.auditActions()).toContain("customer.password.reset");
   });
 

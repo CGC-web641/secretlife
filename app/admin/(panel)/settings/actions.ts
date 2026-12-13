@@ -32,7 +32,7 @@ export async function logoutAllAction(_prev: ActionState, formData: FormData): P
 
 export async function inviteUserAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await performAction({
-    name: "admin.user.invite", schema: InviteInput, auth: "staff",
+    name: "admin.user.invite", notifies: true, schema: InviteInput, auth: "staff",
     handler: async ({ container, rc }, input) => {
       await container.auth.onboarding.inviteUser(rc, input);
     },

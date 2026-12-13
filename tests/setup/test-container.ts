@@ -82,6 +82,7 @@ export function createTestPorts(db: Db, options: TestPortOptions = {}): TestPort
     assets: new StaticPublicAssetUrls("https://images.secretlife.test"),
     storagePrefix: "test",
     appUrl: "https://secretlife.test",
+    alertEmail: "alerts@secretlife.test",
   };
 }
 

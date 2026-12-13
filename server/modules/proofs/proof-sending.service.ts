@@ -10,7 +10,7 @@ import { outboxTokenContext } from "@/server/lib/outbox/outbox";
 import type { SecretBox } from "@/server/lib/secret-box";
 import { parseInput } from "@/server/lib/validation";
 import { ProofListInput, SendProofInput, type ProofSentDto, type StaffProofDto } from "@/shared/schemas/proofs";
-import { whatsappLink } from "@/shared/whatsapp";
+import { WHATSAPP_TEMPLATES, whatsappLink } from "@/shared/whatsapp";
 import type { ProofFiles, ProofOrders, ProofRecord, ProofRepository, ProofStaffGuard } from "./ports";
 
 /** A proof link works for 30 days, or until the proof is decided. */
@@ -65,7 +65,7 @@ export class ProofSendingService {
       });
       return next;
     });
-    const whatsappUrl = input.channel === "whatsapp" ? whatsappLink(order.phone, `${input.message}\n\n${proofLink(this.d.appUrl, token)}`) : null;
+    const whatsappUrl = input.channel === "whatsapp" ? whatsappLink(order.phone, WHATSAPP_TEMPLATES.proofSent({ message: input.message, link: proofLink(this.d.appUrl, token) })) : null;
     return { proofId, orderId: order.id, number: order.number, version, stage: "proof_sent", whatsappUrl };
   }
 

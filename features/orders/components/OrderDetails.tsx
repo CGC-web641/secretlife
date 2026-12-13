@@ -5,6 +5,7 @@ import { Check, Copy, Download, EyeOff, Gift, Mail, MapPin, MessageCircle, Phone
 import { formatLkr } from "@/shared/format";
 import { TEXT_FIELD_SHORT } from "@/shared/catalog";
 import type { StaffOrderDto, StaffOrderItemDto, StaffOrderPhotoDto } from "@/shared/schemas/orders";
+import { staffWhatsappAction } from "@/shared/whatsapp";
 import { downloadFiles, type OrderActionSet } from "../order-actions";
 import { Lightbox, type LightboxPhoto } from "./Lightbox";
 import { useOrderAction } from "./useOrderAction";
@@ -78,8 +79,11 @@ function ItemBlock({ item, onPhoto }: { item: StaffOrderItemDto; onPhoto: (p: St
   );
 }
 
-/** International format for wa.me, from a stored +94 number. */
-const whatsappNumber = (phone: string) => phone.replace(/\D/g, "");
+/** WhatsApp with a message that fits the order: tracking once shipped, a reminder for unpaid bank transfers. */
+function WhatsappButton({ order }: { order: StaffOrderDto }) {
+  const action = staffWhatsappAction(order);
+  return <a href={action.href} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-md bg-[#25D366]/10 px-2.5 text-xs font-medium text-[#0B6B5F]"><MessageCircle size={13} /> {action.label}</a>;
+}
 
 /** Delivery details. Masked orders say so instead of showing contact links. */
 export function ShipTo({ order }: { order: StaffOrderDto }) {
@@ -100,7 +104,7 @@ export function ShipTo({ order }: { order: StaffOrderDto }) {
         <>
           <p className="mt-2 flex items-center gap-2 text-neutral-700"><Phone size={15} className="text-neutral-500" aria-hidden /><a href={`tel:${order.customer.phone}`} className="inline-flex min-h-10 items-center hover:underline">{order.customer.phone}</a></p>
           <p className="mt-1 flex items-center gap-2 text-neutral-700"><Mail size={15} className="shrink-0 text-neutral-500" aria-hidden /><span className="break-all">{order.customer.email}</span></p>
-          <a href={`https://wa.me/${whatsappNumber(order.customer.phone)}`} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-md bg-[#25D366]/10 px-2.5 text-xs font-medium text-[#0B6B5F]"><MessageCircle size={13} /> WhatsApp customer</a>
+          <WhatsappButton order={order} />
         </>
       )}
     </div>

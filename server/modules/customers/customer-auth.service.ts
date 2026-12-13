@@ -108,7 +108,7 @@ export class CustomerAuthService {
       await this.d.customers.markEmailVerified(tx, customer.id, now);
       await this.d.customers.recordLogin(tx, customer.id, now);
       await this.d.audit.record(tx, rc, { action: "customer.password.reset", entityType: "customer", entityId: customer.id });
-      await this.d.outbox.enqueue(tx, { type: "customer.password_changed", payload: { customerId: customer.id } });
+      await this.d.outbox.enqueue(tx, { type: "account.password_changed", payload: { customerId: customer.id } });
       return this.d.sessions.replaceAll(tx, rc, customer.id);
     });
     return { sessionToken };

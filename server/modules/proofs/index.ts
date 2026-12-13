@@ -11,11 +11,13 @@ import type { ProofFiles, ProofOrders, ProofSettings, ProofStaffGuard } from "./
 import { ProofDecisionService } from "./proof-decision.service";
 import { ProofSendingService } from "./proof-sending.service";
 import { ProofStaffRecorder } from "./proof-staff-recorder";
+import { ProofNotesReader } from "./proof-notes";
 
 // Public surface of the proofs module (prompt 10). Other code imports only from here.
 export { PROOF_DECISION_RATE_LIMIT, ProofDecisionService } from "./proof-decision.service";
 export { PROOF_LINK_TTL_MS, proofLink, ProofSendingService } from "./proof-sending.service";
 export { ProofStaffRecorder } from "./proof-staff-recorder";
+export { ProofNotesReader } from "./proof-notes";
 export type { ProofFiles, ProofOrderItem, ProofOrders, ProofSettings, ProofStaffGuard } from "./ports";
 
 export interface ProofsServices {
@@ -25,6 +27,8 @@ export interface ProofsServices {
   readonly decisions: ProofDecisionService;
   /** Implements the orders module's `ProofDecisionRecorder` port. */
   readonly forOrders: ProofStaffRecorder;
+  /** Implements the notifications module's `NotificationProofs` port. */
+  readonly forNotifications: ProofNotesReader;
 }
 
 export interface ProofsModuleDeps {
@@ -52,5 +56,6 @@ export function createProofsModule(deps: ProofsModuleDeps): ProofsServices {
     sending: new ProofSendingService(base),
     decisions: new ProofDecisionService(base),
     forOrders: new ProofStaffRecorder(base),
+    forNotifications: new ProofNotesReader(base),
   };
 }

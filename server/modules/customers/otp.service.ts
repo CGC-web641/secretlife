@@ -20,7 +20,7 @@ import {
   OTP_TTL_MS,
   type OtpPurpose,
 } from "./domain/otp";
-import { otpEmail } from "./emails";
+import { otpEmail } from "@/server/modules/notifications";
 import type { OtpRecord, OtpRepository } from "./ports";
 
 /** Prompt 03B send limits (plus the 60 s cooldown) and a per-IP cap on guesses across emails. */

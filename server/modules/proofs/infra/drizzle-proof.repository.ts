@@ -23,6 +23,11 @@ export class DrizzleProofRepository implements ProofRepository {
     return row ? toRecord(row) : null;
   }
 
+  async findById(db: DbOrTx, id: string): Promise<ProofRecord | null> {
+    const [row] = await db.select().from(proofs).where(eq(proofs.id, id));
+    return row ? toRecord(row) : null;
+  }
+
   async latestForOrder(db: DbOrTx, orderId: string): Promise<ProofRecord | null> {
     const [row] = await db.select().from(proofs).where(eq(proofs.orderId, orderId)).orderBy(desc(proofs.version)).limit(1);
     return row ? toRecord(row) : null;

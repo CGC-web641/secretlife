@@ -10,7 +10,7 @@ import { validatePasswordPolicy } from "@/server/modules/identity-shared";
 import { CURRENT_MARKETING_CONSENT, CURRENT_PRIVACY_VERSION, CURRENT_TERMS } from "@/shared/legal/terms-versions";
 import { customerEmailFingerprint, type CustomerAuthDeps } from "./customer-deps";
 import { OTP_RESEND_COOLDOWN_MS } from "./domain/otp";
-import { accountExistsEmail } from "./emails";
+import { alreadyRegisteredEmail } from "@/server/modules/notifications";
 import { OTP_LIMITS } from "./otp.service";
 import type { PendingPurpose } from "./pending-verification";
 import type { AddressRepository, ConsentRepository } from "./ports";
@@ -24,6 +24,8 @@ export const REGISTER_LIMITS = {
 export const VERIFY_EXPIRED_MESSAGE = "Your code request has expired. Log in again to get a new code.";
 
 export interface CustomerRegistrationDeps extends CustomerAuthDeps {
+  /** The site's origin, for the log-in link in the "already registered" email. */
+  readonly appUrl: string;
   readonly addresses: AddressRepository;
   readonly consents: ConsentRepository;
   readonly human: HumanVerifier;
@@ -147,6 +149,6 @@ export class CustomerRegistrationService {
     const emailHash = await customerEmailFingerprint(email);
     await this.d.tx.run((tx) => this.d.audit.record(tx, rc, { action: "customer.register.duplicate", entityType: "customer", details: { emailHash } }));
     const allowed = await this.d.rateLimiter.hit(`otp-send:email:${email}`, OTP_LIMITS.sendPerEmail);
-    if (allowed.allowed) await this.d.email.send({ to: email, ...accountExistsEmail() });
+    if (allowed.allowed) await this.d.email.send({ to: email, ...alreadyRegisteredEmail(this.d.appUrl) });
   }
 }

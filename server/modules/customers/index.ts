@@ -16,6 +16,7 @@ import { CustomerAccountService } from "./customer-account.service";
 import { CustomerAddressService } from "./customer-address.service";
 import { CustomerAuthService } from "./customer-auth.service";
 import { CustomerGuard } from "./customer-guard";
+import { CustomerContactReader } from "./customer-contact";
 import { CustomerPrivacyService } from "./customer-privacy.service";
 import { CustomerRegistrationService } from "./customer-registration.service";
 import { CustomerSessionService } from "./customer-session.service";
@@ -29,8 +30,8 @@ import type { CustomerOrders } from "./ports";
 
 // Customer accounts (prompt 03B). Separate from staff auth: own tables, cookie, guard and pages.
 // Outbox messages for the notifications module:
-//   customer.password_changed {customerId}
-//   customer.email_changed    {customerId, previousEmailEnc} (SecretBox, emailChangedContext(id))
+//   account.password_changed {customerId}
+//   account.email_changed     {customerId, previousEmailEnc} (SecretBox, emailChangedContext(id))
 //   customer.deleted          {customerId} (uploads module schedules the photo clean-up)
 export { CustomerGuard, type CustomerActor } from "./customer-guard";
 export { CustomerAuthService, CUSTOMER_LOGIN_FAILED_MESSAGE, CUSTOMER_LOGIN_LIMITS, type CustomerLoginResult } from "./customer-auth.service";
@@ -54,6 +55,8 @@ export interface CustomersServices {
   readonly account: CustomerAccountService;
   readonly addresses: CustomerAddressService;
   readonly privacy: CustomerPrivacyService;
+  /** Implements the notifications module's `NotificationCustomers` port. */
+  readonly forNotifications: CustomerContactReader;
 }
 
 export interface CustomersModuleDeps {
@@ -70,6 +73,8 @@ export interface CustomersModuleDeps {
   /** HMAC with AUTH_SECRET, for OTP codes. */
   readonly hmac: Hmac;
   readonly human: HumanVerifier;
+  /** The site's origin (links in account emails). */
+  readonly appUrl: string;
   /** From the orders module: deletion checks, anonymising and export. */
   readonly orders: CustomerOrders;
 }
@@ -93,5 +98,6 @@ export function createCustomersModule(deps: CustomersModuleDeps): CustomersServi
     account: new CustomerAccountService(extend(auth, { guard })),
     addresses: new CustomerAddressService(extend(deps, { guard, addresses })),
     privacy: new CustomerPrivacyService(extend(auth, { guard, addresses, consents })),
+    forNotifications: new CustomerContactReader(customers),
   };
 }

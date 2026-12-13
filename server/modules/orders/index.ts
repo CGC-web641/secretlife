@@ -20,11 +20,13 @@ import { OrderQueryService } from "./order-query.service";
 import { OrderTransitions } from "./order-transitions";
 import { OrderWorkflowService } from "./order-workflow.service";
 import { ShippingService } from "./shipping.service";
+import { NotificationOrderAccess } from "./notification-order-access";
 import { ProofOrderAccess } from "./proof-order-access";
 import type { CustomerOrderFiles, OrderMediaLinks, OrderMediaRetention, OrderSettingsSource, OrderStaffGuard, ProofDecisionRecorder } from "./staff-ports";
 
 // Orders module: the customer's read side (prompt 03B), the ports checkout, payments and uploads
 // use, and the staff workflow (prompt 09).
+export { NotificationOrderAccess, type NotificationOrderRecord } from "./notification-order-access";
 export { CustomerOrderQueryService } from "./customer-order-query.service";
 export { OPEN_STAGES, SHIPPED_GRACE_MS } from "./customer-orders.adapter";
 export { allowedNextStages, canTransition, STAGE_TRANSITIONS, stageActorOf, type StageActor, type StageTransition } from "./domain/order-state-machine";
@@ -58,6 +60,8 @@ export interface OrdersServices {
   readonly forPayments: DrizzlePaymentOrderStore;
   /** The proofs module's `ProofOrders` port. */
   readonly forProofs: ProofOrderAccess;
+  /** The notifications module's `NotificationOrders` port. */
+  readonly forNotifications: NotificationOrderAccess;
 }
 
 export interface OrdersModuleDeps {
@@ -99,6 +103,7 @@ export function createOrdersModule(deps: OrdersModuleDeps): OrdersServices {
     forCheckout: new DrizzleCheckoutOrderStore(),
     forPayments: new DrizzlePaymentOrderStore(),
     forProofs: new ProofOrderAccess({ orders: reader, customerOrders: repository, transitions }),
+    forNotifications: new NotificationOrderAccess({ orders: reader, get settings() { return deps.settings; } }),
   };
 }
 

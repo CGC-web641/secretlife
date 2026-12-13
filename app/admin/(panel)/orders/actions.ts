@@ -48,7 +48,7 @@ export async function getMediaDownloadUrlAction(input: unknown): Promise<ActionR
 /** The bank transfer is in the account → paid, stage new. Owner only. */
 export async function verifyBankPaymentAction(input: unknown): Promise<ActionResult<PaymentStateDto>> {
   return performAction({
-    name: "payments.verify_bank", schema: VerifyBankPaymentInput, auth: "staff",
+    name: "payments.verify_bank", notifies: true, schema: VerifyBankPaymentInput, auth: "staff",
     handler: ({ container, rc }, data) => container.payments.offline.verifyBankPayment(rc, data),
   }, input);
 }
@@ -56,7 +56,7 @@ export async function verifyBankPaymentAction(input: unknown): Promise<ActionRes
 /** Refunds part or all of a card payment through PayHere. Owner only. */
 export async function refundAction(input: unknown): Promise<ActionResult<RefundResultDto>> {
   return performAction({
-    name: "payments.refund", schema: RefundInput, auth: "staff",
+    name: "payments.refund", notifies: true, schema: RefundInput, auth: "staff",
     handler: ({ container, rc }, data) => container.payments.refunds.refund(rc, data),
   }, input);
 }
@@ -104,12 +104,12 @@ export async function toggleProductionCheckAction(input: unknown): Promise<Actio
 
 /** production → shipped, with the courier and tracking number. */
 export async function shipOrderAction(input: unknown): Promise<ActionResult<StageChangeDto>> {
-  return performAction({ name: "orders.ship", schema: ShipInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.shipping.ship(rc, data) }, input);
+  return performAction({ name: "orders.ship", notifies: true, schema: ShipInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.shipping.ship(rc, data) }, input);
 }
 
 /** Cancels an order that hasn't shipped. Owner only. */
 export async function cancelOrderAction(input: unknown): Promise<ActionResult<CancelResultDto>> {
-  return performAction({ name: "orders.cancel", schema: CancelOrderInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.workflow.cancel(rc, data) }, input);
+  return performAction({ name: "orders.cancel", notifies: true, schema: CancelOrderInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.workflow.cancel(rc, data) }, input);
 }
 
 /** An internal note on the order's timeline (never shown to the customer). */
@@ -131,7 +131,7 @@ export async function exportOrdersAction(input: unknown): Promise<ActionResult<O
 
 /** Sends a new proof version for an order in design; returns the WhatsApp link for that channel. */
 export async function sendProofAction(input: unknown): Promise<ActionResult<ProofSentDto>> {
-  return performAction({ name: "proofs.send", schema: SendProofInput, auth: "staff", handler: ({ container, rc }, data) => container.proofs.sending.send(rc, data) }, input);
+  return performAction({ name: "proofs.send", notifies: true, schema: SendProofInput, auth: "staff", handler: ({ container, rc }, data) => container.proofs.sending.send(rc, data) }, input);
 }
 
 /** Every proof version of an order. */

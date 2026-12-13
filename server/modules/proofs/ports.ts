@@ -43,6 +43,7 @@ export interface ProofDecisionWrite {
 export interface ProofRepository {
   insert(tx: Tx, record: ProofRecord): Promise<void>;
   findByTokenHash(db: DbOrTx, tokenHash: string): Promise<ProofRecord | null>;
+  findById(db: DbOrTx, id: string): Promise<ProofRecord | null>;
   /** The highest version of the order's proofs, or null. */
   latestForOrder(db: DbOrTx, orderId: string): Promise<ProofRecord | null>;
   /** Every version, oldest first. */

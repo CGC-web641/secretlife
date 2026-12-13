@@ -6,6 +6,7 @@ import type { z } from "zod";
 import { createRequestContainer, type Container } from "@/server/container";
 import type { RequestContext } from "@/server/domain/request-context";
 import type { ActionResult } from "@/server/lib/errors";
+import { flushOutboxSoon } from "./outbox-flush";
 import { runAction, type ActionDefinition, type ActionRuntime, type SessionCookie } from "./action";
 import {
   CUSTOMER_COOKIE_CLEAR,
@@ -43,6 +44,7 @@ async function runtime(): Promise<ActionRuntime> {
     headers: new Headers(await headers()),
     cookie: await customerCookie(),
     createContainer: createRequestContainer,
+    flushOutbox: () => flushOutboxSoon(),
     resolveActor: async (container, raw) => (await container.customers.sessions.resolve(raw)).actor,
   };
 }

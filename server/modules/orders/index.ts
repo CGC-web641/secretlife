@@ -1,6 +1,11 @@
 import "server-only";
+import type { Clock } from "@/server/adapters/clock";
+import type { Random } from "@/server/adapters/random";
 import type { DbOrTx } from "@/server/db/client";
+import type { TransactionManager } from "@/server/db/transaction";
+import type { AuditLog } from "@/server/lib/audit/audit-log";
 import { extendDeps } from "@/server/lib/lazy-deps";
+import type { Outbox } from "@/server/lib/outbox/outbox";
 import type { CustomerOrders } from "@/server/modules/customers";
 import { CustomerOrdersAdapter } from "./customer-orders.adapter";
 import { CustomerOrderQueryService } from "./customer-order-query.service";
@@ -8,16 +13,39 @@ import { DrizzleCustomerOrderRepository } from "./infra/drizzle-customer-order.r
 import { DrizzleCheckoutOrderStore } from "./infra/drizzle-checkout-order.store";
 import { DrizzleOrderUploadAccess } from "./infra/drizzle-order-upload-access";
 import { DrizzlePaymentOrderStore } from "./infra/drizzle-payment-order.store";
+import { DrizzleStaffOrderReader } from "./infra/drizzle-staff-order.reader";
+import { DrizzleStaffOrderWriter } from "./infra/drizzle-staff-order.writer";
+import { OrderExportService } from "./order-export.service";
+import { OrderQueryService } from "./order-query.service";
+import { OrderTransitions } from "./order-transitions";
+import { OrderWorkflowService } from "./order-workflow.service";
+import { ShippingService } from "./shipping.service";
+import type { OrderMediaLinks, OrderMediaRetention, OrderSettingsSource, OrderStaffGuard } from "./staff-ports";
 
-// Orders module, customer read side only (prompt 03B). Checkout, the studio workflow, proofs and
-// payments (prompts 04+) add their services here.
+// Orders module: the customer's read side (prompt 03B), the ports checkout, payments and uploads
+// use, and the staff workflow (prompt 09).
 export { CustomerOrderQueryService } from "./customer-order-query.service";
 export { OPEN_STAGES, SHIPPED_GRACE_MS } from "./customer-orders.adapter";
+export { allowedNextStages, canTransition, STAGE_TRANSITIONS, stageActorOf, type StageActor, type StageTransition } from "./domain/order-state-machine";
+export { OrderExportService } from "./order-export.service";
+export { OrderQueryService } from "./order-query.service";
+export { OrderTransitions, STALE_ORDER_MESSAGE, type OrderRef, type StageMove } from "./order-transitions";
+export { CANCELLED_RETENTION_MS, OrderWorkflowService } from "./order-workflow.service";
+export { ShippingService } from "./shipping.service";
 export type { OrderStage } from "./ports";
+export type { OrderMediaLinks, OrderMediaRetention, OrderSettingsSource, OrderStaffGuard } from "./staff-ports";
 export * from "./schemas";
 
 export interface OrdersServices {
   readonly customerOrders: CustomerOrderQueryService;
+  /** Staff board, order view and overview. */
+  readonly query: OrderQueryService;
+  /** Studio stage changes, checklist, cancellation, notes. */
+  readonly workflow: OrderWorkflowService;
+  readonly shipping: ShippingService;
+  readonly export: OrderExportService;
+  /** Stage changes for the proofs module (prompt 10). */
+  readonly transitions: OrderTransitions;
   /** Implements the customers module's `CustomerOrders` port. */
   readonly forCustomers: CustomerOrders;
   /** Implements the uploads module's `OrderAccess` port. */
@@ -28,14 +56,40 @@ export interface OrdersServices {
   readonly forPayments: DrizzlePaymentOrderStore;
 }
 
-/** Wiring for the composition root. */
-export function createOrdersModule(deps: { readonly db: DbOrTx }): OrdersServices {
+export interface OrdersModuleDeps {
+  readonly db: DbOrTx;
+  readonly tx: TransactionManager;
+  readonly clock: Clock;
+  readonly random: Random;
+  readonly audit: AuditLog;
+  readonly outbox: Outbox;
+  /** From the auth module. */
+  readonly guard: OrderStaffGuard;
+  /** From the uploads module. */
+  readonly media: OrderMediaLinks;
+  readonly retention: OrderMediaRetention;
+  /** From the settings module. */
+  readonly settings: OrderSettingsSource;
+}
+
+/** Wiring for the composition root. Builds no connection until a service is used. */
+export function createOrdersModule(deps: OrdersModuleDeps): OrdersServices {
   const repository = new DrizzleCustomerOrderRepository();
+  const reader = new DrizzleStaffOrderReader();
+  const writer = new DrizzleStaffOrderWriter();
+  const transitions = new OrderTransitions(extendDeps(deps, { orders: writer }));
+  const staff = extendDeps(deps, { orders: reader, writes: writer, transitions });
   return {
     customerOrders: new CustomerOrderQueryService(extendDeps(deps, { orders: repository })),
+    query: new OrderQueryService(staff),
+    workflow: new OrderWorkflowService(staff),
+    shipping: new ShippingService(staff),
+    export: new OrderExportService(staff),
+    transitions,
     forCustomers: new CustomerOrdersAdapter(repository),
     forUploads: new DrizzleOrderUploadAccess(),
     forCheckout: new DrizzleCheckoutOrderStore(),
     forPayments: new DrizzlePaymentOrderStore(),
   };
 }
+

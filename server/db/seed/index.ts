@@ -19,6 +19,7 @@ const DEFAULT_SETTINGS: Readonly<Record<string, unknown>> = {
   free_delivery_threshold_cents: 1_200_000,
   delivery_fee_cents: 40_000,
   retention_days_photos: 90,
+  couriers: ["Koombiyo", "Domex", "Pronto", "Prompt Xpress", "Sri Lanka Post"],
   // TODO(client): is the business VAT-registered? Default: not registered, prices are final.
   vat_registered: false,
   vat_number: null,

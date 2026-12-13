@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type { DbOrTx, Tx } from "@/server/db/client";
 import { orderAddOns, orderEvents, orderItemPhotos, orderItems, orders } from "@/server/db/schema";
 import { actorRef } from "@/server/domain/request-context";

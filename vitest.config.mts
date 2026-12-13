@@ -62,7 +62,8 @@ export default defineConfig({
         "server/modules/checkout/**": { lines: 95, branches: 90 },
         // Payments (prompt 08): the only code that marks a card order paid.
         "server/modules/payments/**": { lines: 95, branches: 95 },
-        // Add as it lands: the orders state machine needs ≥ 95% lines.
+        // Orders (prompt 09): the state machine decides every stage change.
+        "server/modules/orders/domain/order-state-machine.ts": { lines: 100, branches: 100, functions: 100 },
       },
     },
   },

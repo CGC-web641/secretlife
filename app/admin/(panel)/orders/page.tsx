@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
-import { OrdersBoard, STAGES, type OrderStage } from "@/features/orders";
-import { requireAdminPage } from "@/server/http/next-admin";
-import { refundAction, retryRetrievalAction, verifyBankPaymentAction } from "./actions";
+import { isOrderStage, OrdersBoard, type OrderActionSet } from "@/features/orders";
+import { loadAsAdmin, requireAdminPage } from "@/server/http/next-admin";
+import type { OrderStage } from "@/shared/schemas/orders";
+import {
+  addOrderNoteAction, cancelOrderAction, exportOrdersAction, getMediaDownloadUrlAction, getOrderAction, listOrdersAction, orderPhotosAction,
+  recordApprovalAction, recordChangesAction, refundAction, retryRetrievalAction, shipOrderAction, startDesignAction, toggleProductionCheckAction,
+  verifyBankPaymentAction,
+} from "./actions";
 
-const PAYMENT_ACTIONS = {
-  verifyBankPayment: verifyBankPaymentAction,
-  refund: refundAction,
-  retryRetrieval: retryRetrievalAction,
+const PAYMENT_ACTIONS = { verifyBankPayment: verifyBankPaymentAction, refund: refundAction, retryRetrieval: retryRetrievalAction };
+
+const ORDER_ACTIONS: OrderActionSet = {
+  list: listOrdersAction, get: getOrderAction, startDesign: startDesignAction, recordChanges: recordChangesAction, recordApproval: recordApprovalAction,
+  toggleCheck: toggleProductionCheckAction, ship: shipOrderAction, cancel: cancelOrderAction, addNote: addOrderNoteAction, photos: orderPhotosAction,
+  mediaUrl: getMediaDownloadUrlAction, exportCsv: exportOrdersAction,
 };
 
 export const metadata: Metadata = { title: "Orders" };
@@ -17,6 +24,10 @@ type Props = { searchParams: Promise<{ stage?: string }> };
 export default async function OrdersPage({ searchParams }: Props) {
   await requireAdminPage();
   const { stage } = await searchParams;
-  const initial: OrderStage = STAGES.some((s) => s.id === stage) ? (stage as OrderStage) : "new";
-  return <OrdersBoard key={initial} initialStage={initial} paymentActions={PAYMENT_ACTIONS} />;
+  const initialStage: OrderStage = isOrderStage(stage) ? stage : "new";
+  const { initial, canExport } = await loadAsAdmin(async (c, rc) => ({
+    initial: await c.orders.query.list(rc, { stage: initialStage }),
+    canExport: rc.actor.type === "admin" && rc.actor.role === "owner",
+  }));
+  return <OrdersBoard key={initialStage} initialStage={initialStage} initial={initial} actions={ORDER_ACTIONS} paymentActions={PAYMENT_ACTIONS} canExport={canExport} />;
 }

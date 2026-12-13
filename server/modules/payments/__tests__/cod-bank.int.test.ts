@@ -1,6 +1,4 @@
-import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { orders } from "@/server/db/schema";
 import type { CustomerId } from "@/server/domain/ids";
 import { ConflictError, ForbiddenError, NotFoundError, RateLimitedError, UnauthorizedError, ValidationError } from "@/server/lib/errors";
 import { testRequestContext } from "@/tests/setup/test-container";
@@ -24,7 +22,6 @@ beforeEach(async () => {
 const bankOrder = (overrides: Parameters<PaymentsHarness["order"]>[0] = {}) => h.order({ method: "bank", ...overrides });
 const slip = async (orderId: string, overrides: Parameters<PaymentsHarness["f"]["makeUpload"]>[0] = {}) =>
   (await h.f.makeUpload({ purpose: "slip", ownerType: "order", ownerRef: orderId, mime: "application/pdf", width: null, height: null, ...overrides })).id;
-const ship = (id: string) => testDb.db.update(orders).set({ stage: "shipped" }).where(eq(orders.id, id));
 
 describe("submitBankSlip", () => {
   it("records the customer's verified slip and alerts staff", async () => {

@@ -1,9 +1,9 @@
-// Order helpers for the admin UI. The mock data itself lives in shared/mock-data/orders.ts
-// so the dev seed can use the same source. Orders (and their add-on prices) stay mock data until prompt 09.
+// Mock orders, still used by the overview's revenue, sales and "latest uploads" cards until the
+// reports module lands (TODO(prompt-13)). The orders board itself reads real data (prompt 09).
 import { addOns } from "@/shared/mock-data/catalog";
-import type { Order } from "@/shared/mock-data/orders";
+import { orders, type Order } from "@/shared/mock-data/orders";
 
-export * from "@/shared/mock-data/orders";
+export const mockOrders: readonly Order[] = orders;
 
-export const orderTotal = (o: Order) =>
+export const mockOrderTotal = (o: Order) =>
   o.items.reduce((a, i) => a + i.price * i.qty, 0) + o.shippingFee + o.addOns.reduce((a, n) => a + (addOns.find((x) => x.name === n)?.price ?? 0), 0);

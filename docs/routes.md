@@ -94,7 +94,7 @@ The browser asks for a signed PUT URL, uploads the file **straight to R2** (the 
 | POST | `/api/uploads/complete` | the uploader only (same cart, or the order's customer); others 403 | yes | covered by sign | 4 KiB | `private, no-store` | Size check, magic bytes (first 4 KiB), dimensions 200–12,000 px, re-encode (EXIF/GPS stripped), 400 px WebP thumbnail, sha256. A failure rejects the row, deletes the object and returns 400 with a message for the customer. Idempotent. `quality.lowResolution` when `printSize` is sent (150 dpi). |
 | POST | `/api/admin/uploads/sign` | staff: proofs designer or owner; catalogue images owner | yes | 60 / h per IP | 4 KiB | `private, no-store` | Same as the store route, staff cookie only. Never accepts the cart owner. |
 | POST | `/api/admin/uploads/complete` | the staff member who started the upload | yes | covered by sign | 4 KiB | `private, no-store` | Catalogue images are re-encoded to WebP (≤ 2000 px) and moved to the public bucket (ADR 0012). |
-| ACTION | `getMediaDownloadUrlAction` (`/admin/orders`) | staff (designer, owner) | yes | none | 16 KiB | no-store | 10-minute signed link named `SL2052_item1_photo1.jpg` (or `SL2052_slip.pdf`), audited `media.downloaded`. Catalogue images return their public URL. |
+| ACTION | `getMediaDownloadUrlAction` (`/admin/orders`: lightbox originals) | staff (designer, owner) | yes | none | 16 KiB | no-store | 10-minute signed link named `SL2052_item1_photo1.jpg` (or `SL2052_slip.pdf`), audited `media.downloaded`. Catalogue images return their public URL. |
 
 Server-only methods (no route): `attachToOrder` (checkout, prompt 07, inside the order transaction), `markForDeletion` and `purgeDue` (retention job, prompt 12; system actor only).
 
@@ -109,6 +109,26 @@ Checkout needs a **verified customer session** (no guest checkout). The actions 
 | GET | `/api/account/orders/[number]/status` | customer (owner only; another customer's order or an unknown number: 404; no session: 401) | n/a (read) | 60 / min per IP | none | `private, no-store` | `{ data: { paymentStatus, stage } }` for the return page's polling. POST, PUT, PATCH and DELETE answer 405 (`Allow: GET`). |
 
 **Pages:** `/checkout` (verified customer; pre-fills the account name, email, default address and the last order's phone; "Load sample cart" only outside production) and `/checkout/success?order=<number>` (owner only, 404 otherwise; `noindex`, `no-referrer`; bank details and the slip link for bank transfers).
+
+## Order workflow (prompt 09)
+
+Staff actions on `/admin/orders`, defined in `app/admin/(panel)/orders/actions.ts`. Each one uses `performAction` (`runAction` contract: same-origin, 16 KiB body limit, strict schema from `shared/schemas/orders.ts`, staff session checked before any work, `{ ok:false }` errors with a `requestId`). The orders services check the role again and the state machine (`server/modules/orders/domain/order-state-machine.ts`) checks the transition. A stage change is a conditional `UPDATE … WHERE stage = :from`; losing a race answers 409 and the board asks for a refresh.
+
+| Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
+|---|---|---|---|---|---|---|---|
+| ACTION | `listOrdersAction` | staff (designer, owner) | yes | none | 16 KiB | no-store | One stage, sorted by needed-by date (no date last), then oldest first; keyset cursor; `q` searches number, name, phone (any format) and city. Counts per stage for the tabs. Designers see masked names outside the studio stages. |
+| ACTION | `getOrderAction` | staff (designer, owner) | yes | none | 16 KiB | no-store | Full order: items, 10-minute thumbnail links, add-ons, payment, checklist, shipment, timeline, couriers, `allowedNextStages`. Designers get masked contact details for unpaid and cancelled orders, and for orders shipped more than 30 days ago. 404 unknown. |
+| ACTION | `startDesignAction` | staff | yes | none | 16 KiB | no-store | `new → designing`. Audit + order event. |
+| ACTION | `recordChangesAction` | staff | yes | none | 16 KiB | no-store | `proof_sent → designing` with the customer's request (10–1000 chars). |
+| ACTION | `recordApprovalAction` | staff | yes | none | 16 KiB | no-store | `proof_sent → production` with how the customer approved (5–1000 chars). |
+| ACTION | `toggleProductionCheckAction` | staff | yes | none | 16 KiB | no-store | Ticks or unticks printed / framed / quality checked / packed. Production stage only (409 otherwise). |
+| ACTION | `shipOrderAction` | staff | yes | none | 16 KiB | no-store | `production → shipped`. All four checks done, a courier from settings, tracking `^[A-Z0-9-]{6,30}$` (upper-cased). One shipment per order (409). Queues `order.shipped` when `notifyCustomer`. Photos marked for deletion 90 days later (`retention_days_photos`). |
+| ACTION | `cancelOrderAction` | **owner** (designer 403) | yes | none | 16 KiB | no-store | Any stage before `shipped`, with a reason (3–300 chars). Queues `order.cancelled`; photos deleted after 7 days. `refundSuggested` for paid orders (the refund itself is `refundAction`). |
+| ACTION | `addOrderNoteAction` | staff | yes | none | 16 KiB | no-store | Internal note (1–2000 chars) as an order event of type `note`; audited `order.note_added`. Never shown to customers. |
+| ACTION | `orderPhotosAction` | staff | yes | none | 16 KiB | no-store | 10-minute links to every customer photo, in item and slot order, named `SL2052_item1_photo1.jpg`. The browser downloads them one by one (no server zip). Each link audited `media.downloaded`, the batch `orders.photos_downloaded`. |
+| ACTION | `exportOrdersAction` | **owner** (designer 403) | yes | none | 16 KiB | no-store | CSV of orders placed between two Colombo dates (inclusive). Order-level columns only, no photo links; cells starting `= + - @` (and tab / CR) get a `'` prefix. Audited `orders.exported` with the range and row count. |
+
+**Pages:** `/admin/orders?stage=<stage>` (staff; loads the first page on the server) and `/admin` (overview: real stage counts and occasion deadlines through `orders.query.overview`).
 
 ## Payments (prompt 08)
 

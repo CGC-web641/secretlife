@@ -131,6 +131,18 @@ function wireCheckout(
 }
 
 /** Payments needs the order store, the slip lookup and both realms' guards. */
+function wireOrders(
+  ports: Ports,
+  m: { readonly auth: () => AuthServices; readonly uploads: () => UploadsServices; readonly settings: () => SettingsServices },
+): OrdersServices {
+  return createOrdersModule(extendDeps(ports, {
+    get guard() { return m.auth().guard; },
+    get media() { return m.uploads().access; },
+    get retention() { return m.uploads().lifecycle; },
+    get settings() { return m.settings().forOrders; },
+  }));
+}
+
 function wirePayments(
   ports: Ports,
   m: { readonly auth: () => AuthServices; readonly customers: () => CustomersServices; readonly orders: () => OrdersServices; readonly uploads: () => UploadsServices },
@@ -154,7 +166,7 @@ function wirePayments(
 export function wireServices(ports: Ports): Services {
   const health = lazy(() => createHealthModule(ports).health);
   const auth = lazy(() => createAuthModule(ports));
-  const orders = lazy(() => createOrdersModule(ports));
+  const orders: () => OrdersServices = lazy(() => wireOrders(ports, { auth, uploads, settings }));
   const customers = lazy(() => createCustomersModule(extendDeps(ports, { get orders() { return orders().forCustomers; } })));
   // Catalog and settings each need a small port from the other; the getters resolve on first use.
   const catalog: () => CatalogServices = lazy(() =>

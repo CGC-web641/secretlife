@@ -1,6 +1,8 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { NotFoundError, UnauthorizedError } from "@/server/lib/errors";
 import { BANK_DETAILS_DEFAULT } from "@/server/modules/settings";
+import { orders as ordersTable } from "@/server/db/schema";
 import { createTestDb, type TestDb } from "@/tests/setup/test-db";
 import { testRequestContext } from "@/tests/setup/test-container";
 import { createCheckoutHarness, type CheckoutHarness } from "./checkout-harness";
@@ -30,7 +32,7 @@ describe("getOrderForCustomer", () => {
       number, paymentMethod: "cod", paymentStatus: "pending", stage: "awaiting_payment",
       items: [{ productName: "Classic Photo Frame", sizeLabel: expect.any(String), colourName: expect.any(String), qty: 1 }],
       totals: { subtotalCents: 549_000, addonsCents: 0, shippingCents: 40_000, discountCents: 0, totalCents: 589_000 },
-      neededBy: "2026-02-01", bank: null,
+      neededBy: "2026-02-01", bank: null, slipOrderId: null,
     });
     const json = JSON.stringify(view);
     for (const secret of ["Temple Road", "@example.test", "+9477", "uploadId", "photo"]) expect(json).not.toContain(secret);
@@ -42,6 +44,15 @@ describe("getOrderForCustomer", () => {
     await h.setting("bank_transfer_details", { bank: "Sampath Bank", branch: "Kandy", accountName: "Secret Life", accountNumber: "0001 2345 6789" });
     expect((await h.c.checkout.status.getOrderForCustomer(h.rc, number)).bank).toMatchObject({ bank: "Sampath Bank", accountNumber: "0001 2345 6789" });
     expect((await h.c.checkout.status.getOrderForCustomer(h.rc, await order("card"))).bank).toBeNull();
+  });
+
+  it("gives the order id for a slip upload only while a bank-transfer order is unpaid", async () => {
+    const number = await order("bank");
+    const [row] = (await h.orders()).filter((o) => o.number === number);
+    expect((await h.c.checkout.status.getOrderForCustomer(h.rc, number)).slipOrderId).toBe(row?.id);
+    await h.c.ports.db.update(ordersTable).set({ paymentStatus: "paid", stage: "new" }).where(eq(ordersTable.number, number));
+    expect((await h.c.checkout.status.getOrderForCustomer(h.rc, number)).slipOrderId).toBeNull();
+    expect((await h.c.checkout.status.getOrderForCustomer(h.rc, await order("card"))).slipOrderId).toBeNull();
   });
 
   it("answers 404 for another customer's order, a missing number and a malformed one alike", async () => {

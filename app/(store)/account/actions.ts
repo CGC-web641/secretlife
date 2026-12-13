@@ -16,7 +16,8 @@ import {
 } from "@/server/modules/customers";
 import { performCustomerAction } from "@/server/http/next-customer";
 import { loginPath } from "@/server/http/customer-gate";
-import type { ActionState } from "@/shared/action-result";
+import type { ActionResult, ActionState } from "@/shared/action-result";
+import { SubmitBankSlipInput, type PaymentStateDto } from "@/shared/schemas/payments";
 
 // Account actions (`auth: "customer"`): a customer session is required before any work, and each
 // service method checks the actor again and scopes every lookup to that customer.
@@ -153,5 +154,15 @@ export async function deleteAccountAction(_prev: ActionState, formData: FormData
     },
   }, formData);
   if (result.ok) redirect("/?account=deleted");
+  return result;
+}
+
+/** Sends the verified slip upload for the customer's own bank-transfer order to staff. */
+export async function submitBankSlipAction(input: unknown): Promise<ActionResult<PaymentStateDto>> {
+  const result = await performCustomerAction({
+    name: "payments.submit_slip", schema: SubmitBankSlipInput, auth: "customer",
+    handler: ({ container, rc }, data) => container.payments.offline.submitBankSlip(rc, data),
+  }, input);
+  if (result.ok) revalidatePath(`/account/orders/${result.data.orderNumber}`);
   return result;
 }

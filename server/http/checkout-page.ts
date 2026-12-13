@@ -47,3 +47,10 @@ export async function loadOrderForCustomer(returnTo: string, number: string): Pr
       throw error;
     }));
 }
+
+/** The customer's own card order (return and cancel pages), or null for anything else, including a malformed number. */
+export async function loadCardOrderForCustomer(returnTo: string, number: string): Promise<CustomerOrderStatusDto | null> {
+  if (!/^SL[0-9]{1,10}$/.test(number)) return null;
+  const order = await loadOrderForCustomer(returnTo, number);
+  return order?.paymentMethod === "card" ? order : null;
+}

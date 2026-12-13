@@ -11,6 +11,7 @@ import { JsquashImageProcessor } from "@/server/adapters/image/jsquash";
 import { nodeJsquashWasm } from "@/server/adapters/image/jsquash-node-loader";
 import type { ImageProcessor } from "@/server/adapters/image/types";
 import { FakePayHereClient } from "@/server/adapters/payhere/fake";
+import { HttpPayHereClient } from "@/server/adapters/payhere/http";
 import type { PayHereClient } from "@/server/adapters/payhere/types";
 import { CryptoRandom, type Random } from "@/server/adapters/random";
 import { PostgresRateLimiter } from "@/server/adapters/rate-limit/postgres";
@@ -40,6 +41,7 @@ import { createCustomersModule, type CustomersServices } from "@/server/modules/
 import { createHealthModule, type HealthService } from "@/server/modules/health";
 import { createPasswordHasher, type PasswordHasher } from "@/server/modules/identity-shared";
 import { createOrdersModule, type OrdersServices } from "@/server/modules/orders";
+import { createPaymentsModule, PAYHERE_CHECKOUT_URL, type PaymentsServices, type PayHereConfig } from "@/server/modules/payments";
 import { createPricingModule, type PricingServices } from "@/server/modules/pricing";
 import { createSettingsModule, type SettingsServices } from "@/server/modules/settings";
 import { createUploadsModule, type UploadsServices } from "@/server/modules/uploads";
@@ -55,6 +57,8 @@ export interface Ports {
   readonly image: ImageProcessor;
   readonly email: EmailAdapter;
   readonly payhere: PayHereClient;
+  /** PayHere merchant settings (server-only); null when not configured (local development). */
+  readonly payhereConfig: PayHereConfig | null;
   readonly rateLimiter: RateLimiter;
   readonly audit: AuditLog;
   readonly outbox: Outbox;
@@ -84,6 +88,7 @@ export interface Services {
   readonly pricing: PricingServices;
   readonly uploads: UploadsServices;
   readonly checkout: CheckoutServices;
+  readonly payments: PaymentsServices;
 }
 
 export interface Container extends Services {
@@ -108,6 +113,7 @@ function wireCheckout(
   m: {
     readonly customers: () => CustomersServices; readonly orders: () => OrdersServices; readonly catalog: () => CatalogServices;
     readonly settings: () => SettingsServices; readonly pricing: () => PricingServices; readonly uploads: () => UploadsServices;
+    readonly payments: () => PaymentsServices;
   },
 ): CheckoutServices {
   return createCheckoutModule(extendDeps(ports, {
@@ -119,8 +125,25 @@ function wireCheckout(
     get settings() { return m.settings().forCheckout; },
     get quotes() { return m.pricing().quotes; },
     get photos() { return m.uploads().lifecycle; },
-    // TODO(prompt-08): the payments module's card payment starter.
-    cardPayments: new PendingCardPaymentStarter(),
+    // Without merchant settings (local development) card orders wait on the account page.
+    get cardPayments() { return ports.payhereConfig ? m.payments().card : new PendingCardPaymentStarter(); },
+  }));
+}
+
+/** Payments needs the order store, the slip lookup and both realms' guards. */
+function wirePayments(
+  ports: Ports,
+  m: { readonly auth: () => AuthServices; readonly customers: () => CustomersServices; readonly orders: () => OrdersServices; readonly uploads: () => UploadsServices },
+): PaymentsServices {
+  return createPaymentsModule(extendDeps(ports, {
+    get config() {
+      if (!ports.payhereConfig) throw new InternalError("PayHere merchant settings are not set");
+      return ports.payhereConfig;
+    },
+    get orders() { return m.orders().forPayments; },
+    get slips() { return m.uploads().forPayments; },
+    get staff() { return m.auth().guard; },
+    get customers() { return m.customers().guard; },
   }));
 }
 
@@ -150,7 +173,8 @@ export function wireServices(ports: Ports): Services {
       get limits() { return settings().uploads; },
     })),
   );
-  const checkout = lazy(() => wireCheckout(ports, { customers, orders, catalog, settings, pricing, uploads }));
+  const payments: () => PaymentsServices = lazy(() => wirePayments(ports, { auth, customers, orders, uploads }));
+  const checkout = lazy(() => wireCheckout(ports, { customers, orders, catalog, settings, pricing, uploads, payments }));
   return {
     get health() { return health(); },
     get auth() { return auth(); },
@@ -161,6 +185,7 @@ export function wireServices(ports: Ports): Services {
     get pricing() { return pricing(); },
     get uploads() { return uploads(); },
     get checkout() { return checkout(); },
+    get payments() { return payments(); },
   };
 }
 
@@ -192,6 +217,23 @@ export function createEmail(env: Env, print: (line: string) => void = (line) => 
   if (env.EMAIL_DRIVER === "memory") return withDevConsole(env.APP_ENV, new MemoryEmailAdapter(), print);
   if (!env.RESEND_API_KEY || !env.EMAIL_FROM) throw new InternalError("Resend settings are not set");
   return new ResendEmailAdapter({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM });
+}
+
+function createPayHere(env: Env, clock: Clock): PayHereClient {
+  if (env.PAYHERE_DRIVER === "fake") return new FakePayHereClient();
+  if (!env.PAYHERE_APP_ID || !env.PAYHERE_APP_SECRET) throw new InternalError("PayHere API credentials are not set");
+  return new HttpPayHereClient({ mode: env.PAYHERE_MODE, appId: env.PAYHERE_APP_ID, appSecret: env.PAYHERE_APP_SECRET }, clock);
+}
+
+/** Merchant settings for the checkout form and notify check; null until both are set. */
+export function payhereConfig(env: Env): PayHereConfig | null {
+  if (!env.PAYHERE_MERCHANT_ID || !env.PAYHERE_MERCHANT_SECRET) return null;
+  return {
+    merchantId: env.PAYHERE_MERCHANT_ID,
+    merchantSecret: env.PAYHERE_MERCHANT_SECRET,
+    checkoutUrl: PAYHERE_CHECKOUT_URL[env.PAYHERE_MODE],
+    appUrl: env.APP_URL.replace(/\/+$/, ""),
+  };
 }
 
 function isDeployed(env: Env): boolean {
@@ -228,9 +270,7 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
   const rateLimiter = lazy(() => new PostgresRateLimiter(db(), clock));
   // TODO(deploy): Workers can't read node_modules; they need a loader that imports the .wasm files (ADR 0012).
   const image = lazy(() => (isDeployed(env) ? notBuiltYet("ImageProcessor (Workers WASM loader)", "deployment") : new JsquashImageProcessor(nodeJsquashWasm(process.cwd()))));
-  const payhere = lazy(() =>
-    env.PAYHERE_DRIVER === "http" ? notBuiltYet("PayHereClient", "payments") : new FakePayHereClient(),
-  );
+  const payhere = lazy(() => createPayHere(env, clock));
   const audit = new DrizzleAuditLog(clock, random);
   const outbox = new DrizzleOutbox(clock, random);
   const { secretBox, hmac } = keyedPorts(env, random);
@@ -246,6 +286,7 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
     get rateLimiter() { return rateLimiter(); },
     get image() { return image(); },
     get payhere() { return payhere(); },
+    payhereConfig: payhereConfig(env),
     get secretBox() { return secretBox(); },
     get hmac() { return hmac(); },
     clock, random, log, audit, outbox, hasher, human, cache, assets,

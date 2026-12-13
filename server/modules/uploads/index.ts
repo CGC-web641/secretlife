@@ -13,6 +13,7 @@ import type { PublicAssetUrls } from "@/server/lib/public-asset-url";
 import { DrizzleCatalogImageSource } from "./infra/drizzle-catalog-image.source";
 import { DrizzleUploadRepository } from "./infra/drizzle-upload.repository";
 import { MediaAccessService } from "./media-access.service";
+import { OrderSlipLookup } from "./order-slip-lookup";
 import type { OrderAccess, StaffGuard, UploadLimitsSource } from "./ports";
 import { UploadCompletionService } from "./upload-completion.service";
 import { UploadLifecycleService } from "./upload-lifecycle.service";
@@ -36,6 +37,8 @@ export interface UploadsServices {
   readonly lifecycle: UploadLifecycleService;
   /** The catalog module's `CatalogImageSource` port. */
   readonly forCatalog: DrizzleCatalogImageSource;
+  /** The payments module's `SlipUploads` port. */
+  readonly forPayments: OrderSlipLookup;
 }
 
 export interface UploadsModuleDeps {
@@ -68,5 +71,6 @@ export function createUploadsModule(deps: UploadsModuleDeps): UploadsServices {
     access: new MediaAccessService(base),
     lifecycle: new UploadLifecycleService(base),
     forCatalog: new DrizzleCatalogImageSource(),
+    forPayments: new OrderSlipLookup(uploads),
   };
 }

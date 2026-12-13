@@ -9,6 +9,8 @@ import type { CheckoutOrderStore, CheckoutSettingsSource, StoredOrder } from "./
 /** The return page polls every few seconds: 60 a minute per IP. */
 export const ORDER_STATUS_RATE_LIMIT = { limit: 60, windowSeconds: 60 } as const;
 const ORDER_NUMBER = /^SL[0-9]{1,10}$/;
+/** Payment states in which a bank-transfer customer can still send a slip. */
+const SLIP_OPEN: readonly string[] = ["pending", "expired"];
 
 export interface OrderStatusDeps {
   readonly db: DbOrTx;
@@ -39,6 +41,7 @@ export class OrderStatusService {
       number: order.number, paymentMethod: order.paymentMethod, paymentStatus: order.paymentStatus, stage: order.stage, items,
       totals: { subtotalCents: order.subtotalCents, addonsCents: order.addonsCents, shippingCents: order.shippingCents, discountCents: order.discountCents, totalCents: order.totalCents },
       neededBy: order.neededBy, bank,
+      slipOrderId: order.paymentMethod === "bank" && SLIP_OPEN.includes(order.paymentStatus) && order.stage !== "cancelled" ? order.id : null,
     };
   }
 

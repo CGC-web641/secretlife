@@ -9,6 +9,7 @@ import { orders as seed, orderTotal, STAGES, type Order, type OrderStage } from 
 import { TEXT_FIELD_SHORT, type TextField } from "@/shared/catalog";
 import { Modal, PageHeader } from "@/components/ui/admin";
 import { useDismiss } from "@/components/ui/useDismiss";
+import { PaymentActions, type PaymentActionSet, type PaymentMethodView } from "./PaymentActions";
 
 const COURIERS = ["Koombiyo", "Domex", "Pronto", "Prompt Xpress", "Sri Lanka Post"];
 // Always format in Sri Lanka time so the server-rendered HTML and the browser agree (no hydration mismatch),
@@ -24,7 +25,9 @@ const downloadAll = (files: { src: string; name: string }[]) => files.forEach(({
 }, i * 250));
 const addressLines = (o: Order) => [o.shipping.address, o.shipping.apartment, o.shipping.city, o.shipping.district, o.shipping.postalCode].filter(Boolean) as string[];
 
-export function OrdersBoard({ initialStage }: { initialStage: OrderStage }) {
+const METHOD: Record<Order["payment"], PaymentMethodView> = { "Cash on Delivery": "cod", Card: "card", "Bank Transfer": "bank" };
+
+export function OrdersBoard({ initialStage, paymentActions }: { initialStage: OrderStage; paymentActions?: PaymentActionSet }) {
   const [list, setList] = useState<Order[]>(seed);
   const [tab, setTab] = useState<OrderStage>(initialStage);
   const [notice, setNotice] = useState<{ number: string; stage: OrderStage } | null>(null);
@@ -71,12 +74,15 @@ export function OrdersBoard({ initialStage }: { initialStage: OrderStage }) {
       <div className="space-y-4">
         {shown.map((o) => (
           <OrderCard key={o.id} o={o} onPhoto={setLightbox}
-            actions={<StageActions o={o}
-              onStart={() => move(o, "designing")}
-              onProof={() => setProofFor(o)}
-              onApproved={() => move(o, "production")}
-              onChanges={() => setChangesFor(o)}
-              onShip={() => setShipFor(o)} />} />
+            actions={<>
+              <StageActions o={o}
+                onStart={() => move(o, "designing")}
+                onProof={() => setProofFor(o)}
+                onApproved={() => move(o, "production")}
+                onChanges={() => setChangesFor(o)}
+                onShip={() => setShipFor(o)} />
+              {paymentActions && <PaymentActions orderNumber={o.number} method={METHOD[o.payment]} actions={paymentActions} />}
+            </>} />
         ))}
         {!shown.length && <div className="card p-12 text-center text-sm text-neutral-500">No orders in this stage.</div>}
       </div>

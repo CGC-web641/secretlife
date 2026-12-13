@@ -156,6 +156,8 @@ export interface CustomerOrderStatusDto {
   readonly neededBy: string | null;
   /** Only for bank-transfer orders. */
   readonly bank: BankDetailsDto | null;
+  /** The order id to attach a bank slip to: only for an unpaid bank-transfer order (the owner's own). */
+  readonly slipOrderId: string | null;
 }
 
 export interface OrderPaymentStatusDto {

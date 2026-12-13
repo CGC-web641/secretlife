@@ -60,7 +60,9 @@ export default defineConfig({
         "server/modules/pricing/**": { lines: 95, branches: 95 },
         // Checkout (prompt 07): order creation and the customer's order view.
         "server/modules/checkout/**": { lines: 95, branches: 90 },
-        // Add as these modules land: payments and orders/state-machine need ≥ 95% lines.
+        // Payments (prompt 08): the only code that marks a card order paid.
+        "server/modules/payments/**": { lines: 95, branches: 95 },
+        // Add as it lands: the orders state machine needs ≥ 95% lines.
       },
     },
   },

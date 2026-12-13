@@ -43,9 +43,9 @@ describe("createOrder", () => {
     expect(item).toMatchObject({ productName: "Classic Photo Frame", sizeDims: "12 × 16 in", colourHex: "#1d1d1d", unitPriceCents: 549_000, qty: 2, personalisation: { names: "Nimali & Kasun" } });
   });
 
-  it("starts a card payment (stub until prompt 08) and expires in 24 hours", async () => {
+  it("starts a card payment on PayHere's hosted page and expires in 24 hours", async () => {
     const result = await place({ paymentMethod: "card" }, [await h.line()]);
-    expect(result.next).toEqual({ type: "redirect", url: `/account/orders/${result.orderNumber}` });
+    expect(result.next).toMatchObject({ type: "payhere", url: "https://sandbox.payhere.lk/pay/checkout", fields: { order_id: `${result.orderNumber}-1` } });
     const [order] = await h.orders();
     expect(order?.expiresAt?.getTime()).toBe(h.c.ports.clock.now().getTime() + 24 * HOUR);
   });

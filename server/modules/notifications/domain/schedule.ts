@@ -1,3 +1,4 @@
+import "server-only";
 // When an outbox message is (re)tried. Pure functions over UTC dates.
 
 const MINUTE = 60_000;

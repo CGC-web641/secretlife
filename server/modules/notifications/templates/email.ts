@@ -1,3 +1,4 @@
+import "server-only";
 import { InternalError } from "@/server/lib/errors";
 
 // Email building blocks (ADR 0018: plain TypeScript templates, no React Email). Every template is a

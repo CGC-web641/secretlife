@@ -43,6 +43,13 @@
       "when": 1797179511245,
       "tag": "0005_proof_previews",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797227992721,
+      "tag": "0006_cloudy_kat_farrell",
+      "breakpoints": true
     }
   ]
 }

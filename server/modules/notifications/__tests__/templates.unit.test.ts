@@ -65,9 +65,10 @@ describe("email templates", () => {
   });
 
   it("escapes customer-controlled values (<script>, quotes, &)", () => {
-    const email = orderShippedEmail(view({ contactName: `<script>alert("x")</script> & 'Co'`, shipment: { courier: `Dom"ex<b>`, tracking: "KB&1", trackingUrl: null } }));
+    const email = orderShippedEmail(view({ contactName: `<script>alert("x")</script>&'Co' Perera`, shipment: { courier: `Dom"ex<b>`, tracking: "KB&1", trackingUrl: null } }));
+    // The greeting uses the first word of the name only, so the attack sits in that word.
     expect(email.html).not.toContain("<script>");
-    expect(email.html).toContain("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; &#39;Co&#39;");
+    expect(email.html).toContain("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;&amp;&#39;Co&#39;");
     expect(email.html).toContain("Dom&quot;ex&lt;b&gt;");
     expect(email.html).toContain("KB&amp;1");
   });

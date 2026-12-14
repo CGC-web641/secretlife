@@ -21,6 +21,7 @@ export const NOTIFICATION_DEFAULTS = { supportEmail: "hello@secretlife.lk", what
 
 const KEYS = { supportEmail: "support_email", whatsappNumber: "whatsapp_number", googleReviewUrl: "google_review_url", quietHoursEnabled: "quiet_hours_enabled", freeRevisions: "free_revisions" } as const;
 
+const REVIEWS_OFF = "";
 const Email = z.email().max(254);
 const Phone = z.string().regex(/^\+94\d{9}$/);
 const ReviewUrl = z.string().max(300).regex(/^https:\/\/[^\s"'<>]+$/);
@@ -42,7 +43,7 @@ export class NotificationSettingsReader implements NotificationSettingsSource {
     return {
       supportEmail: pick(Email, email, NOTIFICATION_DEFAULTS.supportEmail),
       whatsappNumber: pick(Phone, phone, NOTIFICATION_DEFAULTS.whatsappNumber),
-      googleReviewUrl: pick(ReviewUrl.nullable(), review, NOTIFICATION_DEFAULTS.googleReviewUrl),
+      googleReviewUrl: review === REVIEWS_OFF ? null : pick(ReviewUrl.nullable(), review, NOTIFICATION_DEFAULTS.googleReviewUrl),
       quietHoursEnabled: pick(z.boolean(), quiet, NOTIFICATION_DEFAULTS.quietHoursEnabled),
       freeRevisions: Number(freeRevisions),
     };
@@ -81,7 +82,9 @@ export class NotificationSettingsService {
     const now = this.d.clock.now();
     const by = rc.actor.type === "admin" ? rc.actor.id : null;
     await this.d.tx.run(async (tx) => {
-      for (const field of Object.keys(KEYS) as (keyof typeof KEYS)[]) await this.d.settings.setJson(tx, KEYS[field], input[field], { now, by });
+      // settings.value is NOT NULL: a cleared review link is stored as "" (off), read back as null.
+      const values = { ...input, googleReviewUrl: input.googleReviewUrl ?? REVIEWS_OFF };
+      for (const field of Object.keys(KEYS) as (keyof typeof KEYS)[]) await this.d.settings.setJson(tx, KEYS[field], values[field], { now, by });
       await this.d.audit.record(tx, rc, { action: "settings.notifications_updated", entityType: "settings", entityId: "notifications", details: { keys: Object.values(KEYS) } });
     });
     return this.d.reader.settingsDto(this.d.db);

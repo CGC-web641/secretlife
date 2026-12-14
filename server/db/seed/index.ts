@@ -23,6 +23,11 @@ const DEFAULT_SETTINGS: Readonly<Record<string, unknown>> = {
   // TODO(client): each courier's tracking page, e.g. { "Domex": "https://…?waybill={tracking}" }.
   courier_tracking_urls: {},
   free_revisions: 2,
+  // Notifications (prompt 11). TODO(client): the shop's support inbox, WhatsApp number and Google review link.
+  support_email: "hello@secretlife.lk",
+  whatsapp_number: "+94770000000",
+  google_review_url: "", // "" = review requests off until the owner adds the link
+  quiet_hours_enabled: true,
   // TODO(client): is the business VAT-registered? Default: not registered, prices are final.
   vat_registered: false,
   vat_number: null,

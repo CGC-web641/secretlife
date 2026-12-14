@@ -39,12 +39,12 @@ export class MessageLogService {
     await this.d.guard.requireRole(rc, "owner");
     const input = parseInput(MessageListInput, raw);
     const [rows, counts] = await Promise.all([
-      this.d.store.list(this.d.db, { status: input.status, before: input.before ? new Date(input.before) : undefined, limit: MESSAGE_PAGE_SIZE + 1 }),
+      this.d.store.list(this.d.db, { status: input.status, before: input.before ? { createdAt: new Date(input.before.createdAt), id: input.before.id } : undefined, limit: MESSAGE_PAGE_SIZE + 1 }),
       this.d.store.counts(this.d.db),
     ]);
     const page = rows.slice(0, MESSAGE_PAGE_SIZE);
     const last = page.at(-1);
-    return { items: page.map(toEntry), nextBefore: rows.length > MESSAGE_PAGE_SIZE && last ? last.createdAt.toISOString() : null, counts };
+    return { items: page.map(toEntry), nextBefore: rows.length > MESSAGE_PAGE_SIZE && last ? { createdAt: last.createdAt.toISOString(), id: last.id } : null, counts };
   }
 
   /**

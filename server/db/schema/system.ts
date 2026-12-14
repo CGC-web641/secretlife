@@ -50,6 +50,8 @@ export const outbox = pgTable(
   },
   (t) => [
     index("outbox_due_idx").on(t.status, t.nextAttemptAt),
+    // The owner's message log: newest first, keyset-paged on (created_at, id).
+    index("outbox_created_idx").on(t.createdAt, t.id),
     uniqueIndex("outbox_dedupe_key_uq").on(t.dedupeKey),
     check("outbox_attempts_non_negative", sql`${t.attempts} >= 0`),
   ],

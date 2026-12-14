@@ -87,6 +87,10 @@ describe("seed", () => {
     expect(value("free_delivery_threshold_cents")).toBe(1_200_000);
     expect(value("delivery_fee_cents")).toBe(40_000);
     expect(value("vat_registered")).toBe(false);
+    expect(value("support_email")).toBe("hello@secretlife.lk");
+    expect(value("whatsapp_number")).toBe("+94770000000");
+    expect(value("google_review_url")).toBe("");
+    expect(value("quiet_hours_enabled")).toBe(true);
   });
 
   it("invites one owner and one designer, each with a hashed invite token", async () => {

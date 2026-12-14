@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray, lt, lte, notInArray, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, lt, lte, notInArray, or, type SQL } from "drizzle-orm";
 import type { DbOrTx, Tx } from "@/server/db/client";
 import { outbox } from "@/server/db/schema";
 import { OUTBOX_STATUSES, type OutboxStatus } from "@/shared/schemas/notifications";
@@ -35,10 +35,11 @@ export class DrizzleOutboxStore implements OutboxStore {
     await db.update(outbox).set({ status: "pending", nextAttemptAt: until }).where(eq(outbox.id, id));
   }
 
-  async list(db: DbOrTx, options: { readonly status?: OutboxStatus | undefined; readonly before?: Date | undefined; readonly limit: number }): Promise<OutboxRecord[]> {
-    const where: SQL[] = [];
+  async list(db: DbOrTx, options: Parameters<OutboxStore["list"]>[1]): Promise<OutboxRecord[]> {
+    const where: (SQL | undefined)[] = [];
     if (options.status) where.push(eq(outbox.status, options.status));
-    if (options.before) where.push(lt(outbox.createdAt, options.before));
+    const before = options.before;
+    if (before) where.push(or(lt(outbox.createdAt, before.createdAt), and(eq(outbox.createdAt, before.createdAt), lt(outbox.id, before.id))));
     const rows = await db.select().from(outbox).where(and(...where)).orderBy(desc(outbox.createdAt), desc(outbox.id)).limit(options.limit);
     return rows.map(toRecord);
   }

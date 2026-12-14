@@ -3,7 +3,7 @@ import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { formatDateTime } from "@/lib/format";
 import type { ActionResult } from "@/shared/action-result";
-import { OUTBOX_STATUSES, type MessageListInput, type MessageLogDto, type MessageLogEntryDto, type OutboxStatus } from "@/shared/schemas/notifications";
+import { OUTBOX_STATUSES, type MessageCursor, type MessageListInput, type MessageLogDto, type MessageLogEntryDto, type OutboxStatus } from "@/shared/schemas/notifications";
 
 export interface MessageLogActions {
   readonly list: (input: MessageListInput) => Promise<ActionResult<MessageLogDto>>;
@@ -43,7 +43,7 @@ export function MessageLog({ initial, actions }: { initial: MessageLogDto; actio
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
 
-  const load = async (next: OutboxStatus | null, before?: string) => {
+  const load = async (next: OutboxStatus | null, before?: MessageCursor) => {
     setBusy(true);
     const result = await actions.list({ ...(next ? { status: next } : {}), ...(before ? { before } : {}) });
     setBusy(false);

@@ -149,6 +149,20 @@ Staff actions live in `app/admin/(panel)/orders/actions.ts` (`performAction`). C
 - `/account/orders/[number]/proof`: the order's latest proof, reached by order number. Raw tokens are never stored, so the account area can't rebuild the emailed link.
 - `/account/orders/[number]/receipt`: a printable receipt (print or save as PDF from the browser).
 
+## Notifications (prompt 11)
+
+Owner actions live in `app/admin/(panel)/messages/actions.ts` and `app/admin/(panel)/settings/actions.ts` (`performAction`, `auth: "staff"`). The services allow the **owner** only (designers 403, signed out 401).
+
+| Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
+|---|---|---|---|---|---|---|---|
+| ACTION | `listMessagesAction` (`/admin/messages`) | owner | yes | none | 16 KiB | no-store | Strict `MessageListInput`: optional `status`, optional `before` cursor `{ createdAt, id }` (keyset; ties broken by id). 50 a page, newest first, with counts per status. Each row: type, status, attempts, order number, last error (class and short reason), queued / next try / sent times. Never the payload or a recipient. |
+| ACTION | `retryMessageAction` (`/admin/messages`) | owner | yes | none | 16 KiB | no-store | `{ id }`. Only a `dead` message: back to `pending` with 0 attempts, audited `messages.retried`; anything else (or unknown) → 409. `notifies: true`, so the outbox is flushed after the response. |
+| ACTION | `updateNotificationSettingsAction` (`/admin/settings/notifications`) | owner | yes | none | 16 KiB | no-store | Strict `NotificationSettingsInput`: support email (trimmed, lower-cased), WhatsApp number (Sri Lankan mobile → E.164), Google review link (https or empty = off), quiet hours on/off, free revisions 0–20. All saved in one transaction; audited `settings.notifications_updated` with the keys, not the values. |
+
+**Outbox flush.** Actions marked `notifies: true` (checkout `createOrder`, slip submission, proof decisions, account email/password changes and resets, staff invite and password reset, admin login, cancel, ship, refund, bank verification, proof send, message retry) and the PayHere notify route call `flushOutboxSoon()` after a successful response: `after()` runs the outbox processor for up to 5 messages with a system actor and never throws. It's best-effort; the job runner (prompt 12) is the durable path.
+
+**Pages:** `/admin/messages` and `/admin/settings/notifications` call `requireAdminPage(["owner"])`. The owner's header menu links to both.
+
 ## Payments (prompt 08)
 
 Card payments use PayHere's **hosted checkout**: the browser POSTs a form we build on the server (hash computed server-side, no secret in the fields) to `https://sandbox.payhere.lk/pay/checkout` or `https://www.payhere.lk/pay/checkout`. Only the verified notify (and reconciliation through the same function) marks a card order paid; the return URL never changes state. Customer actions use `performCustomerAction`; staff actions use `performAction` (`runAction` contract). Every service method authorizes again.

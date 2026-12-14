@@ -133,9 +133,9 @@ An edge labelled `restrict` blocks deleting the parent. An unlabelled edge casca
 | Table | Purpose |
 |---|---|
 | `audit_log` | Append-only (trigger from migration `0001`). Records actor, action, entity, before/after, request id, IP and user agent. |
-| `outbox` | Side effects (emails, alerts) queued inside the transaction and sent after it commits. |
+| `outbox` | Side effects (emails, alerts) queued inside the transaction and sent after it commits. Status `pending → processing → sent`, or back to `pending` with backoff, `dead` after 6 attempts. `processing` holds a 5-minute lease in `next_attempt_at`. Secrets in the payload (`tokenEnc`, `previousEmailEnc`) are replaced by `"[redacted]"` once sent. Indexes: `(status, next_attempt_at)` for delivery, `(created_at, id)` for the owner's message log (migration `0006`). |
 | `rate_limits` | Fixed-window counters keyed by `sha256(key)`. |
-| `settings` | Key → JSON value: shop settings such as `vat_registered`/`vat_number`. |
+| `settings` | Key → JSON value: shop settings such as `vat_registered`/`vat_number`. Notifications: `support_email`, `whatsapp_number`, `google_review_url` (`""` = review requests off), `quiet_hours_enabled`. |
 | `job_runs` | One row per scheduled job run. |
 | `csp_reports` | Content-Security-Policy violation reports, trimmed. |
 

@@ -92,7 +92,7 @@ export interface OutboxStore {
   markFailed(db: DbOrTx, id: string, failure: OutboxFailure): Promise<void>;
   /** Puts a claimed row back without counting an attempt (quiet hours). */
   postpone(db: DbOrTx, id: string, until: Date): Promise<void>;
-  list(db: DbOrTx, options: { readonly status?: OutboxStatus | undefined; readonly before?: Date | undefined; readonly limit: number }): Promise<OutboxRecord[]>;
+  list(db: DbOrTx, options: { readonly status?: OutboxStatus | undefined; readonly before?: { readonly createdAt: Date; readonly id: string } | undefined; readonly limit: number }): Promise<OutboxRecord[]>;
   counts(db: DbOrTx): Promise<Record<OutboxStatus, number>>;
   /** A dead row back to pending with a fresh attempt count. False when it isn't dead. */
   revive(tx: Tx, id: string, now: Date): Promise<boolean>;

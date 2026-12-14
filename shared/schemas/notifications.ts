@@ -8,7 +8,8 @@ export type OutboxStatus = (typeof OUTBOX_STATUSES)[number];
 
 /** Owner settings for messages. The free revisions are the proofs module's setting, edited here too. */
 export const NotificationSettingsInput = z.strictObject({
-  supportEmail: z.email("Enter a valid email address.").max(254).transform((v) => v.trim().toLowerCase()),
+  // Trim before checking, so an address pasted with stray spaces is accepted.
+  supportEmail: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address.").max(254, "Use at most 254 characters.")),
   whatsappNumber: PhoneInput,
   googleReviewUrl: z
     .string()
@@ -30,10 +31,13 @@ export interface NotificationSettingsDto {
   readonly freeRevisions: number;
 }
 
+/** Keyset cursor: the last row of the previous page. The id breaks ties between rows queued together. */
+export const MessageCursor = z.strictObject({ createdAt: z.iso.datetime(), id: z.uuid() });
+export type MessageCursor = z.infer<typeof MessageCursor>;
+
 export const MessageListInput = z.strictObject({
   status: z.enum(OUTBOX_STATUSES).optional(),
-  /** Keyset cursor from the previous page. */
-  before: z.iso.datetime().optional(),
+  before: MessageCursor.optional(),
 });
 export type MessageListInput = z.input<typeof MessageListInput>;
 
@@ -56,6 +60,6 @@ export interface MessageLogEntryDto {
 
 export interface MessageLogDto {
   readonly items: readonly MessageLogEntryDto[];
-  readonly nextBefore: string | null;
+  readonly nextBefore: MessageCursor | null;
   readonly counts: Readonly<Record<OutboxStatus, number>>;
 }

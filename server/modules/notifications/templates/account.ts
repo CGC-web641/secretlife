@@ -1,3 +1,4 @@
+import "server-only";
 import { renderEmail, type RenderedEmail } from "./email";
 
 // Customer account emails. The codes and "already registered" notices are sent straight away by the

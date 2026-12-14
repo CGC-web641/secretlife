@@ -1,3 +1,4 @@
+import "server-only";
 import { formatLkr } from "@/shared/format";
 import type { BankDetails, OrderNotice } from "../ports";
 import { renderEmail, type Block, type RenderedEmail } from "./email";

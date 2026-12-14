@@ -1,3 +1,4 @@
+import "server-only";
 import { renderEmail, type RenderedEmail } from "./email";
 
 // Studio notices, staff sign-in links and owner alerts. Alerts carry no personal data beyond the

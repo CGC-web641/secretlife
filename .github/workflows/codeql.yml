@@ -1,3 +1,4 @@
+# Rules for this scan, its merge gate and alert triage: docs/CODEQL_GUIDELINES.md.
 name: CodeQL
 
 on:
@@ -7,6 +8,8 @@ on:
     branches: [main, dev]
   schedule:
     - cron: "17 3 * * 1" # Mondays 03:17 UTC
+  # Manual run from the Actions tab ("Run workflow"), on any branch, e.g. during manual testing.
+  workflow_dispatch:
 
 permissions:
   contents: read

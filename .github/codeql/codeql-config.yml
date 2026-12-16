@@ -1,12 +1,11 @@
-# CodeQL advanced setup (replaces GitHub's default setup, which can't exclude paths).
+# CodeQL advanced setup for Secret Life. Rules: docs/CODEQL_GUIDELINES.md.
 name: secretlife-codeql
 
-# Test code is skipped: it holds fixed, fake fixtures (e.g. a test PayHere merchant secret) and
-# recomputes PayHere's required MD5 signature with node:crypto as an independent check of
-# server/lib/md5.ts. Production code, including that MD5, is still scanned in full.
-paths-ignore:
-  - "**/__tests__/**"
-  - "tests/**"
-
+# The broadest standard suite: every security query (security-extended) plus code-quality checks.
 queries:
-  - uses: security-extended
+  - uses: security-and-quality
+
+# Nothing is excluded: app, server, shared, lib, features, components, tests and workflows are all
+# scanned. Build output and dependencies (.next, .open-next, node_modules, coverage) are not in git,
+# so they are never in the checkout. Test-only findings are triaged by dismissal (guidelines §6),
+# never by excluding paths.

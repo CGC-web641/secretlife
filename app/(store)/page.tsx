@@ -30,7 +30,7 @@ export default async function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/75 md:via-black/10 md:to-black/55" />
         <div className="absolute inset-x-0 bottom-16 px-6 text-center text-white">
           <p className="text-[11px] uppercase tracking-[0.4em] opacity-90">Personalised photo frames & wall art</p>
-          <h1 className="mt-4 text-5xl font-semibold md:text-7xl">Your moments, beautifully framed</h1>
+          <h1 className="mt-4 font-serif text-5xl font-normal italic md:text-7xl">Your moments, beautifully framed</h1>
           <p className="mx-auto mt-4 max-w-xl text-sm opacity-90">Birthdays, anniversaries, graduations and weddings — send us your photos and we&apos;ll edit, print and frame them into a gift they&apos;ll keep forever.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link href="/collections/personalised" className="inline-flex bg-white px-8 py-4 text-xs uppercase tracking-[0.2em] text-ink transition hover:bg-blush hover:text-white">Create your frame</Link>

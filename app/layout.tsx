@@ -14,6 +14,8 @@ const montserrat = localFont({
   variable: "--font-montserrat",
   display: "swap",
 });
+// The one exception: the home hero heading keeps the original Cormorant italic (`font-serif`).
+const cormorant = localFont({ src: "./fonts/Cormorant-400-italic.woff2", weight: "400", style: "italic", variable: "--font-cormorant", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -30,7 +32,7 @@ export const viewport: Viewport = { themeColor: "#111111" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={montserrat.variable}>
+    <html lang="en" className={`${montserrat.variable} ${cormorant.variable}`}>
       <body>
         <CartProvider>{children}</CartProvider>
       </body>

@@ -33,3 +33,16 @@ export const SECOND_MS = 1000;
 export const MINUTE_MS = 60 * SECOND_MS;
 export const HOUR_MS = 60 * MINUTE_MS;
 export const DAY_MS = 24 * HOUR_MS;
+
+/** Colombo is UTC+05:30 all year (no daylight saving since 2006). */
+export const COLOMBO_OFFSET_MS = 330 * MINUTE_MS;
+
+/** The UTC instant at which a Colombo calendar date (YYYY-MM-DD) begins. */
+export function colomboDayStart(isoDate: string): Date {
+  return new Date(new Date(`${isoDate}T00:00:00Z`).getTime() - COLOMBO_OFFSET_MS);
+}
+
+/** Whole days from one YYYY-MM-DD date to another (negative when `to` is earlier). */
+export function daysBetweenIsoDates(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+}

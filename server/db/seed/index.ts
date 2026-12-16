@@ -4,7 +4,7 @@ import type { Clock } from "@/server/adapters/clock";
 import type { Random } from "@/server/adapters/random";
 import type { Db } from "@/server/db/client";
 import { settings } from "@/server/db/schema";
-import * as mockCatalog from "@/shared/mock-data/catalog";
+import * as mockCatalog from "@/server/db/seed/data/catalog";
 import { seedCatalog } from "./catalog";
 import { seedSampleOrders } from "./orders";
 import { seedDemoCustomers, seedStaff } from "./people";

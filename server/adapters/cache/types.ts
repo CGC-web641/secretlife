@@ -36,3 +36,29 @@ export class RecordingCacheInvalidator implements CacheInvalidator {
     this.calls.length = 0;
   }
 }
+
+/** How long, and under which tags, a computed result may be reused. */
+export interface CachePolicy {
+  /** Cache key parts; callers include everything the result depends on (role, range…). */
+  readonly key: readonly string[];
+  readonly tags: readonly string[];
+  readonly ttlSeconds: number;
+}
+
+/**
+ * Read-through cache for expensive read models (the dashboard). The result must be plain JSON
+ * (no Dates or class instances): the production cache serialises it.
+ */
+export interface ResultCache {
+  remember<T>(policy: CachePolicy, compute: () => Promise<T>): Promise<T>;
+}
+
+/** Test double and fallback: computes every time, and counts the calls. */
+export class PassThroughResultCache implements ResultCache {
+  readonly keys: string[][] = [];
+
+  remember<T>(policy: CachePolicy, compute: () => Promise<T>): Promise<T> {
+    this.keys.push([...policy.key]);
+    return compute();
+  }
+}

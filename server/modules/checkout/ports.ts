@@ -49,6 +49,8 @@ export interface CheckoutSettings {
   readonly bankTransferEnabled: boolean;
   readonly turnstileEnabled: boolean;
   readonly bankDetails: Omit<BankDetailsDto, "reference">;
+  /** Hours before an unpaid order lapses, per method (owner setting). */
+  readonly unpaidExpiryHours: { readonly card: number; readonly bank: number };
 }
 
 /** Payment feature flags and bank details. Implemented by the settings module. */

@@ -1,5 +1,6 @@
-// Order mock data, shared by the admin UI (features/orders) and the dev seed. Replace with the orders service later.
-import type { TextField } from "@/shared/mock-data/catalog";
+import "server-only";
+// Demo orders for the local dev seed (`npm run db:seed`). Not used by the app: the admin reads the orders and dashboard modules.
+import type { TextField } from "./catalog";
 
 export type OrderStage = "new" | "designing" | "proof_sent" | "production" | "shipped";
 export const STAGES: { id: OrderStage; label: string; short: string; hint: string }[] = [

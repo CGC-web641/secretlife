@@ -1,7 +1,7 @@
 import "server-only";
 import type { DbOrTx, Tx } from "@/server/db/client";
 import type { CustomerId } from "@/server/domain/ids";
-import type { CustomerOrders } from "@/server/modules/customers";
+import type { CustomerOrderSummary, CustomerOrders } from "@/server/modules/customers";
 import type { CustomerOrderRepository, OrderStage } from "./ports";
 
 /** Stages that block account deletion: unpaid, or still in the studio. */
@@ -40,5 +40,12 @@ export class CustomerOrdersAdapter implements CustomerOrders {
       if (rows.length <= BATCH || !last) return out;
       cursor = { createdAt: last.createdAt, id: last.id };
     }
+  }
+
+  async summariesForCustomer(db: DbOrTx, customerId: CustomerId, limit: number): Promise<readonly CustomerOrderSummary[]> {
+    const rows = await this.orders.listForCustomer(db, customerId, null, limit);
+    return rows.slice(0, limit).map((row) => ({
+      number: row.number, stage: row.stage, paymentStatus: row.paymentStatus, paymentMethod: row.paymentMethod, totalCents: row.totalCents, placedAt: row.createdAt,
+    }));
   }
 }

@@ -1,4 +1,5 @@
 "use server";
+import { INVALIDATES_DASHBOARD } from "@/shared/schemas/dashboard";
 import { revalidatePath } from "next/cache";
 import { performCustomerAction } from "@/server/http/next-customer";
 import type { ActionResult } from "@/shared/action-result";
@@ -21,7 +22,7 @@ function refresh(result: ActionResult<ProofDecisionResultDto>): ActionResult<Pro
 /** Approve or ask for changes on the proof a `/proof/[token]` link points to (bound to the token). */
 export async function decideProofAction(token: string, input: unknown): Promise<ActionResult<ProofDecisionResultDto>> {
   return refresh(await performCustomerAction({
-    name: "proofs.decide", notifies: true, schema: ProofTokenDecisionInput, auth: "customer",
+    name: "proofs.decide", invalidates: INVALIDATES_DASHBOARD, notifies: true, schema: ProofTokenDecisionInput, auth: "customer",
     handler: ({ container, rc }, data) => container.proofs.decisions.decideByToken(rc, data),
   }, { ...fieldsOf(input), token }));
 }
@@ -29,7 +30,7 @@ export async function decideProofAction(token: string, input: unknown): Promise<
 /** The same decision on the order's latest proof, from `/account/orders/[number]/proof`. */
 export async function decideOrderProofAction(number: string, input: unknown): Promise<ActionResult<ProofDecisionResultDto>> {
   return refresh(await performCustomerAction({
-    name: "proofs.decide_for_order", notifies: true, schema: ProofOrderDecisionInput, auth: "customer",
+    name: "proofs.decide_for_order", invalidates: INVALIDATES_DASHBOARD, notifies: true, schema: ProofOrderDecisionInput, auth: "customer",
     handler: ({ container, rc }, data) => container.proofs.decisions.decideForOrder(rc, data),
   }, { ...fieldsOf(input), number }));
 }

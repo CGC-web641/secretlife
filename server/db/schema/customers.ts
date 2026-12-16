@@ -35,6 +35,8 @@ export const customers = pgTable(
   },
   (t) => [
     uniqueIndex("customers_email_uq").on(t.email),
+    // Dashboard sign-ups and the admin customer list, newest first (prompt 13).
+    index("customers_created_at_idx").on(t.createdAt, t.id),
     check("customers_email_lower", isLowerCase(t.email)),
     check("customers_full_name_length", lengthBetween(t.fullName, 2, 80)),
     check("customers_failed_logins_non_negative", sql`${t.failedLogins} >= 0`),

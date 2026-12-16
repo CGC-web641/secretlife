@@ -127,6 +127,14 @@ describe("runAction (server action contract)", () => {
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 
+  it("purges the cache tags a write declares, only when it succeeds", async () => {
+    await runAction(runtime(), { ...definition("public"), invalidates: ["dashboard"] }, form({ name: "x" }));
+    expect(h.c.ports.cache.all().tags).toEqual(["dashboard"]);
+    h.c.ports.cache.clear();
+    await runAction(runtime(), { ...definition("public", vi.fn(async () => { throw new ConflictError("No."); })), invalidates: ["dashboard"] }, form({ name: "x" }));
+    expect(h.c.ports.cache.calls).toHaveLength(0);
+  });
+
   it("accepts plain objects (actions called without a form) under the same limits", async () => {
     await expect(runAction(runtime(), definition("public"), { name: "Amma" })).resolves.toEqual({ ok: true, data: "Amma" });
     await expect(runAction(runtime(), definition("public"), { name: "x".repeat(ACTION_MAX_BYTES) })).resolves.toMatchObject({ ok: false });

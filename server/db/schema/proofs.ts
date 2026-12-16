@@ -18,6 +18,8 @@ export const proofs = pgTable(
     orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
     version: integer("version").notNull(),
     uploadId: uuid("upload_id").notNull().references(() => uploads.id, { onDelete: "restrict" }),
+    /** The watermarked WebP customers see (prompt 10). Null for PDF proofs, which have no preview. */
+    previewUploadId: uuid("preview_upload_id").references(() => uploads.id, { onDelete: "restrict" }),
     tokenHash: text("token_hash").notNull(),
     sentVia: proofChannelEnum("sent_via").notNull(),
     sentAt: timestamptz("sent_at").notNull(),
@@ -28,6 +30,8 @@ export const proofs = pgTable(
     decidedByType: proofDeciderEnum("decided_by_type"),
     decidedById: uuid("decided_by_id"),
     customerNote: text("customer_note"),
+    /** When staff record the decision for the customer: how the customer answered (e.g. on WhatsApp). */
+    evidenceNote: text("evidence_note"),
     expiresAt: timestamptz("expires_at").notNull(),
     createdAt: createdAt(),
   },
@@ -35,9 +39,13 @@ export const proofs = pgTable(
     uniqueIndex("proofs_order_version_uq").on(t.orderId, t.version),
     uniqueIndex("proofs_token_hash_uq").on(t.tokenHash),
     index("proofs_decision_sent_idx").on(t.decision, t.sentAt),
+    index("proofs_order_idx").on(t.orderId),
     check("proofs_version_positive", sql`${t.version} >= 1`),
     check("proofs_token_hash_format", isHex64(t.tokenHash)),
     check("proofs_customer_note_length", sql`${t.customerNote} is null or char_length(${t.customerNote}) <= 1000`),
+    check("proofs_evidence_note_length", sql`${t.evidenceNote} is null or char_length(${t.evidenceNote}) <= 1000`),
+    // Only staff-recorded decisions carry evidence.
+    check("proofs_evidence_is_staff", sql`${t.evidenceNote} is null or ${t.decidedByType} = 'staff'`),
     // A decision is recorded completely or not at all.
     check(
       "proofs_decision_complete",

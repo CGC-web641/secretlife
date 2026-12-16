@@ -80,10 +80,10 @@ describe("test factories", () => {
 
   it("makes an order for a given customer, method and payment status", async () => {
     const customer = await f.makeCustomer();
-    const order = await f.makeOrder({ customer, method: "cod", paymentStatus: "pending", stage: "cancelled" });
+    const order = await f.makeOrder({ customer, method: "bank", paymentStatus: "pending", stage: "cancelled" });
 
     expect(order.customerId).toBe(customer.id);
-    expect(order.paymentMethod).toBe("cod");
+    expect(order.paymentMethod).toBe("bank");
     expect(order.cancelledReason).not.toBeNull();
   });
 

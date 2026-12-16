@@ -1,6 +1,6 @@
 import "server-only";
 import { eq, inArray } from "drizzle-orm";
-import type { DbOrTx } from "@/server/db/client";
+import type { DbOrTx, Tx } from "@/server/db/client";
 import { settings } from "@/server/db/schema";
 import type { StoreSettingsRepository } from "../ports";
 
@@ -15,5 +15,10 @@ export class DrizzleStoreSettingsRepository implements StoreSettingsRepository {
   async getJson(db: DbOrTx, key: string): Promise<unknown> {
     const [row] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, key));
     return row?.value ?? null;
+  }
+
+  async setJson(tx: Tx, key: string, value: unknown, meta: { readonly now: Date; readonly by: string | null }): Promise<void> {
+    await tx.insert(settings).values({ key, value, updatedAt: meta.now, updatedBy: meta.by })
+      .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: meta.now, updatedBy: meta.by } });
   }
 }

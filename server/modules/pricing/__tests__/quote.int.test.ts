@@ -87,7 +87,7 @@ describe("quote", () => {
 
     const q = await quotes().quote({ items: [item(ids)], addOnCodes: ["giftwrap"] });
 
-    expect(q.addOns).toEqual([{ code: "giftwrap", name: "Gift wrap", priceCents: 35_000 }]);
+    expect(q.addOns).toEqual([{ id: expect.any(String), code: "giftwrap", name: "Gift wrap", priceCents: 35_000 }]);
     expect(q.totalCents).toBe(579_000 + 35_000 + 40_000);
   });
 

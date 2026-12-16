@@ -14,14 +14,13 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { adminUsers } from "./auth";
 import { addOns, productKindEnum, products } from "./catalog";
 import { createdAt, id, isLowerCase, lengthBetween, timestamptz, updatedAt } from "./columns";
 import { customers, districtEnum } from "./customers";
 import { uploads } from "./media";
 import { actorTypeEnum } from "./system";
 
-export const paymentMethodEnum = pgEnum("payment_method", ["card", "cod", "bank"]);
+export const paymentMethodEnum = pgEnum("payment_method", ["card", "bank"]);
 export const paymentStatusEnum = pgEnum("payment_status", [
   "pending",
   "paid",
@@ -80,8 +79,6 @@ export const orders = pgTable(
     termsVersion: text("terms_version").notNull(),
     termsAcceptedAt: timestamptz("terms_accepted_at").notNull(),
     termsText: text("terms_text").notNull(),
-    codConfirmedAt: timestamptz("cod_confirmed_at"),
-    codConfirmedBy: uuid("cod_confirmed_by").references(() => adminUsers.id, { onDelete: "restrict" }),
     expiresAt: timestamptz("expires_at"),
     cancelledReason: text("cancelled_reason"),
     needsReview: boolean("needs_review").notNull().default(false),
@@ -105,7 +102,6 @@ export const orders = pgTable(
     check("orders_phone_e164", sql`${t.phone} ~ '^\\+947[0-9]{8}$'`),
     check("orders_postal_code", sql`${t.postalCode} ~ '^[0-9]{5}$'`),
     check("orders_gift_message_length", sql`${t.giftMessage} is null or char_length(${t.giftMessage}) <= 300`),
-    check("orders_cod_confirmation_is_cod", sql`${t.codConfirmedAt} is null or ${t.paymentMethod} = 'cod'`),
     check("orders_cancelled_has_reason", sql`${t.stage} <> 'cancelled' or ${t.cancelledReason} is not null`),
   ],
 );

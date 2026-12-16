@@ -186,9 +186,9 @@ export class StoreOptionsService {
    * Active add-ons and delivery settings for the pricing module's quotes (its `CheckoutPricingSource`
    * port). Reads through `db`, so a checkout transaction sees one snapshot. Public data.
    */
-  async checkoutPricing(db: DbOrTx): Promise<{ readonly addOns: readonly { readonly code: string; readonly name: string; readonly priceCents: number }[]; readonly delivery: DeliverySettingsDto }> {
+  async checkoutPricing(db: DbOrTx): Promise<{ readonly addOns: readonly { readonly id: string; readonly code: string; readonly name: string; readonly priceCents: number }[]; readonly delivery: DeliverySettingsDto }> {
     const [addOns, delivery] = await Promise.all([this.d.addOns.list(db, { activeOnly: true }), this.delivery(db)]);
-    return { addOns: addOns.map(({ code, name, priceCents }) => ({ code, name, priceCents })), delivery };
+    return { addOns: addOns.map(({ id, code, name, priceCents }) => ({ id, code, name, priceCents })), delivery };
   }
 
   private async delivery(db: DbOrTx): Promise<DeliverySettingsDto> {

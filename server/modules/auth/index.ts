@@ -18,6 +18,7 @@ import { DrizzleAdminSessionRepository } from "./infra/drizzle-admin-session.rep
 import { DrizzleAdminUserRepository } from "./infra/drizzle-admin-user.repository";
 import { AdminSessionManager } from "./session-manager";
 import { StaffDirectoryService } from "./staff-directory.service";
+import { StaffContactReader } from "./staff-contact";
 import { StaffOnboardingService } from "./staff-onboarding.service";
 
 // Public surface of the staff auth module (prompt 03). Other code imports only from here.
@@ -26,6 +27,7 @@ export { AdminLoginService, LOGIN_FAILED_MESSAGE, LOGIN_LIMITS } from "./admin-l
 export { AdminMfaService, MFA_ATTEMPTS } from "./admin-mfa.service";
 export { AdminSessionService } from "./admin-session.service";
 export { StaffDirectoryService } from "./staff-directory.service";
+export { StaffContactReader } from "./staff-contact";
 export { StaffOnboardingService, INVITE_TTL_MS, RESET_TTL_MS } from "./staff-onboarding.service";
 export { PARTIAL_SESSION_ABSOLUTE_MS, SESSION_ABSOLUTE_MS } from "./domain/session-policy";
 export { generateTotpCode } from "./domain/totp";
@@ -39,6 +41,8 @@ export interface AuthServices {
   readonly sessions: AdminSessionService;
   readonly onboarding: StaffOnboardingService;
   readonly directory: StaffDirectoryService;
+  /** Implements the notifications module's `NotificationStaff` port. */
+  readonly forNotifications: StaffContactReader;
 }
 
 export interface AuthModuleDeps {
@@ -68,5 +72,6 @@ export function createAuthModule(deps: AuthModuleDeps): AuthServices {
     sessions: new AdminSessionService(extend(deps, { guard, repository, sessions })),
     onboarding: new StaffOnboardingService(extend(deps, { guard, users, tokens, sessions })),
     directory: new StaffDirectoryService(extend(deps, { guard, users, sessions })),
+    forNotifications: new StaffContactReader(users),
   };
 }

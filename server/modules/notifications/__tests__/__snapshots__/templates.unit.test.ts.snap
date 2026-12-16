@@ -1,0 +1,353 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`email templates > account.already_registered matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">You already have an account</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">Someone tried to create a Secret Life account with this email. If it was you, log in or reset your password.</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/login" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Log in</a></p><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#5c5552;margin:0 0 16px">If it wasn&#39;t you, you can ignore this email.</p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.</td></tr></table></td></tr></table></body></html>",
+  "subject": "You already have a Secret Life account",
+  "text": "YOU ALREADY HAVE AN ACCOUNT
+
+Someone tried to create a Secret Life account with this email. If it was you, log in or reset your password.
+
+Log in: https://www.secretlife.lk/login
+
+If it wasn't you, you can ignore this email.
+
+Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.
+",
+}
+`;
+
+exports[`email templates > account.email_changed matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">Your email address was changed</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">The email address on your Secret Life account was just changed, and you were signed out on your other devices. From now on we&#39;ll write to the new address.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">If you didn&#39;t do this, reply to this email straight away so we can secure your account.</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/pages/contact" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Contact us</a></p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.</td></tr></table></td></tr></table></body></html>",
+  "subject": "Your Secret Life email address was changed",
+  "text": "YOUR EMAIL ADDRESS WAS CHANGED
+
+The email address on your Secret Life account was just changed, and you were signed out on your other devices. From now on we'll write to the new address.
+
+If you didn't do this, reply to this email straight away so we can secure your account.
+
+Contact us: https://www.secretlife.lk/pages/contact
+
+Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.
+",
+}
+`;
+
+exports[`email templates > account.password_changed matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">Hi Nethmi</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">The password for your Secret Life account was just changed, and you were signed out on your other devices.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">If you didn&#39;t do this, reset your password now and reply to this email.</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/forgot-password" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Reset your password</a></p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.</td></tr></table></td></tr></table></body></html>",
+  "subject": "Your Secret Life password was changed",
+  "text": "HI NETHMI
+
+The password for your Secret Life account was just changed, and you were signed out on your other devices.
+
+If you didn't do this, reset your password now and reply to this email.
+
+Reset your password: https://www.secretlife.lk/forgot-password
+
+Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.
+",
+}
+`;
+
+exports[`email templates > admin.invite matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">Hi Kasun</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">You&#39;ve been invited to the Secret Life admin. Set your password and two-step sign-in with the button below.</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/admin/invite/abc" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Accept the invitation</a></p><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#5c5552;margin:0 0 16px">The link works once and expires in 48 hours. If you weren&#39;t expecting this, ignore this email.</p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life admin · Sent automatically by the shop.</td></tr></table></td></tr></table></body></html>",
+  "subject": "You're invited to the Secret Life admin",
+  "text": "HI KASUN
+
+You've been invited to the Secret Life admin. Set your password and two-step sign-in with the button below.
+
+Accept the invitation: https://www.secretlife.lk/admin/invite/abc
+
+The link works once and expires in 48 hours. If you weren't expecting this, ignore this email.
+
+Secret Life admin · Sent automatically by the shop.
+",
+}
+`;
+
+exports[`email templates > admin.password_reset matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">Hi Kasun</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">Someone asked to reset the password for your Secret Life admin account. Choose a new password with the button below.</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/admin/reset/abc" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Choose a new password</a></p><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#5c5552;margin:0 0 16px">The link works once and expires in 30 minutes. If you didn&#39;t ask for this, ignore this email; your password stays the same.</p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life admin · Sent automatically by the shop.</td></tr></table></td></tr></table></body></html>",
+  "subject": "Reset your Secret Life admin password",
+  "text": "HI KASUN
+
+Someone asked to reset the password for your Secret Life admin account. Choose a new password with the button below.
+
+Choose a new password: https://www.secretlife.lk/admin/reset/abc
+
+The link works once and expires in 30 minutes. If you didn't ask for this, ignore this email; your password stays the same.
+
+Secret Life admin · Sent automatically by the shop.
+",
+}
+`;
+
+exports[`email templates > alert matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">Payment needs review: order #SL2051</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">Flagged (amount_mismatch).</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/admin/orders?q=SL2051" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Open the admin</a></p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life admin · Sent automatically by the shop.</td></tr></table></td></tr></table></body></html>",
+  "subject": "[Secret Life alert] Payment needs review: order #SL2051",
+  "text": "PAYMENT NEEDS REVIEW: ORDER #SL2051
+
+Flagged (amount_mismatch).
+
+Open the admin: https://www.secretlife.lk/admin/orders?q=SL2051
+
+Secret Life admin · Sent automatically by the shop.
+",
+}
+`;
+
+exports[`email templates > order.cancelled matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">Your order has been cancelled</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">Order #SL2051 has been cancelled. As you&#39;ve already paid, we&#39;ll refund you in full. You&#39;ll get an email when the refund is sent.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">If you didn&#39;t expect this, just reply to this email and we&#39;ll help.</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/account/orders/SL2051" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">View your order</a></p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.</td></tr></table></td></tr></table></body></html>",
+  "subject": "Order #SL2051 has been cancelled",
+  "text": "YOUR ORDER HAS BEEN CANCELLED
+
+Order #SL2051 has been cancelled. As you've already paid, we'll refund you in full. You'll get an email when the refund is sent.
+
+If you didn't expect this, just reply to this email and we'll help.
+
+View your order: https://www.secretlife.lk/account/orders/SL2051
+
+Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.
+",
+}
+`;
+
+exports[`email templates > order.received (bank) matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">Thank you, Nethmi!</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">We&#39;ve received your order #SL2051.</p><ul style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px;padding-left:20px"><li>1 × Classic Frame</li></ul><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#5c5552;padding:4px 0">Order</td><td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f1a17;padding:4px 0">#SL2051</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#5c5552;padding:4px 0">Total</td><td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f1a17;padding:4px 0">Rs 4,190.00</td></tr></table><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">Please pay by bank transfer to the account below, using your order number as the reference. Then upload a photo of the slip from your order page.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#5c5552;padding:4px 0">Bank</td><td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f1a17;padding:4px 0">Commercial Bank</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#5c5552;padding:4px 0">Branch</td><td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f1a17;padding:4px 0">Nugegoda</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#5c5552;padding:4px 0">Account name</td><td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f1a17;padding:4px 0">Secret Life (Pvt) Ltd</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#5c5552;padding:4px 0">Account number</td><td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f1a17;padding:4px 0">1234567890</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#5c5552;padding:4px 0">Reference</td><td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f1a17;padding:4px 0">SL2051</td></tr></table><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/account/orders/SL2051" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Upload your bank slip</a></p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.</td></tr></table></td></tr></table></body></html>",
+  "subject": "We've received your order #SL2051",
+  "text": "THANK YOU, NETHMI!
+
+We've received your order #SL2051.
+
+- 1 × Classic Frame
+
+Order: #SL2051
+Total: Rs 4,190.00
+
+Please pay by bank transfer to the account below, using your order number as the reference. Then upload a photo of the slip from your order page.
+
+Bank: Commercial Bank
+Branch: Nugegoda
+Account name: Secret Life (Pvt) Ltd
+Account number: 1234567890
+Reference: SL2051
+
+Upload your bank slip: https://www.secretlife.lk/account/orders/SL2051
+
+Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.
+",
+}
+`;
+
+exports[`email templates > order.received (card) matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">Thank you, Nethmi!</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">We&#39;ve received your order #SL2051.</p><ul style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px;padding-left:20px"><li>1 × Classic Frame</li></ul><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#5c5552;padding:4px 0">Order</td><td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f1a17;padding:4px 0">#SL2051</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#5c5552;padding:4px 0">Total</td><td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f1a17;padding:4px 0">Rs 4,190.00</td></tr></table><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">We&#39;re confirming your card payment with PayHere. You&#39;ll get another email as soon as it&#39;s through.</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/account/orders/SL2051" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">View your order</a></p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.</td></tr></table></td></tr></table></body></html>",
+  "subject": "We've received your order #SL2051",
+  "text": "THANK YOU, NETHMI!
+
+We've received your order #SL2051.
+
+- 1 × Classic Frame
+
+Order: #SL2051
+Total: Rs 4,190.00
+
+We're confirming your card payment with PayHere. You'll get another email as soon as it's through.
+
+View your order: https://www.secretlife.lk/account/orders/SL2051
+
+Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.
+",
+}
+`;
+
+exports[`email templates > order.shipped matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">Your order is on its way</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">Good news, Nethmi! Order #SL2051 has left our studio.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#5c5552;padding:4px 0">Courier</td><td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f1a17;padding:4px 0">Koombiyo</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#5c5552;padding:4px 0">Tracking number</td><td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f1a17;padding:4px 0">KB123456</td></tr></table><p style="margin:8px 0 24px"><a href="https://koombiyo.example/track?no=KB123456" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Track with Koombiyo</a></p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">You can follow it from your order page too.</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/account/orders/SL2051" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">View your order</a></p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.</td></tr></table></td></tr></table></body></html>",
+  "subject": "Order #SL2051 is on its way",
+  "text": "YOUR ORDER IS ON ITS WAY
+
+Good news, Nethmi! Order #SL2051 has left our studio.
+
+Courier: Koombiyo
+Tracking number: KB123456
+
+Track with Koombiyo: https://koombiyo.example/track?no=KB123456
+
+You can follow it from your order page too.
+
+View your order: https://www.secretlife.lk/account/orders/SL2051
+
+Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.
+",
+}
+`;
+
+exports[`email templates > otp matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">Your code is 123456</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">Enter it on the Secret Life website to confirm your email address.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">The code expires in 10 minutes.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#5c5552;margin:0 0 16px">If you didn&#39;t ask for this, you can ignore this email. Nobody can use your account without the code.</p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.</td></tr></table></td></tr></table></body></html>",
+  "subject": "Your Secret Life code: 123456",
+  "text": "YOUR CODE IS 123456
+
+Enter it on the Secret Life website to confirm your email address.
+
+The code expires in 10 minutes.
+
+If you didn't ask for this, you can ignore this email. Nobody can use your account without the code.
+
+Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.
+",
+}
+`;
+
+exports[`email templates > payment.failed matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">Your payment didn&#39;t go through</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">The card payment for order #SL2051 wasn&#39;t completed. No money was taken for this attempt. You can try again; your order is saved.</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/checkout/complete?order=SL2051" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Try the payment again</a></p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.</td></tr></table></td></tr></table></body></html>",
+  "subject": "Your payment for order #SL2051 didn't go through",
+  "text": "YOUR PAYMENT DIDN'T GO THROUGH
+
+The card payment for order #SL2051 wasn't completed. No money was taken for this attempt. You can try again; your order is saved.
+
+Try the payment again: https://www.secretlife.lk/checkout/complete?order=SL2051
+
+Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.
+",
+}
+`;
+
+exports[`email templates > payment.refunded matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">We&#39;ve sent your refund</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">We&#39;ve refunded Rs 500.00 for order #SL2051 to the card you paid with. Banks usually take 5 to 10 working days to show it.</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/account/orders/SL2051" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">View your order</a></p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.</td></tr></table></td></tr></table></body></html>",
+  "subject": "Refund for order #SL2051",
+  "text": "WE'VE SENT YOUR REFUND
+
+We've refunded Rs 500.00 for order #SL2051 to the card you paid with. Banks usually take 5 to 10 working days to show it.
+
+View your order: https://www.secretlife.lk/account/orders/SL2051
+
+Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.
+",
+}
+`;
+
+exports[`email templates > payment.slip_submitted matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">A bank slip was uploaded</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">The customer uploaded a bank slip for order #SL2051. Check it against the bank statement, then verify the payment.</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/admin/orders?q=SL2051" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Open the order</a></p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life admin · Sent automatically by the shop.</td></tr></table></td></tr></table></body></html>",
+  "subject": "Bank slip to check: order #SL2051",
+  "text": "A BANK SLIP WAS UPLOADED
+
+The customer uploaded a bank slip for order #SL2051. Check it against the bank statement, then verify the payment.
+
+Open the order: https://www.secretlife.lk/admin/orders?q=SL2051
+
+Secret Life admin · Sent automatically by the shop.
+",
+}
+`;
+
+exports[`email templates > payment.succeeded (studio) matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">Order #SL2051 is paid</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">The card payment was confirmed by PayHere. The order is ready for design.</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/admin/orders?q=SL2051" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Open the order</a></p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life admin · Sent automatically by the shop.</td></tr></table></td></tr></table></body></html>",
+  "subject": "Paid: order #SL2051",
+  "text": "ORDER #SL2051 IS PAID
+
+The card payment was confirmed by PayHere. The order is ready for design.
+
+Open the order: https://www.secretlife.lk/admin/orders?q=SL2051
+
+Secret Life admin · Sent automatically by the shop.
+",
+}
+`;
+
+exports[`email templates > payment.succeeded matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">Payment received</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">Thank you, Nethmi. We&#39;ve received your payment for order #SL2051.</p><ul style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px;padding-left:20px"><li>1 × Classic Frame</li></ul><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#5c5552;padding:4px 0">Order</td><td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f1a17;padding:4px 0">#SL2051</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#5c5552;padding:4px 0">Total</td><td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f1a17;padding:4px 0">Rs 4,190.00</td></tr></table><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">What happens next: our designers prepare your frame and send you a proof to approve before anything is printed. You can follow every step on your order page.</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/account/orders/SL2051" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Track your order</a></p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.</td></tr></table></td></tr></table></body></html>",
+  "subject": "Payment received for order #SL2051",
+  "text": "PAYMENT RECEIVED
+
+Thank you, Nethmi. We've received your payment for order #SL2051.
+
+- 1 × Classic Frame
+
+Order: #SL2051
+Total: Rs 4,190.00
+
+What happens next: our designers prepare your frame and send you a proof to approve before anything is printed. You can follow every step on your order page.
+
+Track your order: https://www.secretlife.lk/account/orders/SL2051
+
+Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.
+",
+}
+`;
+
+exports[`email templates > proof.changes_requested matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">The customer asked for changes</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">The customer asked for changes to proof version 1 of order #SL2051. The order is back in design.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">Their note: Bigger names please</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/admin/orders?q=SL2051" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Open the order</a></p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life admin · Sent automatically by the shop.</td></tr></table></td></tr></table></body></html>",
+  "subject": "Changes requested: order #SL2051",
+  "text": "THE CUSTOMER ASKED FOR CHANGES
+
+The customer asked for changes to proof version 1 of order #SL2051. The order is back in design.
+
+Their note: Bigger names please
+
+Open the order: https://www.secretlife.lk/admin/orders?q=SL2051
+
+Secret Life admin · Sent automatically by the shop.
+",
+}
+`;
+
+exports[`email templates > proof.reminder matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">Your proof is waiting for you</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">Hi Nethmi, just a gentle reminder: your design proof for order #SL2051 is waiting. We start printing as soon as you approve.</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/account/orders/SL2051/proof" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Review your proof</a></p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.</td></tr></table></td></tr></table></body></html>",
+  "subject": "Your proof for order #SL2051 is waiting",
+  "text": "YOUR PROOF IS WAITING FOR YOU
+
+Hi Nethmi, just a gentle reminder: your design proof for order #SL2051 is waiting. We start printing as soon as you approve.
+
+Review your proof: https://www.secretlife.lk/account/orders/SL2051/proof
+
+Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.
+",
+}
+`;
+
+exports[`email templates > proof.sent matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">Your design proof is ready</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">Hi Nethmi, version 2 of your design for order #SL2051 is ready. Please check names, dates and spelling, then approve it or tell us what to change.</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/proof/abc" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Review your proof</a></p><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#5c5552;margin:0 0 16px">The link works for 30 days, and you&#39;ll need to log in to your Secret Life account. Printing starts only after you approve.</p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.</td></tr></table></td></tr></table></body></html>",
+  "subject": "Your design proof for order #SL2051 is ready",
+  "text": "YOUR DESIGN PROOF IS READY
+
+Hi Nethmi, version 2 of your design for order #SL2051 is ready. Please check names, dates and spelling, then approve it or tell us what to change.
+
+Review your proof: https://www.secretlife.lk/proof/abc
+
+The link works for 30 days, and you'll need to log in to your Secret Life account. Printing starts only after you approve.
+
+Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.
+",
+}
+`;
+
+exports[`email templates > review.request matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">How did we do?</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">Hi Nethmi, we hope you love your frame from order #SL2051. A short review helps other customers find us, and it means a lot to our small team.</p><p style="margin:8px 0 24px"><a href="https://g.page/r/secretlife/review" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Leave a Google review</a></p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.</td></tr></table></td></tr></table></body></html>",
+  "subject": "How do you like your Secret Life frame?",
+  "text": "HOW DID WE DO?
+
+Hi Nethmi, we hope you love your frame from order #SL2051. A short review helps other customers find us, and it means a lot to our small team.
+
+Leave a Google review: https://g.page/r/secretlife/review
+
+Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.
+",
+}
+`;

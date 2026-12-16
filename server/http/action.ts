@@ -34,6 +34,8 @@ export interface ActionDefinition<S extends z.ZodType, T> {
    */
   readonly auth: "public" | "staff" | "customer";
   readonly maxBytes?: number;
+  /** True when the action queues outbox messages: they are sent right after the response. */
+  readonly notifies?: boolean;
   readonly handler: (ctx: ActionContext, input: z.output<S>) => Promise<T>;
 }
 
@@ -47,6 +49,8 @@ export interface ActionRuntime {
   readonly cookie: SessionCookie;
   readonly createContainer: (request: { readonly headers: Headers }) => Container;
   readonly resolveActor: (container: Container, cookie: string) => Promise<Actor>;
+  /** Schedules an outbox flush after the response (Next's `after`); absent in tests. */
+  readonly flushOutbox?: () => void;
 }
 
 const PERMITTED: Record<ActionDefinition<z.ZodType, unknown>["auth"], (actor: Actor) => boolean> = {
@@ -116,7 +120,9 @@ export async function runAction<S extends z.ZodType, T>(
   try {
     container = runtime.createContainer({ headers: runtime.headers });
     const { rc, input } = await prepare(runtime, definition, container, raw);
-    return ok(await definition.handler({ container, rc, cookie: runtime.cookie }, input));
+    const result = ok(await definition.handler({ container, rc, cookie: runtime.cookie }, input));
+    if (definition.notifies) runtime.flushOutbox?.();
+    return result;
   } catch (error) {
     logFailure(definition.name, container, error);
     return toActionResult(error);

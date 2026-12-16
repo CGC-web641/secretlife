@@ -59,7 +59,7 @@ describe("email change", () => {
     expect((await h.c.customers.sessions.resolve(oldSession)).actor.type).toBe("anonymous");
     expect((await h.c.customers.sessions.resolve(sessionToken)).identity?.email).toBe(NEW);
     const [message] = await h.outboxMessages();
-    expect(message?.type).toBe("customer.email_changed");
+    expect(message?.type).toBe("account.email_changed");
     const previous = await h.c.ports.secretBox.decrypt(String(message?.payload.previousEmailEnc), emailChangedContext(customer.id));
     expect(previous).toBe(customer.email);
   });
@@ -89,7 +89,7 @@ describe("password change", () => {
     await expect(h.c.customers.account.changePassword(rc, { currentPassword: customer.password, newPassword: "password1", confirmPassword: "password1" })).rejects.toBeInstanceOf(ValidationError);
     await h.c.customers.account.changePassword(rc, { currentPassword: customer.password, newPassword: "Another-good-one-2027", confirmPassword: "Another-good-one-2027" });
     expect((await h.c.customers.sessions.resolve(other)).actor.type).toBe("anonymous");
-    expect((await h.outboxMessages()).map((m) => m.type)).toEqual(["customer.password_changed"]);
+    expect((await h.outboxMessages()).map((m) => m.type)).toEqual(["account.password_changed"]);
   });
 });
 

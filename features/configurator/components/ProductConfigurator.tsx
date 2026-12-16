@@ -143,7 +143,7 @@ export function ProductConfigurator({ product }: { product: ProductDto }) {
 
       <ul className="mt-6 space-y-2 text-sm text-neutral-600">
         {personalised && <li className="flex items-center gap-2"><Sparkles size={15} className="shrink-0 text-blush" />Proof within 24 hours · printed in 2–3 days after approval</li>}
-        <li className="flex items-center gap-2"><Check size={15} className="shrink-0 text-sage-deep" />Island-wide delivery · cash on delivery available</li>
+        <li className="flex items-center gap-2"><Check size={15} className="shrink-0 text-sage-deep" />Island-wide delivery · card or bank transfer</li>
       </ul>
 
       <FrameSizeGuide open={guide} onClose={() => setGuide(false)} sizes={sizes} />

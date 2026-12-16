@@ -10,17 +10,33 @@ import { DrizzleAddOnRepository, DrizzleFrameColourRepository, DrizzleFrameSizeR
 import { DrizzleStoreSettingsRepository } from "./infra/drizzle-store-settings.repository";
 import type { OptionUsage } from "./ports";
 import { StoreOptionsService, type StaffGuard } from "./store-options.service";
+import { CheckoutSettingsReader } from "./checkout-settings";
 import { UploadSettingsReader } from "./upload-settings";
+import { OrderSettingsReader, ProofSettingsReader } from "./order-settings";
+import { NotificationSettingsReader, NotificationSettingsService } from "./notification-settings";
 
 // Public surface of the settings module (prompt 04: store options and delivery settings).
 export { DELIVERY_DEFAULTS, OPTIONS_CHANGED, StoreOptionsService, type StaffGuard } from "./store-options.service";
 export type { OptionUsage } from "./ports";
+export { BANK_DETAILS_DEFAULT, CHECKOUT_DEFAULTS } from "./checkout-settings";
+export { NOTIFICATION_DEFAULTS, NotificationSettingsReader, NotificationSettingsService } from "./notification-settings";
+export { COURIERS_DEFAULT, FREE_REVISIONS_DEFAULT, PHOTO_RETENTION_DAYS_DEFAULT } from "./order-settings";
 export type * from "./types";
 
 export interface SettingsServices {
   readonly options: StoreOptionsService;
   /** The uploads module's `UploadLimitsSource` port. */
   readonly uploads: UploadSettingsReader;
+  /** The checkout module's `CheckoutSettingsSource` port. */
+  readonly forCheckout: CheckoutSettingsReader;
+  /** The orders module's `OrderSettingsSource` port (couriers, photo retention). */
+  readonly forOrders: OrderSettingsReader;
+  /** The proofs module's `ProofSettings` port (free revisions). */
+  readonly forProofs: ProofSettingsReader;
+  /** The owner's message settings page. */
+  readonly notifications: NotificationSettingsService;
+  /** The notifications module's `NotificationSettingsSource` port. */
+  readonly forNotifications: NotificationSettingsReader;
 }
 
 export interface SettingsModuleDeps {
@@ -49,5 +65,12 @@ export function createSettingsModule(deps: SettingsModuleDeps): SettingsServices
       },
     }),
   );
-  return { options, uploads: new UploadSettingsReader(settings) };
+  const forCheckout = new CheckoutSettingsReader(settings);
+  const forProofs = new ProofSettingsReader(settings);
+  const forNotifications = new NotificationSettingsReader({ settings, checkout: forCheckout, proofs: forProofs });
+  return {
+    options, uploads: new UploadSettingsReader(settings), forCheckout, forOrders: new OrderSettingsReader(settings), forProofs,
+    notifications: new NotificationSettingsService(extendDeps(deps, { settings, reader: forNotifications })),
+    forNotifications,
+  };
 }

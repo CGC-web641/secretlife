@@ -2,13 +2,15 @@
 import { revalidatePath } from "next/cache";
 import { ChangeRoleInput, EmptyInput, InviteInput, SessionIdInput, UserIdInput } from "@/server/modules/auth";
 import { ADMIN_LOGIN_PATH, performAction, redirectOnSuccess } from "@/server/http/next-admin";
-import type { ActionState } from "@/shared/action-result";
+import type { ActionResult, ActionState } from "@/shared/action-result";
+import { NotificationSettingsInput, type NotificationSettingsDto } from "@/shared/schemas/notifications";
 
 // Staff-only settings actions (`auth: "staff"`): an MFA-verified session is required before any
 // work, and each service method checks the role again (owner-only for staff management).
 
 const SECURITY_PATH = "/admin/settings/security";
 const USERS_PATH = "/admin/settings/users";
+const NOTIFICATIONS_PATH = "/admin/settings/notifications";
 
 export async function revokeSessionAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await performAction({
@@ -32,7 +34,7 @@ export async function logoutAllAction(_prev: ActionState, formData: FormData): P
 
 export async function inviteUserAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await performAction({
-    name: "admin.user.invite", schema: InviteInput, auth: "staff",
+    name: "admin.user.invite", notifies: true, schema: InviteInput, auth: "staff",
     handler: async ({ container, rc }, input) => {
       await container.auth.onboarding.inviteUser(rc, input);
     },
@@ -56,5 +58,15 @@ export async function disableUserAction(_prev: ActionState, formData: FormData):
     handler: ({ container, rc }, input) => container.auth.directory.disableUser(rc, input.userId),
   }, formData);
   if (result.ok) revalidatePath(USERS_PATH);
+  return result;
+}
+
+/** Saves the support inbox, WhatsApp number, review link, quiet hours and free revisions. Owner only; audited. */
+export async function updateNotificationSettingsAction(input: unknown): Promise<ActionResult<NotificationSettingsDto>> {
+  const result = await performAction({
+    name: "settings.notifications.update", schema: NotificationSettingsInput, auth: "staff",
+    handler: ({ container, rc }, data) => container.settings.notifications.update(rc, data),
+  }, input);
+  if (result.ok) revalidatePath(NOTIFICATIONS_PATH);
   return result;
 }

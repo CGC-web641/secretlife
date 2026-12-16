@@ -23,6 +23,14 @@ import { createPasswordHasher } from "@/server/modules/identity-shared";
 
 /** Fixed AES-256 key for tests (32 bytes 0x00..0x1f). Never used outside tests. */
 export const TEST_AUTH_ENCRYPTION_KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
+/** Fixed PayHere merchant settings for tests. Not a real merchant; never used outside tests. */
+export const TEST_PAYHERE_CONFIG = {
+  merchantId: "1211149",
+  merchantSecret: "test-merchant-secret-not-real-0000",
+  checkoutUrl: "https://sandbox.payhere.lk/pay/checkout",
+  appUrl: "https://shop.secretlife.test",
+} as const;
+
 /** Fixed HMAC key for customer OTPs in tests (32 bytes 0x20..0x3f). Never used outside tests. */
 export const TEST_AUTH_SECRET = "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=";
 
@@ -31,6 +39,8 @@ export interface TestPortOptions {
   readonly now?: string;
   /** Bot check; disabled (like production until Turnstile is configured) by default. */
   readonly human?: HumanVerifier;
+  /** PayHere merchant settings; the test merchant by default, null for "not configured". */
+  readonly payhereConfig?: Ports["payhereConfig"];
 }
 
 /** Ports with their concrete fake types, so tests can inspect them (`email.sent`, `clock.advance`). */
@@ -60,6 +70,7 @@ export function createTestPorts(db: Db, options: TestPortOptions = {}): TestPort
     image: new FakeImageProcessor(),
     email: new MemoryEmailAdapter(),
     payhere: new FakePayHereClient(),
+    payhereConfig: options.payhereConfig === undefined ? TEST_PAYHERE_CONFIG : options.payhereConfig,
     rateLimiter: new PostgresRateLimiter(db, clock),
     audit: new DrizzleAuditLog(clock, random),
     outbox: new DrizzleOutbox(clock, random),
@@ -70,6 +81,8 @@ export function createTestPorts(db: Db, options: TestPortOptions = {}): TestPort
     cache: new RecordingCacheInvalidator(),
     assets: new StaticPublicAssetUrls("https://images.secretlife.test"),
     storagePrefix: "test",
+    appUrl: "https://secretlife.test",
+    alertEmail: "alerts@secretlife.test",
   };
 }
 

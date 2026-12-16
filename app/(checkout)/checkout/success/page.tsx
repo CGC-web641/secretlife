@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Check, Wand2, MessageCircleHeart, Printer, Truck } from "lucide-react";
+import { loadOrderForCustomer } from "@/server/http/checkout-page";
+import { formatLkr } from "@/shared/format";
+import { WHATSAPP_URL } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Order confirmed", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Order confirmed", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
-type Props = { searchParams: Promise<{ order?: string; email?: string }> };
+type Props = { searchParams: Promise<{ order?: string }> };
 
 const NEXT = [
   { icon: Check, title: "Order & photos received", text: "We've got everything we need.", done: true },
@@ -14,14 +18,31 @@ const NEXT = [
   { icon: Truck, title: "Delivery", text: "Island-wide delivery in 2–4 working days." },
 ];
 
+/** Only the signed-in owner sees an order here; any other number is a 404 (prompt 07). */
 export default async function SuccessPage({ searchParams }: Props) {
-  const { order = "SL2052" } = await searchParams;
+  const number = String((await searchParams).order ?? "");
+  if (!/^SL[0-9]{1,10}$/.test(number)) notFound();
+  const order = await loadOrderForCustomer(`/checkout/success?order=${number}`, number);
+  if (!order) notFound();
   return (
     <section className="mx-auto max-w-2xl px-4 py-16 text-center">
       <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-sage-soft text-sage-deep"><Check size={28} /></div>
-      <p className="eyebrow mt-6">Order #{order.replace(/[^A-Za-z0-9-]/g, "").slice(0, 20)}</p>
+      <p className="eyebrow mt-6">Order #{order.number}</p>
       <h1 className="mt-3 font-serif text-4xl italic">Thank you — your memories are in good hands</h1>
       <p className="mt-4 text-sm text-neutral-700">A confirmation has been sent to your email. Nothing is printed until you approve your proof.</p>
+      {order.bank && (
+        <div className="mx-auto mt-10 max-w-md border p-5 text-left text-sm">
+          <h2 className="text-xs uppercase tracking-[0.2em]">Bank transfer details</h2>
+          <p className="mt-2 text-neutral-700">Transfer <b>{formatLkr(order.totals.totalCents)}</b> within 72 hours, then upload your slip.</p>
+          <dl className="mt-3 grid grid-cols-[120px_1fr] gap-x-2 gap-y-1">
+            <dt className="text-neutral-600">Bank</dt><dd>{order.bank.bank}, {order.bank.branch}</dd>
+            <dt className="text-neutral-600">Account name</dt><dd>{order.bank.accountName}</dd>
+            <dt className="text-neutral-600">Account no.</dt><dd>{order.bank.accountNumber}</dd>
+            <dt className="text-neutral-600">Reference</dt><dd>{order.bank.reference}</dd>
+          </dl>
+          <Link href={`/account/orders/${order.number}?upload=slip`} className="btn-primary mt-4 inline-block">Upload payment slip</Link>
+        </div>
+      )}
       <ol className="mx-auto mt-12 max-w-md space-y-0 text-left">
         {NEXT.map(({ icon: Icon, title, text, done }, i) => (
           <li key={title} className="relative flex gap-4 pb-8 last:pb-0">
@@ -32,8 +53,9 @@ export default async function SuccessPage({ searchParams }: Props) {
         ))}
       </ol>
       <div className="mt-12 flex flex-wrap justify-center gap-3">
-        <Link href="/" className="btn-primary">Continue shopping</Link>
-        <a href="https://wa.me/94770000000" className="btn-outline">Chat on WhatsApp</a>
+        <Link href={`/account/orders/${order.number}`} className="btn-primary">View your order</Link>
+        <Link href="/" className="btn-outline">Continue shopping</Link>
+        <a href={WHATSAPP_URL} className="btn-outline">Chat on WhatsApp</a>
       </div>
     </section>
   );

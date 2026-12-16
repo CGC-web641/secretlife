@@ -13,6 +13,7 @@ import { CategoryAdminService } from "./category-admin.service";
 import { DrizzleCatalogReadRepository } from "./infra/drizzle-catalog-read.repository";
 import { DrizzleCategoryRepository } from "./infra/drizzle-category.repository";
 import { DrizzleOptionUsage } from "./infra/drizzle-option-usage.repository";
+import { DrizzleCheckoutCatalogSource } from "./infra/drizzle-checkout-catalog.source";
 import { DrizzleProductPriceSource } from "./infra/drizzle-product-price.source";
 import { DrizzleProductRepository } from "./infra/drizzle-product.repository";
 import { DrizzleSlugRedirectRepository } from "./infra/drizzle-slug-redirect.repository";
@@ -38,6 +39,8 @@ export interface CatalogServices {
   readonly optionUsage: DrizzleOptionUsage;
   /** The pricing module's `CatalogPriceSource` port (current prices for quotes). */
   readonly prices: DrizzleProductPriceSource;
+  /** The checkout module's `CheckoutCatalog` port (snapshots for new orders). */
+  readonly forCheckout: DrizzleCheckoutCatalogSource;
 }
 
 export interface CatalogModuleDeps {
@@ -69,5 +72,6 @@ export function createCatalogModule(deps: CatalogModuleDeps): CatalogServices {
     productLinks: new ProductLinksService(extendDeps(deps, { writes, writer, products })),
     optionUsage: new DrizzleOptionUsage(),
     prices: new DrizzleProductPriceSource(),
+    forCheckout: new DrizzleCheckoutCatalogSource(),
   };
 }

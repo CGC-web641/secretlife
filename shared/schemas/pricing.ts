@@ -37,5 +37,5 @@ export interface QuoteLineDetail extends QuoteItemInput {
 /** The authoritative price of a cart: the engine's breakdown plus what it was computed from. */
 export interface QuoteDto extends PriceBreakdown {
   readonly lineDetails: readonly QuoteLineDetail[];
-  readonly addOns: readonly { readonly code: string; readonly name: string; readonly priceCents: number }[];
+  readonly addOns: readonly { readonly id: string; readonly code: string; readonly name: string; readonly priceCents: number }[];
 }

@@ -185,10 +185,6 @@ describe("database constraints", () => {
       await expectRejected(f.makeOrder({ stage: "cancelled", cancelledReason: null }), "orders_cancelled_has_reason");
     });
 
-    it("rejects a COD confirmation on a card order", async () => {
-      await expectRejected(f.makeOrder({ method: "card", codConfirmedAt: NOW }), "orders_cod_confirmation_is_cod");
-    });
-
     it.each([0, 11])("rejects an item quantity of %i", async (qty) => {
       const order = await f.makeOrder();
       await expectRejected(db().update(orderItems).set({ qty }).where(eq(orderItems.orderId, order.id)), "order_items_qty_range");

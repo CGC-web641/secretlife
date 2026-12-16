@@ -50,6 +50,8 @@ export const outbox = pgTable(
   },
   (t) => [
     index("outbox_due_idx").on(t.status, t.nextAttemptAt),
+    // The owner's message log: newest first, keyset-paged on (created_at, id).
+    index("outbox_created_idx").on(t.createdAt, t.id),
     uniqueIndex("outbox_dedupe_key_uq").on(t.dedupeKey),
     check("outbox_attempts_non_negative", sql`${t.attempts} >= 0`),
   ],
@@ -70,7 +72,7 @@ export const rateLimits = pgTable(
   ],
 );
 
-/** Feature flags and business settings (cod_enabled, turnstile_enabled, ...). */
+/** Feature flags and business settings (bank_transfer_enabled, turnstile_enabled, ...). */
 export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),

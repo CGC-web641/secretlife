@@ -97,7 +97,7 @@ export async function requestPasswordResetAction(_prev: ActionState, formData: F
 
 export async function resetPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await performCustomerAction({
-    name: "customer.password.reset", schema: ResetPasswordInput, auth: "public",
+    name: "customer.password.reset", notifies: true, schema: ResetPasswordInput, auth: "public",
     handler: async ({ container, rc, cookie }, input) => {
       const pending = await pendingCookie();
       const { sessionToken } = await container.customers.auth.resetPassword(rc, pending.get(), input);

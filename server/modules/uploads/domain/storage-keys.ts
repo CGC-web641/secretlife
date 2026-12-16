@@ -16,3 +16,9 @@ export function thumbKey(key: string): string {
   const at = key.lastIndexOf("/");
   return `${key.slice(0, at)}/thumb/${key.slice(at + 1)}.webp`;
 }
+
+/** A proof's watermarked preview sits next to it: `…/{yyyy}/{mm}/preview/{uuid}.webp`. */
+export function previewKey(key: string): string {
+  const at = key.lastIndexOf("/");
+  return `${key.slice(0, at)}/preview/${key.slice(at + 1)}.webp`;
+}

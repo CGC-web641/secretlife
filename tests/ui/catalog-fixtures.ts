@@ -26,7 +26,7 @@ export const pendingQuote = (): GetQuote => vi.fn(() => new Promise<never>(() =>
 export function fakeGetQuote(lines: readonly CartLine[], adjust: (q: QuoteDto) => QuoteDto = (q) => q): GetQuote {
   return vi.fn(async (input: QuoteInput) => {
     const options = checkoutOptions();
-    const addOns = options.addOns.filter((a) => (input.addOnCodes ?? []).includes(a.code)).map(({ code, name, priceCents }) => ({ code, name, priceCents }));
+    const addOns = options.addOns.filter((a) => (input.addOnCodes ?? []).includes(a.code)).map(({ id, code, name, priceCents }) => ({ id, code, name, priceCents }));
     const lineDetails = input.items.map((item) => {
       const l = lines.find((x) => x.productId === item.productId && x.sizeId === item.sizeId && x.colourId === item.colourId);
       if (!l) throw new Error("fakeGetQuote: unknown line");

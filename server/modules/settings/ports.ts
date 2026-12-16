@@ -55,6 +55,8 @@ export interface StoreSettingsRepository {
   getIntegers(db: DbOrTx, keys: readonly string[]): Promise<Map<string, number>>;
   /** The raw JSON value of one setting, or null when it isn't set. */
   getJson(db: DbOrTx, key: string): Promise<unknown>;
+  /** Inserts or replaces one setting. */
+  setJson(tx: Tx, key: string, value: unknown, meta: { readonly now: Date; readonly by: string | null }): Promise<void>;
 }
 
 /**

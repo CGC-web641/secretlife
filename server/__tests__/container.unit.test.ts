@@ -3,10 +3,11 @@ import { DevConsoleEmailAdapter } from "@/server/adapters/email/dev-console";
 import { ResendEmailAdapter } from "@/server/adapters/email/resend";
 import { JsquashImageProcessor } from "@/server/adapters/image/jsquash";
 import { FakePayHereClient } from "@/server/adapters/payhere/fake";
+import { HttpPayHereClient } from "@/server/adapters/payhere/http";
 import { MemoryStorageAdapter } from "@/server/adapters/storage/memory";
 import { R2StorageAdapter } from "@/server/adapters/storage/r2";
 import { parseEnv } from "@/server/config/env";
-import { createContainer, createFallbackLogger, createRequestContainer } from "@/server/container";
+import { createContainer, createFallbackLogger, createRequestContainer, payhereConfig } from "@/server/container";
 import { ANONYMOUS } from "@/server/domain/request-context";
 import { InternalError } from "@/server/lib/errors";
 
@@ -80,7 +81,17 @@ describe("createContainer (production)", () => {
     expect(c.ports.storage).toBeInstanceOf(R2StorageAdapter);
     expect(c.ports.email).toBeInstanceOf(ResendEmailAdapter);
     expect(() => c.ports.image).toThrow(InternalError);
-    expect(() => c.ports.payhere).toThrow(InternalError);
+    expect(c.ports.payhere).toBeInstanceOf(HttpPayHereClient);
+  });
+
+  it("builds the live PayHere checkout settings, and none without merchant credentials", () => {
+    expect(payhereConfig(parseEnv(DEPLOYED))).toEqual({
+      merchantId: "1",
+      merchantSecret: "s",
+      checkoutUrl: "https://www.payhere.lk/pay/checkout",
+      appUrl: "https://secretlife.lk",
+    });
+    expect(payhereConfig(parseEnv({ ...DEPLOYED, APP_ENV: "development", PAYHERE_DRIVER: "fake", PAYHERE_MERCHANT_SECRET: undefined }))).toBeNull();
   });
 
   it("opens the database lazily, builds services on demand and closes the pool on dispose", async () => {

@@ -9,7 +9,7 @@ export interface CustomerOrderRow {
   readonly id: string;
   readonly number: string;
   readonly stage: OrderStage;
-  readonly paymentMethod: "card" | "cod" | "bank";
+  readonly paymentMethod: "card" | "bank";
   readonly paymentStatus: string;
   readonly subtotalCents: number;
   readonly addonsCents: number;

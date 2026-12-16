@@ -18,7 +18,7 @@ const STEP_PATH = { totp: "/admin/2fa", enrol_totp: "/admin/2fa/setup" } as cons
 
 export async function loginAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await performAction({
-    name: "admin.login", schema: LoginInput, auth: "public",
+    name: "admin.login", notifies: true, schema: LoginInput, auth: "public",
     handler: async ({ container, rc, cookie }, input) => {
       const { sessionToken, next } = await container.auth.login.login(rc, input);
       cookie.set(sessionToken);
@@ -76,7 +76,7 @@ export async function acceptInviteAction(_prev: ActionState, formData: FormData)
 
 export async function requestPasswordResetAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return performAction({
-    name: "admin.password.reset_request", schema: PasswordResetRequestInput, auth: "public",
+    name: "admin.password.reset_request", notifies: true, schema: PasswordResetRequestInput, auth: "public",
     handler: ({ container, rc }, input) => container.auth.onboarding.requestPasswordReset(rc, input.email),
   }, formData);
 }

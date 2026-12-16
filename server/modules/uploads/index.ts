@@ -13,6 +13,8 @@ import type { PublicAssetUrls } from "@/server/lib/public-asset-url";
 import { DrizzleCatalogImageSource } from "./infra/drizzle-catalog-image.source";
 import { DrizzleUploadRepository } from "./infra/drizzle-upload.repository";
 import { MediaAccessService } from "./media-access.service";
+import { OrderSlipLookup } from "./order-slip-lookup";
+import { ProofMediaService } from "./proof-media.service";
 import type { OrderAccess, StaffGuard, UploadLimitsSource } from "./ports";
 import { UploadCompletionService } from "./upload-completion.service";
 import { UploadLifecycleService } from "./upload-lifecycle.service";
@@ -28,6 +30,7 @@ export { UPLOAD_RATE_LIMITS, UploadRequestService } from "./upload-request.servi
 export { UploadCompletionService } from "./upload-completion.service";
 export { DOWNLOAD_TTL_SECONDS, MediaAccessService } from "./media-access.service";
 export { UploadLifecycleService } from "./upload-lifecycle.service";
+export { PROOF_PREVIEW_MAX, ProofMediaService } from "./proof-media.service";
 
 export interface UploadsServices {
   readonly requests: UploadRequestService;
@@ -36,6 +39,10 @@ export interface UploadsServices {
   readonly lifecycle: UploadLifecycleService;
   /** The catalog module's `CatalogImageSource` port. */
   readonly forCatalog: DrizzleCatalogImageSource;
+  /** The payments module's `SlipUploads` port. */
+  readonly forPayments: OrderSlipLookup;
+  /** Proof previews (proofs module) and signed links to a customer's own order files (portal). */
+  readonly proofMedia: ProofMediaService;
 }
 
 export interface UploadsModuleDeps {
@@ -68,5 +75,7 @@ export function createUploadsModule(deps: UploadsModuleDeps): UploadsServices {
     access: new MediaAccessService(base),
     lifecycle: new UploadLifecycleService(base),
     forCatalog: new DrizzleCatalogImageSource(),
+    forPayments: new OrderSlipLookup(uploads),
+    proofMedia: new ProofMediaService(base),
   };
 }

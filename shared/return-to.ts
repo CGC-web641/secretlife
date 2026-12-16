@@ -2,7 +2,7 @@
 // Only same-site relative paths under these prefixes are allowed, so a crafted
 // `?returnTo=` can never send someone to another site (open redirect, ASVS 5.1.5).
 
-export const RETURN_TO_PREFIXES = ["/checkout", "/account", "/products", "/collections"] as const;
+export const RETURN_TO_PREFIXES = ["/checkout", "/account", "/products", "/collections", "/proof"] as const;
 export const DEFAULT_RETURN_TO = "/account";
 
 const MAX_LENGTH = 300;

@@ -9,7 +9,7 @@ import type { RequestContext } from "@/server/domain/request-context";
 import { Token } from "@/server/domain/token";
 import type { AuditLog } from "@/server/lib/audit/audit-log";
 import { ConflictError, GoneError, NotFoundError } from "@/server/lib/errors";
-import type { Outbox } from "@/server/lib/outbox/outbox";
+import { outboxTokenContext, type Outbox } from "@/server/lib/outbox/outbox";
 import type { SecretBox } from "@/server/lib/secret-box";
 import { validatePasswordPolicy, type PasswordHasher } from "@/server/modules/identity-shared";
 import type { AdminGuard } from "./admin-guard";
@@ -27,9 +27,7 @@ export const RESET_REQUEST_LIMITS = {
 } as const;
 
 /** Outbox payloads carry the raw link token encrypted, bound to the message type and user. */
-export function outboxTokenContext(type: string, userId: string): string {
-  return `outbox:${type}:${userId}`;
-}
+export { outboxTokenContext };
 
 export interface StaffOnboardingDeps {
   readonly db: DbOrTx;

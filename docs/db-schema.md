@@ -94,7 +94,7 @@ An edge labelled `restrict` blocks deleting the parent. An unlabelled edge casca
 ### Orders: `orders.ts`
 | Table | Purpose |
 |---|---|
-| `orders` | `number` is `SL` plus a sequence starting at 2052. Each order has a customer (`restrict`), a phone (`+947XXXXXXXX`), a contact and shipping snapshot, payment method, status and stage, and totals with a `CHECK` that they add up and are above 0. It records the accepted terms version, time and exact text (Electronic Transactions Act). Further checks: COD confirmation only on COD orders, and a cancellation needs a reason. |
+| `orders` | `number` is `SL` plus a sequence starting at 2052. Each order has a customer (`restrict`), a phone (`+947XXXXXXXX`), a contact and shipping snapshot, payment method, status and stage, and totals with a `CHECK` that they add up and are above 0. It records the accepted terms version, time and exact text (Electronic Transactions Act). Payment method is `card` or `bank` (cash on delivery was removed in migration 0004, ADR 0015). A cancellation needs a reason. |
 | `order_items` | Snapshot of product, size and colour names and the unit price at order time, plus personalisation JSON. |
 | `order_item_photos` | Customer photos per item slot, pointing to `uploads`. |
 | `order_add_ons` | Snapshot of add-on name and price. |
@@ -108,7 +108,7 @@ An edge labelled `restrict` blocks deleting the parent. An unlabelled edge casca
 ### Proofs: `proofs.ts`
 | Table | Purpose |
 |---|---|
-| `proofs` | Proof versions per order: hashed token, decision (`pending`/`approved`/`changes_requested`), and who decided, when and from which IP. A decision must be complete (all of decision, time and decider, or none). |
+| `proofs` | Proof versions per order: hashed token, decision (`pending`/`approved`/`changes_requested`), and who decided, when and from which IP. A decision must be complete (all of decision, time and decider, or none). `preview_upload_id` points to the watermarked WebP preview (null for PDF proofs). `evidence_note` (max 1000 chars) records how the customer answered when staff record the decision, so it is allowed only when `decided_by_type = 'staff'`. Indexed by `order_id` (migration 0005). |
 
 ### Payments: `payments.ts`
 | Table | Purpose |
@@ -133,9 +133,9 @@ An edge labelled `restrict` blocks deleting the parent. An unlabelled edge casca
 | Table | Purpose |
 |---|---|
 | `audit_log` | Append-only (trigger from migration `0001`). Records actor, action, entity, before/after, request id, IP and user agent. |
-| `outbox` | Side effects (emails, alerts) queued inside the transaction and sent after it commits. |
+| `outbox` | Side effects (emails, alerts) queued inside the transaction and sent after it commits. Status `pending → processing → sent`, or back to `pending` with backoff, `dead` after 6 attempts. `processing` holds a 5-minute lease in `next_attempt_at`. Secrets in the payload (`tokenEnc`, `previousEmailEnc`) are replaced by `"[redacted]"` once sent. Indexes: `(status, next_attempt_at)` for delivery, `(created_at, id)` for the owner's message log (migration `0006`). |
 | `rate_limits` | Fixed-window counters keyed by `sha256(key)`. |
-| `settings` | Key → JSON value: shop settings such as `vat_registered`/`vat_number`. |
+| `settings` | Key → JSON value: shop settings such as `vat_registered`/`vat_number`. Notifications: `support_email`, `whatsapp_number`, `google_review_url` (`""` = review requests off), `quiet_hours_enabled`. |
 | `job_runs` | One row per scheduled job run. |
 | `csp_reports` | Content-Security-Policy violation reports, trimmed. |
 

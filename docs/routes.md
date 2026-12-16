@@ -94,6 +94,88 @@ The browser asks for a signed PUT URL, uploads the file **straight to R2** (the 
 | POST | `/api/uploads/complete` | the uploader only (same cart, or the order's customer); others 403 | yes | covered by sign | 4 KiB | `private, no-store` | Size check, magic bytes (first 4 KiB), dimensions 200–12,000 px, re-encode (EXIF/GPS stripped), 400 px WebP thumbnail, sha256. A failure rejects the row, deletes the object and returns 400 with a message for the customer. Idempotent. `quality.lowResolution` when `printSize` is sent (150 dpi). |
 | POST | `/api/admin/uploads/sign` | staff: proofs designer or owner; catalogue images owner | yes | 60 / h per IP | 4 KiB | `private, no-store` | Same as the store route, staff cookie only. Never accepts the cart owner. |
 | POST | `/api/admin/uploads/complete` | the staff member who started the upload | yes | covered by sign | 4 KiB | `private, no-store` | Catalogue images are re-encoded to WebP (≤ 2000 px) and moved to the public bucket (ADR 0012). |
-| ACTION | `getMediaDownloadUrlAction` (`/admin/orders`) | staff (designer, owner) | yes | none | 16 KiB | no-store | 10-minute signed link named `SL2052_item1_photo1.jpg` (or `SL2052_slip.pdf`), audited `media.downloaded`. Catalogue images return their public URL. |
+| ACTION | `getMediaDownloadUrlAction` (`/admin/orders`: lightbox originals) | staff (designer, owner) | yes | none | 16 KiB | no-store | 10-minute signed link named `SL2052_item1_photo1.jpg` (or `SL2052_slip.pdf`), audited `media.downloaded`. Catalogue images return their public URL. |
 
 Server-only methods (no route): `attachToOrder` (checkout, prompt 07, inside the order transaction), `markForDeletion` and `purgeDue` (retention job, prompt 12; system actor only).
+
+## Checkout (prompt 07, customer accounts)
+
+Checkout needs a **verified customer session** (no guest checkout). The actions are storefront actions (`performCustomerAction`, `runAction` contract: same-origin, body limit, strict schema, actor from `__Host-sl_customer`, `{ ok:false }` errors). Definitions live in `server/http/checkout-actions.ts`; the status route in `server/http/order-status-route.ts`.
+
+| Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
+|---|---|---|---|---|---|---|---|
+| ACTION | `validateCart` (`/checkout`, step 1) | customer | yes | 30 / min per customer | 64 KiB | no-store | Per line: `unavailable` (product, size, colour), `missing_photos`, `price_changed { oldUnit, newUnit }` (a warning only; the browser's price is never charged). |
+| ACTION | `createOrder` (`/checkout`, step 3) | verified customer | yes | 10 / h per IP, 10 / h per customer, 5 / h per phone; Turnstile when `turnstile_enabled` | 64 KiB | no-store | Strict `CreateOrderInput` (`shared/schemas/checkout.ts`): no price or total anywhere. One transaction: quote, snapshots, photos moved from the `__Host-sl_cart` cart, order + items + photos + add-ons, `order.created` event and audit row, `order.received` outbox message, then the payment method's next step. The same `idempotencyKey` returns the same order (another customer's key: 409). Clears the cart cookie on success. Returns `{ orderNumber, method, next }`. |
+| GET | `/api/account/orders/[number]/status` | customer (owner only; another customer's order or an unknown number: 404; no session: 401) | n/a (read) | 60 / min per IP | none | `private, no-store` | `{ data: { paymentStatus, stage } }` for the return page's polling. POST, PUT, PATCH and DELETE answer 405 (`Allow: GET`). |
+
+**Pages:** `/checkout` (verified customer; pre-fills the account name, email, default address and the last order's phone; "Load sample cart" only outside production) and `/checkout/success?order=<number>` (owner only, 404 otherwise; `noindex`, `no-referrer`; bank details and the slip link for bank transfers).
+
+## Order workflow (prompt 09)
+
+Staff actions on `/admin/orders`, defined in `app/admin/(panel)/orders/actions.ts`. Each one uses `performAction` (`runAction` contract: same-origin, 16 KiB body limit, strict schema from `shared/schemas/orders.ts`, staff session checked before any work, `{ ok:false }` errors with a `requestId`). The orders services check the role again and the state machine (`server/modules/orders/domain/order-state-machine.ts`) checks the transition. A stage change is a conditional `UPDATE … WHERE stage = :from`; losing a race answers 409 and the board asks for a refresh.
+
+| Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
+|---|---|---|---|---|---|---|---|
+| ACTION | `listOrdersAction` | staff (designer, owner) | yes | none | 16 KiB | no-store | One stage, sorted by needed-by date (no date last), then oldest first; keyset cursor; `q` searches number, name, phone (any format) and city. Counts per stage for the tabs. Designers see masked names outside the studio stages. |
+| ACTION | `getOrderAction` | staff (designer, owner) | yes | none | 16 KiB | no-store | Full order: items, 10-minute thumbnail links, add-ons, payment, checklist, shipment, timeline, couriers, `allowedNextStages`. Designers get masked contact details for unpaid and cancelled orders, and for orders shipped more than 30 days ago. 404 unknown. |
+| ACTION | `startDesignAction` | staff | yes | none | 16 KiB | no-store | `new → designing`. Audit + order event. |
+| ACTION | `recordChangesAction` | staff | yes | none | 16 KiB | no-store | `proof_sent → designing` with the customer's request (10–1000 chars). |
+| ACTION | `recordApprovalAction` | staff | yes | none | 16 KiB | no-store | `proof_sent → production` with how the customer approved (5–1000 chars). |
+| ACTION | `toggleProductionCheckAction` | staff | yes | none | 16 KiB | no-store | Ticks or unticks printed / framed / quality checked / packed. Production stage only (409 otherwise). |
+| ACTION | `shipOrderAction` | staff | yes | none | 16 KiB | no-store | `production → shipped`. All four checks done, a courier from settings, tracking `^[A-Z0-9-]{6,30}$` (upper-cased). One shipment per order (409). Queues `order.shipped` when `notifyCustomer`. Photos marked for deletion 90 days later (`retention_days_photos`). |
+| ACTION | `cancelOrderAction` | **owner** (designer 403) | yes | none | 16 KiB | no-store | Any stage before `shipped`, with a reason (3–300 chars). Queues `order.cancelled`; photos deleted after 7 days. `refundSuggested` for paid orders (the refund itself is `refundAction`). |
+| ACTION | `addOrderNoteAction` | staff | yes | none | 16 KiB | no-store | Internal note (1–2000 chars) as an order event of type `note`; audited `order.note_added`. Never shown to customers. |
+| ACTION | `orderPhotosAction` | staff | yes | none | 16 KiB | no-store | 10-minute links to every customer photo, in item and slot order, named `SL2052_item1_photo1.jpg`. The browser downloads them one by one (no server zip). Each link audited `media.downloaded`, the batch `orders.photos_downloaded`. |
+| ACTION | `exportOrdersAction` | **owner** (designer 403) | yes | none | 16 KiB | no-store | CSV of orders placed between two Colombo dates (inclusive). Order-level columns only, no photo links; cells starting `= + - @` (and tab / CR) get a `'` prefix. Audited `orders.exported` with the range and row count. |
+
+**Pages:** `/admin/orders?stage=<stage>` (staff; loads the first page on the server) and `/admin` (overview: real stage counts and occasion deadlines through `orders.query.overview`).
+
+## Proofs and the order portal (prompt 10)
+
+Staff actions live in `app/admin/(panel)/orders/actions.ts` (`performAction`). Customer actions live in `app/(store)/proof/actions.ts` (`performCustomerAction`, `auth: "customer"`). They use the same `runAction` contract: same-origin, body limit, a strict schema from `shared/schemas/proofs.ts` and `{ ok:false }` errors. The proofs services check the actor, the order's owner, the stage and the proof version again.
+
+| Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
+|---|---|---|---|---|---|---|---|
+| ACTION | `sendProofAction` | staff (designer, owner) | yes | none | 16 KiB | no-store | The order must be in `designing` (409 otherwise). The `uploadId` must be a verified proof upload owned by the order. The message is 10–1000 chars, and the channel is `whatsapp` or `email`. Images get a watermarked WebP preview (max 1600 px); PDFs get no preview. Creates version n+1 with a new token valid 30 days, moves the order `designing → proof_sent` and queues `proof.sent` (with the token encrypted). Returns `{ proofId, version, expiresAt, whatsappUrl }`. |
+| ACTION | `listProofsAction` | staff | yes | none | 16 KiB | no-store | Every version for an order, newest first: message, decision, who decided, the note, `replaced`, and a 10-minute preview link. |
+| ACTION | `decideProofAction(token, input)` | customer (the order's owner) | yes | 20 / 10 min per IP | 16 KiB | no-store | `{ decision: "approved" }`, or `{ decision: "changes_requested", note }` with a note of 10–1000 chars. Only the latest pending version of an order in `proof_sent`. Replaced or already decided → 409, expired → 410, someone else's or an unknown link → 404. Records the time and IP. Approved → `production`, changes → `designing`. Queues `proof.approved` / `proof.changes_requested`, plus `alert.proof_extra_revision` once the free revisions are used up. |
+| ACTION | `decideOrderProofAction(number, input)` | customer (the order's owner) | yes | 20 / 10 min per IP | 16 KiB | no-store | The same decision on the order's latest proof, from the account area. No proof yet → 409. |
+
+`recordChangesAction` and `recordApprovalAction` (prompt 09) now also mark the latest pending proof as decided by staff, in the same transaction, with the staff note as evidence.
+
+**Pages** (all send `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer` and `Cache-Control: private, no-store` from `lib/private-headers.mjs`):
+- `/proof/[token]`: needs the owning customer's session. Signed out, it redirects to `/login?returnTo=/proof/<token>` (`/proof` is on the returnTo allowlist). Another customer's link, an unknown link or a malformed link → 404. The customer's own expired, undecided link gets a friendly "expired" page.
+- `/account/orders/[number]`: the order portal. It shows the customer-safe timeline, the current proof link, the bank-slip upload (only while a bank transfer is pending), tracking with the courier link from `courier_tracking_urls`, items, personalisation, 10-minute photo thumbnails, the payment breakdown, refunds, a receipt link, the masked delivery address and WhatsApp support pre-filled with the order number.
+- `/account/orders/[number]/proof`: the order's latest proof, reached by order number. Raw tokens are never stored, so the account area can't rebuild the emailed link.
+- `/account/orders/[number]/receipt`: a printable receipt (print or save as PDF from the browser).
+
+## Notifications (prompt 11)
+
+Owner actions live in `app/admin/(panel)/messages/actions.ts` and `app/admin/(panel)/settings/actions.ts` (`performAction`, `auth: "staff"`). The services allow the **owner** only (designers 403, signed out 401).
+
+| Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
+|---|---|---|---|---|---|---|---|
+| ACTION | `listMessagesAction` (`/admin/messages`) | owner | yes | none | 16 KiB | no-store | Strict `MessageListInput`: optional `status`, optional `before` cursor `{ createdAt, id }` (keyset; ties broken by id). 50 a page, newest first, with counts per status. Each row: type, status, attempts, order number, last error (class and short reason), queued / next try / sent times. Never the payload or a recipient. |
+| ACTION | `retryMessageAction` (`/admin/messages`) | owner | yes | none | 16 KiB | no-store | `{ id }`. Only a `dead` message: back to `pending` with 0 attempts, audited `messages.retried`; anything else (or unknown) → 409. `notifies: true`, so the outbox is flushed after the response. |
+| ACTION | `updateNotificationSettingsAction` (`/admin/settings/notifications`) | owner | yes | none | 16 KiB | no-store | Strict `NotificationSettingsInput`: support email (trimmed, lower-cased), WhatsApp number (Sri Lankan mobile → E.164), Google review link (https or empty = off), quiet hours on/off, free revisions 0–20. All saved in one transaction; audited `settings.notifications_updated` with the keys, not the values. |
+
+**Outbox flush.** Actions marked `notifies: true` (checkout `createOrder`, slip submission, proof decisions, account email/password changes and resets, staff invite and password reset, admin login, cancel, ship, refund, bank verification, proof send, message retry) and the PayHere notify route call `flushOutboxSoon()` after a successful response: `after()` runs the outbox processor for up to 5 messages with a system actor and never throws. It's best-effort; the job runner (prompt 12) is the durable path.
+
+**Pages:** `/admin/messages` and `/admin/settings/notifications` call `requireAdminPage(["owner"])`. The owner's header menu links to both.
+
+## Payments (prompt 08)
+
+Card payments use PayHere's **hosted checkout**: the browser POSTs a form we build on the server (hash computed server-side, no secret in the fields) to `https://sandbox.payhere.lk/pay/checkout` or `https://www.payhere.lk/pay/checkout`. Only the verified notify (and reconciliation through the same function) marks a card order paid; the return URL never changes state. Customer actions use `performCustomerAction`; staff actions use `performAction` (`runAction` contract). Every service method authorizes again.
+
+| Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
+|---|---|---|---|---|---|---|---|
+| POST | `/api/payhere/notify` | none: merchant id + `md5sig` (constant time) authenticate it | **no** (server-to-server; signature instead) | rejected notifies stored at most 30 / min per IP (beyond: logged only) | 16 KiB (413 beyond) | `no-store` | `application/x-www-form-urlencoded` only; anything else is malformed → 200, nothing stored. Bad signature or merchant → stored redacted with `sig_valid=false`, no change, 200. Verified → event dedupe on (payment id, status code), conditional updates per `payments/state.ts`, audit (actor `payhere`), outbox, 200. Database failure → 500 so PayHere retries. The body is always the fixed text `OK`; nothing is echoed. GET, PUT, PATCH and DELETE answer 405 (`Allow: POST`). |
+| ACTION | `retryPayment` (`/checkout/complete`, `/checkout?resume=`) | customer (the order's owner; others 404) | yes | 5 / h per order | 16 KiB | no-store | Only when payment is `failed`, `cancelled` or `expired` and the order isn't cancelled (409 otherwise). New attempt `SL2052-<n+1>` for the stored total (never re-priced); an expired order gets 24 more hours. Returns the PayHere form. |
+| ACTION | `submitBankSlipAction` (`/account/orders/[number]`) | customer (owner of a bank-transfer order; others 404) | yes | 10 / h per order | 16 KiB | no-store | The upload must be a **verified** slip uploaded for that order (400 otherwise). Records `payment.slip_submitted` and alerts staff. 409 once paid or cancelled. |
+| ACTION | `verifyBankPaymentAction` | owner | yes | none | 16 KiB | no-store | Needs a submitted slip. `paid`, stage `new` (if still awaiting payment), one `bank_verifications` row (409 on a second verification). Accepts a late transfer for an expired order. |
+| ACTION | `refundAction` | owner | yes | none | 16 KiB | no-store | Card orders only (bank-transfer refunds: `TODO(client)`). Requested + succeeded refunds never exceed the payment (409). Refund row `requested` → PayHere Refund API → `succeeded` (`partially_refunded`/`refunded`) or `failed` (payment status unchanged; 402 `PAYMENT` error). |
+| ACTION | `retryRetrievalAction` | staff (designer, owner) | yes | none | 16 KiB | no-store | Retrieval API re-check of the latest attempt: `match`, `applied` (a missed payment, applied as source `reconcile`), `mismatch` (flagged `needs_review` + owner alert) or `not_found`. A PayHere outage changes nothing. |
+
+**Pages:** `/checkout/complete?order=<number>` is PayHere's `return_url` (customer session survives the redirect because the cookie is `SameSite=Lax`; owner only, card orders only, 404 otherwise; `noindex`, `no-referrer`). It polls the status route every 3 s for up to 60 s and offers a retry after a failure. `/checkout?resume=<number>` is the `cancel_url` (same checks; same view with "not completed" copy). `/account/orders/[number]` shows the bank slip upload while a bank-transfer order is unpaid.
+
+Server-only methods (no route): `startCardPayment`/`resumeCardPayment` (checkout's `CardPaymentStarter`, inside the order transaction), `processVerifiedNotify` (notify and reconciliation), `confirmWithRetrieval(rc, attemptId)` (jobs module, system actor; queued as `payment.retrieval_check` after every notified success).

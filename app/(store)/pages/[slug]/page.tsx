@@ -41,7 +41,7 @@ const pages: Record<string, Page> = {
     description: "Island-wide delivery in Sri Lanka within 2–4 working days of printing. Rs 400 delivery fee, free on orders over Rs 12,000.",
     body: [
       "Personalised frames are printed within 2–3 days of proof approval, then delivered island-wide within 2–4 working days.",
-      "A flat Rs 400 delivery fee applies, with free delivery on orders over Rs 12,000. Cash on delivery is available.",
+      "A flat Rs 400 delivery fee applies, with free delivery on orders over Rs 12,000. Pay by card (PayHere) or bank transfer.",
       "Need it by a specific date? Tell us the occasion and date at checkout and we will plan around it.",
     ],
   },

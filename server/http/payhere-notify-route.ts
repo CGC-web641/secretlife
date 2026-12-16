@@ -1,5 +1,6 @@
 import "server-only";
 import { handleRoute, type RouteOptions } from "./handle-route";
+import { INVALIDATES_DASHBOARD } from "@/shared/schemas/dashboard";
 import { flushOutboxSoon } from "./outbox-flush";
 
 /** Largest notify body accepted (PayHere's is well under 2 KB). */
@@ -36,6 +37,7 @@ export function payhereNotifyRoute(options: Partial<RouteOptions> = {}): (reques
     }
     await c.payments.notify.handle({ ...c.rc, actor: { type: "payhere" } }, form);
     flushOutboxSoon(); // "payment received" emails go out within seconds
+    c.ports.cache.invalidate({ tags: INVALIDATES_DASHBOARD, paths: [] }); // revenue and pipeline changed
     return reply(200, "OK");
   });
 }

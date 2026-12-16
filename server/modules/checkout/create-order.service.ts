@@ -67,6 +67,7 @@ interface Placement {
   readonly customerId: string;
   readonly input: CreateOrderData;
   readonly handler: PaymentMethodHandler;
+  readonly settings: CheckoutSettings;
   readonly email: string;
   readonly cart: CartSession;
   readonly now: Date;
@@ -102,7 +103,7 @@ export class CreateOrderService {
     const handler = this.d.methods.enabled(input.paymentMethod, settings);
     await this.checkHuman(settings, input, rc);
     const { email } = await this.d.customers.getProfile(rc);
-    const placement: Placement = { rc, customerId, input: { ...input, phone: phone.e164 }, handler, email, cart, now };
+    const placement: Placement = { rc, customerId, input: { ...input, phone: phone.e164 }, handler, settings, email, cart, now };
     let result: CreateOrderResultDto;
     try {
       result = await this.d.tx.run((tx) => this.place(tx, placement));
@@ -150,7 +151,7 @@ export class CreateOrderService {
       contactName: input.contactName, contactEmail: p.email.toLowerCase(), phone: input.phone, address: input.address, apartment: input.apartment,
       city: input.city, district: input.district, postalCode: input.postalCode, occasion: input.occasion, neededBy: input.neededBy,
       giftMessage: input.giftMessage, proofChannel: input.proofChannel, termsVersion: CURRENT_TERMS.version, termsText: CURRENT_TERMS.text,
-      expiresAt: p.handler.expiresAt(now), now,
+      expiresAt: p.handler.expiresAt(now, p.settings), now,
     });
     await this.d.orders.insertItems(tx, orderId, items, now);
     await this.d.orders.insertAddOns(tx, orderId, quote.addOns.map((a) => ({ id: this.d.random.uuid(), addOnId: a.id, name: a.name, priceCents: a.priceCents })));

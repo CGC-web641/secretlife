@@ -1,5 +1,6 @@
 import "server-only";
 import { CreateOrderInput, ValidateCartInput, type CartValidationDto, type CreateOrderResultDto } from "@/shared/schemas/checkout";
+import { INVALIDATES_DASHBOARD } from "@/shared/schemas/dashboard";
 import type { ActionDefinition } from "./action";
 import { readCartSession } from "./cart-cookie";
 
@@ -19,7 +20,7 @@ export interface CartCookieAccess {
  */
 export function createOrderAction(cart: CartCookieAccess): ActionDefinition<typeof CreateOrderInput, CreateOrderResultDto> {
   return {
-    name: "checkout.createOrder", notifies: true,
+    name: "checkout.createOrder", invalidates: INVALIDATES_DASHBOARD, notifies: true,
     schema: CreateOrderInput,
     auth: "customer",
     maxBytes: CREATE_ORDER_MAX_BYTES,

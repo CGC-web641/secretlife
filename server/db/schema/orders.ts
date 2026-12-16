@@ -92,6 +92,8 @@ export const orders = pgTable(
     index("orders_stage_needed_by_idx").on(t.stage, t.neededBy),
     index("orders_payment_expiry_idx").on(t.paymentStatus, t.expiresAt),
     index("orders_phone_idx").on(t.phone),
+    // The dashboard's period queries (revenue, sales by day, conversion; prompt 13).
+    index("orders_created_at_idx").on(t.createdAt),
     check("orders_number_format", sql`${t.number} ~ '^SL[0-9]+$'`),
     check("orders_amounts_non_negative", sql`${t.subtotalCents} >= 0 and ${t.addonsCents} >= 0 and ${t.shippingCents} >= 0 and ${t.discountCents} >= 0`),
     check("orders_total_adds_up", sql`${t.totalCents} = ${t.subtotalCents} + ${t.addonsCents} + ${t.shippingCents} - ${t.discountCents}`),

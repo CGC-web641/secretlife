@@ -1,4 +1,4 @@
-import { RecordingCacheInvalidator } from "@/server/adapters/cache/types";
+import { PassThroughResultCache, RecordingCacheInvalidator } from "@/server/adapters/cache/types";
 import { FakeClock } from "@/server/adapters/clock";
 import { MemoryEmailAdapter } from "@/server/adapters/email/memory";
 import { DisabledHumanVerifier, type HumanVerifier } from "@/server/adapters/human-check/types";
@@ -53,6 +53,7 @@ export interface TestPorts extends Ports {
   readonly email: MemoryEmailAdapter;
   readonly payhere: FakePayHereClient;
   readonly cache: RecordingCacheInvalidator;
+  readonly resultCache: PassThroughResultCache;
 }
 
 export type TestContainer = Container & { readonly ports: TestPorts };
@@ -79,6 +80,7 @@ export function createTestPorts(db: Db, options: TestPortOptions = {}): TestPort
     hmac: new HmacSha256(TEST_AUTH_SECRET),
     human: options.human ?? new DisabledHumanVerifier(),
     cache: new RecordingCacheInvalidator(),
+    resultCache: new PassThroughResultCache(),
     assets: new StaticPublicAssetUrls("https://images.secretlife.test"),
     storagePrefix: "test",
     appUrl: "https://secretlife.test",

@@ -15,8 +15,8 @@ export interface PaymentMethodHandler {
   readonly method: PaymentMethod;
   /** Whether the shop currently offers this method. */
   isEnabled(settings: CheckoutSettings): boolean;
-  /** When an unpaid order lapses . */
-  expiresAt(now: Date): Date | null;
+  /** When an unpaid order lapses (the owner sets the hours per method). */
+  expiresAt(now: Date, settings: CheckoutSettings): Date | null;
   /** Inside the order transaction: what the browser does next. */
   start(tx: Tx, rc: RequestContext, order: PlacedOrder): Promise<CheckoutNext>;
   /** The same answer for an idempotent replay, without side effects. */
@@ -32,8 +32,8 @@ export class CardPaymentHandler implements PaymentMethodHandler {
   isEnabled(): boolean {
     return true;
   }
-  expiresAt(now: Date): Date {
-    return new Date(now.getTime() + 24 * HOUR_MS);
+  expiresAt(now: Date, settings: CheckoutSettings): Date {
+    return new Date(now.getTime() + settings.unpaidExpiryHours.card * HOUR_MS);
   }
   start(tx: Tx, rc: RequestContext, order: PlacedOrder): Promise<CheckoutNext> {
     return this.payments.startCardPayment(tx, rc, order);
@@ -43,14 +43,14 @@ export class CardPaymentHandler implements PaymentMethodHandler {
   }
 }
 
-/** Bank transfer: the success page shows the bank details and links to the slip upload. 72 hours to pay. */
+/** Bank transfer: the success page shows the bank details and links to the slip upload. 72 hours to pay by default. */
 export class BankTransferHandler implements PaymentMethodHandler {
   readonly method = "bank";
   isEnabled(settings: CheckoutSettings): boolean {
     return settings.bankTransferEnabled;
   }
-  expiresAt(now: Date): Date {
-    return new Date(now.getTime() + 72 * HOUR_MS);
+  expiresAt(now: Date, settings: CheckoutSettings): Date {
+    return new Date(now.getTime() + settings.unpaidExpiryHours.bank * HOUR_MS);
   }
   async start(_tx: Tx, _rc: RequestContext, order: PlacedOrder): Promise<CheckoutNext> {
     return successPage(order);

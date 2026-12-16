@@ -14,7 +14,7 @@ import {
   productSizes,
   uploads,
 } from "@/server/db/schema";
-import * as mock from "@/shared/mock-data/catalog";
+import * as mock from "@/server/db/seed/data/catalog";
 import { rupeesToCents, type CatalogRefs, type SeedContext } from "./types";
 
 type IdMap = Map<string, string>;
@@ -148,7 +148,7 @@ async function upsertProduct(ctx: SeedContext, p: mock.Product, sort: number): P
   return required(row, `product ${p.slug}`).id;
 }
 
-/** Recreates the mock catalogue (shared/mock-data). Idempotent: upserts by label, name, code or slug. */
+/** Recreates the demo catalogue (server/db/seed/data). Idempotent: upserts by label, name, code or slug. */
 export async function seedCatalog(ctx: SeedContext, publicDir: string): Promise<CatalogRefs> {
   const links: ProductLinks = {
     sizes: await seedSizes(ctx),

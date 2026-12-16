@@ -1,0 +1,12 @@
+# CodeQL advanced setup (replaces GitHub's default setup, which can't exclude paths).
+name: secretlife-codeql
+
+# Test code is skipped: it holds fixed, fake fixtures (e.g. a test PayHere merchant secret) and
+# recomputes PayHere's required MD5 signature with node:crypto as an independent check of
+# server/lib/md5.ts. Production code, including that MD5, is still scanned in full.
+paths-ignore:
+  - "**/__tests__/**"
+  - "tests/**"
+
+queries:
+  - uses: security-extended

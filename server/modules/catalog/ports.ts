@@ -83,6 +83,8 @@ export interface CatalogReadRepository {
   findProductBySlug(db: DbOrTx, slug: string): Promise<ProductRecord | null>;
   productDetail(db: DbOrTx, productId: string): Promise<ProductDetailRecord>;
   firstVisibleCategorySlug(db: DbOrTx, productId: string): Promise<string | null>;
+  /** Visible categories' slugs with their last change (the sitemap's lastModified). */
+  visibleCategoryDates(db: DbOrTx): Promise<{ readonly slug: string; readonly updatedAt: Date }[]>;
   findRedirect(db: DbOrTx, entity: SlugEntity, oldSlug: string): Promise<string | null>;
 }
 

@@ -209,3 +209,19 @@ Actions live in `app/admin/(panel)/settings/actions.ts` and `app/admin/(panel)/c
 | ACTION | `deleteCustomerAction` | owner | yes | none | 16 KiB | no-store | Strict `{ customerId, confirm: "DELETE" }`. Same rules as the customer's own deletion (409 while an order is open or recently shipped): anonymises, keeps order totals, revokes sessions, queues `customer.deleted`. Audited `customer.deleted_by_staff`. `notifies: true`. |
 
 **Dashboard cache invalidation.** `ActionDefinition.invalidates` lists cache tags purged after a successful action. The order and payment actions (`createOrder`, payment retry, slip submission, bank verification, refund, retrieval retry, start design, record changes/approval, send proof, proof decisions, ship, cancel) and the PayHere notify route purge the `dashboard` tag. Cron jobs don't; the 60 s TTL covers them.
+
+## SEO and public data (prompt 14)
+
+Public, anonymous, read-only. No same-origin check (GET only), no rate limit beyond Cloudflare's, no personal data in any response.
+
+| Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
+|---|---|---|---|---|---|---|---|
+| GET | `/sitemap.xml` | public | n/a (read) | none | none | ISR 1 h, data tag `catalog` | Home, the built-in collections, visible categories, active products (with image URLs) and approved information pages. `lastModified` from `updated_at` (none for static pages). Never admin, account, checkout, order, proof or API URLs. |
+| GET | `/robots.txt` | public | n/a | none | none | dynamic (per request) | Production: allow `/`, disallow `/admin`, `/checkout`, `/api/`, `/order/`, `/proof/`, `/account`, `/cart`, plus the sitemap URL. Any other `APP_ENV` (or an unreadable one): `Disallow: /`, no sitemap. |
+| GET | `/feeds/products.xml` | public | n/a | none | none | `public, max-age=3600, s-maxage=3600, stale-while-revalidate=600`; data tags `catalog`, `settings` | RSS 2.0 with `xmlns:g`: one item per product × active size, `item_group_id` = product id, price `"3490.00 LKR"` from the pricing engine, `sale_price` (+ effective date) while a discount runs. Active products only. |
+| GET | `/opengraph-image` | public | n/a | none | none | static | 1200×630 PNG brand card (`next/og`). |
+| GET | `/products/[slug]/opengraph-image` | public | n/a | none | none | ISR 1 h | Product photo (re-encoded to JPEG; omitted if unavailable), name and "From Rs X". Unknown slug → brand card. |
+| GET | `/collections/[slug]/opengraph-image` | public | n/a | none | none | ISR 1 h | Collection name, description and number of pieces. |
+| PROXY | every path except `_next/static`, `_next/image`, `favicon.ico` (`proxy.ts`) | n/a | n/a | none | none | n/a | Production only: a request not on the canonical origin (apex, `*.workers.dev`, plain http) → **one** 308 to `https://www.secretlife.lk` + path + query (`/api/*` excluded so webhooks keep their URL). `X-Robots-Tag: noindex, nofollow` on every response outside production, and in production on `/admin`, `/checkout`, `/cart`, `/account`, `/proof`, `/order`, `/api` and the sign-in pages. Not an authorization layer. |
+
+Slug redirects (renamed or archived products and categories) stay in the pages: `settle()` answers a permanent **308** in one hop.

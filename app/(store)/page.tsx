@@ -4,10 +4,11 @@ import Link from "next/link";
 import { Upload, Wand2, MessageCircleHeart, Truck } from "lucide-react";
 import { ProductCard } from "@/features/catalog";
 import { catalogPages } from "@/server/http/catalog-pages";
+import { homeMeta } from "@/server/modules/seo";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Heart } from "@/components/ui/Logo";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = homeMeta();
 /** Rebuilt in the background at most hourly; admin catalogue writes purge it at once (`catalog` tag). */
 export const revalidate = 3600;
 

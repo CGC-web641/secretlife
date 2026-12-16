@@ -106,13 +106,31 @@ export function parseEnv(source: Readonly<Record<string, unknown>>): Env {
  * This file and server/container.ts are the only places that read the platform environment.
  */
 export function loadEnv(): Env {
+  return parseEnv(platformSource());
+}
+
+/** Cloudflare vars and secrets layered over `process.env`. */
+function platformSource(): Record<string, unknown> {
   let cloudflareEnv: Record<string, unknown> = {};
   try {
     cloudflareEnv = { ...getCloudflareContext().env };
   } catch {
     // Not running inside the Cloudflare runtime or dev proxy (e.g. a plain Node script).
   }
-  return parseEnv({ ...process.env, ...cloudflareEnv });
+  return { ...process.env, ...cloudflareEnv };
+}
+
+export type AppEnv = Env["APP_ENV"];
+const AppEnvOnly = EnvShape.pick({ APP_ENV: true });
+
+/**
+ * Only APP_ENV, for robots.txt and the proxy (prompt 14). They run on every crawl or request, so they
+ * don't depend on the whole configuration parsing. Anything unreadable counts as "development",
+ * the restrictive answer: noindex, and robots.txt disallows everything.
+ */
+export function loadAppEnv(): AppEnv {
+  const parsed = AppEnvOnly.safeParse(platformSource());
+  return parsed.success ? parsed.data.APP_ENV : "development";
 }
 
 /**

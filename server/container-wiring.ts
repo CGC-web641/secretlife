@@ -14,6 +14,7 @@ import { createOrdersModule, type OrdersServices } from "@/server/modules/orders
 import { createPaymentsModule, type PaymentsServices } from "@/server/modules/payments";
 import { createPricingModule, type PricingServices } from "@/server/modules/pricing";
 import { createProofsModule, type ProofsServices } from "@/server/modules/proofs";
+import { createSeoModule, type SeoServices } from "@/server/modules/seo";
 import { createSettingsModule, type SettingsServices } from "@/server/modules/settings";
 import { createUploadsModule, type UploadsServices } from "@/server/modules/uploads";
 import type { Ports, Services } from "./container-types";
@@ -136,10 +137,15 @@ function wireJobs(
 }
 
 /** The read-only owner views (prompt 13): the dashboard and the audit-log viewer. */
-function wireOwnerViews(ports: Ports, m: { readonly auth: () => AuthServices; readonly uploads: () => UploadsServices }): { dashboard: () => DashboardServices; audit: () => AuditServices } {
+/** Read-only views: the owner's dashboard and audit log, and the public SEO data (prompt 14). */
+function wireViews(
+  ports: Ports,
+  m: { readonly auth: () => AuthServices; readonly uploads: () => UploadsServices; readonly catalog: () => CatalogServices; readonly settings: () => SettingsServices },
+): { dashboard: () => DashboardServices; audit: () => AuditServices; seo: () => SeoServices } {
   return {
     dashboard: lazy(() => createDashboardModule(extendDeps(ports, { get guard() { return m.auth().guard; }, get thumbnails() { return m.uploads().proofMedia; } }))),
     audit: lazy(() => createAuditModule(extendDeps(ports, { get guard() { return m.auth().guard; } }))),
+    seo: lazy(() => createSeoModule(extendDeps(ports, { get catalog() { return m.catalog().public; }, get settings() { return m.settings().forSeo; } }))),
   };
 }
 
@@ -160,14 +166,12 @@ export function wireServices(ports: Ports): Services {
   const settings: () => SettingsServices = lazy(() =>
     createSettingsModule(extendDeps(ports, { get guard() { return auth().guard; }, get optionUsage() { return catalog().optionUsage; } })),
   );
-  const pricing = lazy(() =>
-    createPricingModule(extendDeps(ports, { get catalog() { return catalog().prices; }, get settings() { return settings().options; } })),
-  );
+  const pricing = lazy(() => createPricingModule(extendDeps(ports, { get catalog() { return catalog().prices; }, get settings() { return settings().options; } })));
   const uploads: () => UploadsServices = lazy(() => wireUploads(ports, { auth, orders, settings }));
   const payments: () => PaymentsServices = lazy(() => wirePayments(ports, { auth, customers, orders, uploads }));
   const checkout = lazy(() => wireCheckout(ports, { customers, orders, catalog, settings, pricing, uploads, payments }));
   const notifications = lazy(() => wireNotifications(ports, { auth, orders, customers, proofs, settings }));
-  const { dashboard, audit } = wireOwnerViews(ports, { auth, uploads });
+  const { dashboard, audit, seo } = wireViews(ports, { auth, uploads, catalog, settings });
   const jobs = lazy(() => wireJobs(ports, { auth, notifications, payments, uploads, orders, proofs }));
   return {
     get health() { return health(); },
@@ -185,5 +189,6 @@ export function wireServices(ports: Ports): Services {
     get proofs() { return proofs(); },
     get notifications() { return notifications(); },
     get jobs() { return jobs(); },
+    get seo() { return seo(); },
   };
 }

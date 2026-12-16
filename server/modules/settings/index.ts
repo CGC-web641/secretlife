@@ -15,6 +15,7 @@ import { UploadSettingsReader } from "./upload-settings";
 import { OrderSettingsReader, ProofSettingsReader } from "./order-settings";
 import { NotificationSettingsReader } from "./notification-settings";
 import { StoreSettingsService, type RoleGuard } from "./store-settings.service";
+import { SeoSettingsReader } from "./seo-settings";
 
 // Public surface of the settings module (prompt 04: store options and delivery settings).
 export { DELIVERY_DEFAULTS, OPTIONS_CHANGED, StoreOptionsService, type StaffGuard } from "./store-options.service";
@@ -26,6 +27,7 @@ export type * from "./types";
 export { SETTING_DEFAULTS, SHOP_NAME_DEFAULT } from "./setting-registry";
 export { maskAccountNumber, StoreSettingsService, type RoleGuard } from "./store-settings.service";
 export { UNPAID_EXPIRY_DEFAULTS } from "./checkout-settings";
+export { SeoSettingsReader, type SeoSettingsDto } from "./seo-settings";
 
 export interface SettingsServices {
   readonly options: StoreOptionsService;
@@ -39,6 +41,8 @@ export interface SettingsServices {
   readonly forProofs: ProofSettingsReader;
   /** The notifications module's `NotificationSettingsSource` port. */
   readonly forNotifications: NotificationSettingsReader;
+  /** The seo module's `SeoSettingsSource` port (shop name, contact, social profiles; prompt 14). */
+  readonly forSeo: SeoSettingsReader;
   /** The owner's consolidated Settings area (prompt 13). */
   readonly store: StoreSettingsService;
 }
@@ -77,6 +81,7 @@ export function createSettingsModule(deps: SettingsModuleDeps): SettingsServices
   return {
     options, uploads: new UploadSettingsReader(settings), forCheckout, forOrders: new OrderSettingsReader(settings), forProofs,
     forNotifications,
+    forSeo: new SeoSettingsReader(settings),
     store: new StoreSettingsService(extendDeps(deps, { settings })),
   };
 }

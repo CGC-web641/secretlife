@@ -1,6 +1,7 @@
 import { serializeJsonLd } from "@/lib/json-ld";
 
-type Props = { data: Readonly<Record<string, unknown>> };
+/** Any JSON-LD object or graph (the seo module returns schema-dts types). */
+type Props = { data: object };
 
 /**
  * Structured data for search engines. The only component allowed to use

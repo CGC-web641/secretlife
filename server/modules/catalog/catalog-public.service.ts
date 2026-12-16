@@ -122,6 +122,22 @@ export class CatalogPublicService {
     return { products: cards.map((c) => c.slug), categories: categories.map((c) => c.slug) };
   }
 
+  /**
+   * Every active, purchasable product as a full DTO, in the owner's order: the sitemap, the product
+   * feed and share images (prompt 14). One detail read per product; callers cache the result.
+   */
+  async listPublishedProducts(): Promise<ProductDto[]> {
+    const cards = await this.d.reads.activeProductCards(this.d.db);
+    const records = await Promise.all(cards.map((c) => this.d.reads.findProductBySlug(this.d.db, c.slug)));
+    const active = records.filter((r): r is ProductRecord => r?.status === "active");
+    return Promise.all(active.map((r) => this.productDto(r)));
+  }
+
+  /** Visible categories' slugs with their last change, ISO strings (the sitemap). */
+  async listCategoryDates(): Promise<{ readonly slug: string; readonly updatedAt: string }[]> {
+    return (await this.d.reads.visibleCategoryDates(this.d.db)).map((c) => ({ slug: c.slug, updatedAt: c.updatedAt.toISOString() }));
+  }
+
   private async resolve(product: ProductRecord, viaRedirect: boolean): Promise<ProductLookup> {
     if (product.status === "draft") throw new NotFoundError();
     if (product.status === "archived") {

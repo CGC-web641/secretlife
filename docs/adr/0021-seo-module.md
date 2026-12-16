@@ -1,0 +1,27 @@
+# ADR 0021: SEO module, proxy rules, share images and the product feed
+
+**Status:** accepted · **Date:** 2026-12-17 · **Prompt:** 14
+
+## Context
+Prompt 14 asks for per-page metadata, structured data, a real sitemap, environment-aware robots rules, noindex headers, a canonical-host redirect, Open Graph images and a merchant product feed. Prices must come from the pricing engine. `docs/SEO_GUIDELINES.md` (which the prompt implements, including its §15 gap list) is not in the repository.
+
+## Decision
+1. **A `seo` module of pure builders** (`server/modules/seo`): `metadata.ts`, `jsonld.ts`, `sitemap.ts`, `robots.ts` and `feed.ts`, plus `SeoService`, which reads its data through two small ports. `SeoCatalog` is the catalog module's public service (`listPublishedProducts`, `listCategoryDates`, `getStoreOptions`). `SeoSettingsSource` is the settings module's new `SeoSettingsReader` (shop name, support email, WhatsApp, social links). Pages call the builders, and the HTTP edge caches the reads (`server/http/seo-pages.ts`, 1 h, tags `catalog` and `settings`).
+2. **Prices** in JSON-LD and the feed come from `sizeOffers()`, which calls the pricing engine's `unitPrice` with the cheapest active colour, the same rule as the "From" price. `discountPct` on the product DTO is already the live discount. Per-size `Offer`s replace the earlier `AggregateOffer`.
+3. **Structured data is typed with `schema-dts`** (dev dependency, types only, approved 2026-12-16). JSON-LD still renders only through `<JsonLd>` and `lib/json-ld.ts` (`serializeJsonLd`). The prompt names `server/lib/json-ld.ts`, but the helper has always lived in `lib/` because the client-safe `<JsonLd>` component uses it.
+4. **Return policy and handling times:** personalised items publish `MerchantReturnNotPermitted` (the Terms of Sale say no change-of-mind returns; damaged items are fixed or refunded). Wall art publishes no return policy until the owner states one (`TODO(client)`). Handling time is 2–5 days for personalised items and 1–2 for wall art; transit is 2–4 days (`TODO(client)`).
+5. **`proxy.ts`, not `middleware.ts`:** Next 16 renamed middleware to proxy, and it runs on the Node.js runtime. OpenNext for Cloudflare 1.20 bundles Node middleware (`bundle-node-middleware`). The rules are pure functions in `server/http/seo-proxy.ts`. The canonical redirect applies only in production, goes to `SITE_URL` in one 308 with path and query kept, and skips `/api/*` (the PayHere notify and cron callers POST to their configured URLs). The header is `X-Robots-Tag: noindex, nofollow` everywhere outside production and on private paths in production. `next.config` still sends the same header on proof and order pages, as a second layer.
+6. **`loadAppEnv()`** in `server/config/env.ts` reads only `APP_ENV`. It is used by the proxy and by `robots.txt`, which is rendered per request: a build-time value could freeze the wrong rules into a deployment. Anything unreadable counts as `development`, the restrictive answer.
+7. **Open Graph images** use `next/og` (`ImageResponse`). OpenNext patches `@vercel/og` for Workers (`patch-vercel-og-library`).
+   - **Fonts:** Montserrat 400/700 in WOFF (`assets/og-fonts/`, since `next/og` can't read WOFF2), read with `readFile(process.cwd() + …)` as the Next docs show. If the read fails (for example, the files aren't in the Worker bundle), `loadOgFonts()` returns no fonts and the image renders in `next/og`'s built-in font instead of failing.
+   - **Product photo:** catalogue photos are WebP, which `next/og` can't draw. The route fetches the photo (https only, 4 s timeout, ≤ 15 MB) and re-encodes it to JPEG with the shop's image processor. On any failure it renders without the photo.
+   - **Fallback, if `next/og` turns out not to work on the deployed Worker:** pre-generate the PNGs when a product or category is saved and store them in R2. Not built; it is only needed if the preview check below fails.
+8. **Product feed:** RSS 2.0 with the `g:` namespace, one item per product × size. The item id is made of 18-character prefixes of the product and size UUIDs (Google allows at most 50 characters). The Google category is given as its full text path, `identifier_exists` is `no` (custom goods), and there is one shipping line for LK at the delivery fee. The feed is cached for 1 h (`revalidate` plus a `Cache-Control` header) and purged by catalogue writes through the `catalog` tag.
+9. **Collection sort in the URL:** `?sort=` is read with `useSyncExternalStore` and written with `history.replaceState`, so the page stays prerendered in featured order and the canonical never carries the parameter.
+10. **Information pages** moved from the route file into `features/info-pages` so the sitemap can list the approved (non-draft) ones.
+
+## Consequences
+- Adding a structured-data type means adding one builder, which `tsc` checks against schema.org.
+- `listPublishedProducts()` reads each product's details separately (N+1). That's fine for the shop's catalogue size and the 1-hour cache. Revisit if the catalogue grows past a few hundred products.
+- **Not verified on Workers in this session:** `next/og` fonts and rendering, and the proxy on the deployed runtime. Run `npm run preview` and fetch `/opengraph-image`, a product's `/opengraph-image`, `/robots.txt` and an apex-host request before the first staging deploy.
+- Google's Rich Results Test needs a public staging URL. It has not been run (see `docs/progress/14.md`).

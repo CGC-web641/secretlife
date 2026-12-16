@@ -3,18 +3,14 @@ import Link from "next/link";
 import { ProductCard, ProductGallery } from "@/features/catalog";
 import { ProductConfigurator } from "@/features/configurator";
 import { catalogPages, settle } from "@/server/http/catalog-pages";
-import type { ProductDto } from "@/shared/catalog";
 import { formatLkr } from "@/shared/format";
 import { SITE_URL } from "@/lib/site";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { JsonLd } from "@/components/ui/JsonLd";
+import { breadcrumbJsonLd, productJsonLd, productMeta } from "@/server/modules/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 
-/** Shorten to a word boundary for meta descriptions. */
-const clip = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, s.lastIndexOf(" ", n - 1))}…`);
-/** Image URLs are relative for the bundled placeholders and absolute for R2; JSON-LD needs absolute ones. */
-const absolute = (url: string) => (url.startsWith("/") ? `${SITE_URL}${url}` : url);
 /** Whole-rupee amounts read better in running text ("Rs 400"). */
 const rupees = (cents: number) => formatLkr(cents).replace(/\.00$/, "");
 
@@ -26,57 +22,15 @@ export const revalidate = 3600;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const result = await catalogPages.product((await params).slug);
-  if (result.kind !== "found") return {};
-  const p = result.value;
-  const title = p.seoTitle ?? (p.kind === "personalised" ? `${p.name} — Custom Photo Frame Sri Lanka` : `${p.name} — Framed Print`);
-  return {
-    title,
-    description: p.seoDescription ?? clip(p.description, 155),
-    alternates: { canonical: `/products/${p.slug}` },
-    openGraph: { title: p.name, description: p.description, images: p.images.map((i) => ({ url: i.url, alt: i.alt })) },
-  };
-}
-
-function productJsonLd(p: ProductDto): Record<string, unknown> {
-  // Schema.org prices are decimal rupees; ours are integer cents from the pricing engine.
-  const range = p.priceRange;
-  return {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: p.name,
-    image: p.images.map((i) => absolute(i.url)),
-    description: p.description,
-    sku: p.id,
-    brand: { "@type": "Brand", name: "Secret Life" },
-    category: p.kind === "personalised" ? "Personalised Photo Frames" : "Wall Art",
-    ...(range && {
-      offers: {
-        "@type": "AggregateOffer",
-        priceCurrency: "LKR",
-        lowPrice: range.lowCents / 100,
-        highPrice: range.highCents / 100,
-        offerCount: p.sizes.length,
-        availability: p.available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-        url: `${SITE_URL}/products/${p.slug}`,
-      },
-    }),
-  };
+  return result.kind === "found" ? productMeta(result.value) : {};
 }
 
 export default async function ProductPage({ params }: Props) {
   const p = settle(await catalogPages.product((await params).slug));
   const [related, { delivery }] = await Promise.all([catalogPages.related(p.id), catalogPages.storeOptions()]);
   const cat = p.categories[0];
-  const jsonLd = productJsonLd(p);
-  const crumbs = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-      ...(cat ? [{ "@type": "ListItem", position: 2, name: cat.name, item: `${SITE_URL}/collections/${cat.slug}` }] : []),
-      { "@type": "ListItem", position: cat ? 3 : 2, name: p.name },
-    ],
-  };
+  const jsonLd = productJsonLd(p, { origin: SITE_URL, delivery });
+  const crumbs = breadcrumbJsonLd([{ name: "Home", path: "/" }, ...(cat ? [{ name: cat.name, path: `/collections/${cat.slug}` }] : []), { name: p.name }], SITE_URL);
 
   return (
     <>

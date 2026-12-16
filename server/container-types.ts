@@ -23,6 +23,7 @@ import type { CheckoutServices } from "@/server/modules/checkout";
 import type { CustomersServices } from "@/server/modules/customers";
 import type { DashboardServices } from "@/server/modules/dashboard";
 import type { HealthService } from "@/server/modules/health";
+import type { SeoServices } from "@/server/modules/seo";
 import type { JobsServices } from "@/server/modules/jobs";
 import type { PasswordHasher } from "@/server/modules/identity-shared";
 import type { NotificationsServices } from "@/server/modules/notifications";
@@ -89,4 +90,5 @@ export interface Services {
   readonly proofs: ProofsServices;
   readonly notifications: NotificationsServices;
   readonly jobs: JobsServices;
+  readonly seo: SeoServices;
 }

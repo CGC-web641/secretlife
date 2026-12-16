@@ -17,7 +17,7 @@ import { enforceRateLimit, type RateLimitRule } from "@/server/adapters/rate-lim
 import { MemoryStorageAdapter } from "@/server/adapters/storage/memory";
 import { R2StorageAdapter } from "@/server/adapters/storage/r2";
 import type { StorageAdapter } from "@/server/adapters/storage/types";
-import { loadEnv, type Env } from "@/server/config/env";
+import { loadEnv, loadEnvFromBindings, type Env } from "@/server/config/env";
 import { createNeonDb, type DbHandle } from "@/server/db/client";
 import { DrizzleTransactionManager } from "@/server/db/transaction";
 import { ANONYMOUS, type Actor, type RequestContext } from "@/server/domain/request-context";
@@ -197,6 +197,14 @@ export function createPublicContainer(): Container {
 /** Container for background work with no request (outbox delivery, scheduled jobs): a system actor. */
 export function createSystemContainer(job: string): Container {
   return createContainer(loadEnv(), { actor: { type: "system", job }, requestId: new CryptoRandom().uuid() });
+}
+
+/**
+ * Container for a Cloudflare cron trigger (`worker/index.ts` → `scheduled()`): config comes from the
+ * Worker's bindings, and the actor is the scheduler (each job gets its own system actor).
+ */
+export function createScheduledContainer(bindings: Readonly<Record<string, unknown>>): Container {
+  return createContainer(loadEnvFromBindings(bindings), { actor: { type: "system", job: "scheduler" }, requestId: new CryptoRandom().uuid() });
 }
 
 /** Logger for failures that happen before a container exists (e.g. invalid configuration). */

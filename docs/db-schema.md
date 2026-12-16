@@ -108,7 +108,7 @@ An edge labelled `restrict` blocks deleting the parent. An unlabelled edge casca
 ### Proofs: `proofs.ts`
 | Table | Purpose |
 |---|---|
-| `proofs` | Proof versions per order: hashed token, decision (`pending`/`approved`/`changes_requested`), and who decided, when and from which IP. A decision must be complete (all of decision, time and decider, or none). `preview_upload_id` points to the watermarked WebP preview (null for PDF proofs). `evidence_note` (max 1000 chars) records how the customer answered when staff record the decision, so it is allowed only when `decided_by_type = 'staff'`. Indexed by `order_id` (migration 0005). |
+| `proofs` | Proof versions per order: hashed token, decision (`pending`/`approved`/`changes_requested`), and who decided, when and from which IP. A decision must be complete (all of decision, time and decider, or none). `preview_upload_id` points to the watermarked WebP preview (null for PDF proofs). `evidence_note` (max 1000 chars) records how the customer answered when staff record the decision, so it is allowed only when `decided_by_type = 'staff'`. Indexed by `order_id` (migration 0005). `reminders_sent` (0–2) and `last_reminded_at` count the reminder emails queued by the proof-reminders job (migration 0007; set together). |
 
 ### Payments: `payments.ts`
 | Table | Purpose |
@@ -136,7 +136,7 @@ An edge labelled `restrict` blocks deleting the parent. An unlabelled edge casca
 | `outbox` | Side effects (emails, alerts) queued inside the transaction and sent after it commits. Status `pending → processing → sent`, or back to `pending` with backoff, `dead` after 6 attempts. `processing` holds a 5-minute lease in `next_attempt_at`. Secrets in the payload (`tokenEnc`, `previousEmailEnc`) are replaced by `"[redacted]"` once sent. Indexes: `(status, next_attempt_at)` for delivery, `(created_at, id)` for the owner's message log (migration `0006`). |
 | `rate_limits` | Fixed-window counters keyed by `sha256(key)`. |
 | `settings` | Key → JSON value: shop settings such as `vat_registered`/`vat_number`. Notifications: `support_email`, `whatsapp_number`, `google_review_url` (`""` = review requests off), `quiet_hours_enabled`. |
-| `job_runs` | One row per scheduled job run. |
+| `job_runs` | One row per scheduled job run: `running`, `succeeded`, `failed` or `skipped` (another run held the lock), with counters in `stats`. The partial unique index `job_runs_one_running_uq (job) WHERE status = 'running'` is the job lock (ADR 0019, migration 0007). |
 | `csp_reports` | Content-Security-Policy violation reports, trimmed. |
 
 ## Migrations
@@ -146,6 +146,8 @@ An edge labelled `restrict` blocks deleting the parent. An unlabelled edge casca
 | `0001_audit_log_append_only` | Triggers that block `UPDATE`/`DELETE`/`TRUNCATE` on `audit_log`. |
 | `0002_full_schema` | Every table above (generated). |
 | `0003_order_events_no_update` | Custom: a trigger that blocks `UPDATE` on `order_events`. |
+| `0007_remarkable_zarda` | Jobs (prompt 12): `job_status` gains `skipped`; the job lock index `job_runs_one_running_uq`; `proofs.reminders_sent` / `last_reminded_at` with their checks. Additive. |
+| `0008_chubby_tattoo` | Indexes for the job sweeps: `payment_attempts (status, created_at)` and `shipments (shipped_at)`. |
 
 ## Seeding
 `server/db/seed/` fills a **local or development** database with the catalogue, two staff invites, two demo customers and six sample orders. It refuses to run when `APP_ENV=production` and is idempotent, so running it twice changes nothing. Never point it at a shared or remote database without asking first.

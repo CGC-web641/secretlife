@@ -2,12 +2,14 @@
 // Secrets (DATABASE_URL, R2 keys, RESEND_API_KEY, PAYHERE_*, CRON_SECRET, AUTH_ENCRYPTION_KEY)
 // are set with `wrangler secret put`, never here.
 // Non-secret per-environment vars to add with the env blocks: APP_URL, ADMIN_ALERT_EMAIL.
-// TODO: add `env.staging` / `env.production` blocks, cron triggers (jobs module) and the
-// custom worker entry (worker/index.ts) when those modules are built.
+// TODO: add `env.staging` / `env.production` blocks when deploying.
+// `main` is the custom entry (worker/index.ts): OpenNext's handler for requests plus `scheduled()`
+// for the cron triggers below. The crons must match server/modules/jobs/domain/schedule.ts (a unit
+// test checks it). Times are UTC; Colombo is UTC+05:30.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "secretlife",
-  "main": ".open-next/worker.js",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
@@ -18,6 +20,11 @@
     { "binding": "WORKER_SELF_REFERENCE", "service": "secretlife" }
   ],
   "observability": { "enabled": true },
+  // Next.js resolves "server-only" to an empty module; wrangler's bundler needs to be told.
+  "alias": { "server-only": "./worker/server-only.ts" },
+  "triggers": {
+    "crons": ["*/5 * * * *", "0 * * * *", "30 20 * * *", "0 21 * * *", "0 3 * * *", "0 4 * * *", "0 5 * * *", "0 22 * * 0"]
+  },
   // `npm run preview` serves on :3000 like `next dev`, so the Origin matches APP_URL and
   // server actions pass the same-origin check.
   "dev": { "port": 3000 },

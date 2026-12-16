@@ -50,6 +50,20 @@
       "when": 1797227992721,
       "tag": "0006_cloudy_kat_farrell",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797436482251,
+      "tag": "0007_remarkable_zarda",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797436508172,
+      "tag": "0008_chubby_tattoo",
+      "breakpoints": true
     }
   ]
 }

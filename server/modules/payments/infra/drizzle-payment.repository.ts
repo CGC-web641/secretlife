@@ -1,8 +1,8 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, sum } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, lt, lte, or, sum } from "drizzle-orm";
 import type { DbOrTx, Tx } from "@/server/db/client";
 import { bankVerifications, paymentAttempts, paymentEvents, refunds } from "@/server/db/schema";
-import type { AttemptRecord, PaymentEventRecord, PaymentRepository, RefundRecord } from "../ports";
+import type { AttemptCursor, AttemptRecord, PaymentEventRecord, PaymentRepository, RefundRecord, SettledAttempt } from "../ports";
 import type { AttemptStatus, Change } from "../state";
 
 const attemptColumns = {
@@ -13,6 +13,36 @@ const attemptColumns = {
 
 /** Attempts, events, refunds and bank verifications (the payments module's tables). */
 export class DrizzlePaymentRepository implements PaymentRepository {
+  async pendingAttempts(db: DbOrTx, w: { readonly from: Date; readonly to: Date; readonly after: AttemptCursor | null; readonly limit: number }): Promise<AttemptRecord[]> {
+    const after = w.after
+      ? or(gt(paymentAttempts.createdAt, w.after.createdAt), and(eq(paymentAttempts.createdAt, w.after.createdAt), gt(paymentAttempts.id, w.after.id)))
+      : undefined;
+    return db
+      .select(attemptColumns)
+      .from(paymentAttempts)
+      .where(and(eq(paymentAttempts.status, "pending"), gte(paymentAttempts.createdAt, w.from), lt(paymentAttempts.createdAt, w.to), after))
+      .orderBy(asc(paymentAttempts.createdAt), asc(paymentAttempts.id))
+      .limit(w.limit);
+  }
+
+  async expirePendingAttempts(tx: Tx, orderId: string, now: Date): Promise<number> {
+    const rows = await tx
+      .update(paymentAttempts)
+      .set({ status: "expired", updatedAt: now })
+      .where(and(eq(paymentAttempts.orderId, orderId), eq(paymentAttempts.status, "pending")))
+      .returning({ id: paymentAttempts.id });
+    return rows.length;
+  }
+
+  async succeededAttempts(db: DbOrTx, w: { readonly from: Date; readonly to: Date; readonly limit: number }): Promise<SettledAttempt[]> {
+    return db
+      .select({ payhereOrderId: paymentAttempts.payhereOrderId, amountCents: paymentAttempts.amountCents })
+      .from(paymentAttempts)
+      .where(and(eq(paymentAttempts.status, "success"), gt(paymentAttempts.updatedAt, w.from), lte(paymentAttempts.updatedAt, w.to)))
+      .orderBy(asc(paymentAttempts.updatedAt), asc(paymentAttempts.id))
+      .limit(w.limit);
+  }
+
   async lastAttempt(db: DbOrTx, orderId: string): Promise<AttemptRecord | null> {
     const [row] = await db.select(attemptColumns).from(paymentAttempts).where(eq(paymentAttempts.orderId, orderId)).orderBy(desc(paymentAttempts.attemptNo)).limit(1);
     return row ?? null;

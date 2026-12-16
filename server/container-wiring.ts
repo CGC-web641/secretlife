@@ -6,6 +6,7 @@ import { createCatalogModule, type CatalogServices } from "@/server/modules/cata
 import { createCheckoutModule, PendingCardPaymentStarter, type CheckoutServices } from "@/server/modules/checkout";
 import { createCustomersModule, type CustomersServices } from "@/server/modules/customers";
 import { createHealthModule } from "@/server/modules/health";
+import { createJobsModule, type JobsServices } from "@/server/modules/jobs";
 import { createNotificationsModule, type NotificationsServices } from "@/server/modules/notifications";
 import { createOrdersModule, type OrdersServices } from "@/server/modules/orders";
 import { createPaymentsModule, type PaymentsServices } from "@/server/modules/payments";
@@ -56,6 +57,7 @@ function wireOrders(ports: Ports, m: { readonly auth: () => AuthServices; readon
     get settings() { return m.settings().forOrders; },
     get proofs() { return m.proofs().forOrders; },
     get files() { return m.uploads().proofMedia; },
+    get reviewLink() { return m.settings().forNotifications; },
   }));
 }
 
@@ -98,6 +100,39 @@ function wireNotifications(
   }));
 }
 
+function wireUploads(ports: Ports, m: { readonly auth: () => AuthServices; readonly orders: () => OrdersServices; readonly settings: () => SettingsServices }): UploadsServices {
+  return createUploadsModule(extendDeps(ports, {
+    get guard() { return m.auth().guard; },
+    get orders() { return m.orders().forUploads; },
+    get limits() { return m.settings().uploads; },
+  }));
+}
+
+/** The jobs call into six modules; each getter resolves its module when a job first needs it. */
+function wireJobs(
+  ports: Ports,
+  m: {
+    readonly auth: () => AuthServices; readonly notifications: () => NotificationsServices; readonly payments: () => PaymentsServices;
+    readonly uploads: () => UploadsServices; readonly orders: () => OrdersServices; readonly proofs: () => ProofsServices;
+  },
+): JobsServices {
+  return createJobsModule(extendDeps(ports, {
+    get guard() { return m.auth().guard; },
+    services: {
+      get outbox() { return m.notifications().processor; },
+      get jobMessages() { return m.notifications().jobMessages; },
+      get expiry() { return m.payments().expiry; },
+      get reconciliation() { return m.payments().reconciliation; },
+      get retrieval() { return m.payments().retrieval; },
+      get settlement() { return m.payments().settlement; },
+      get uploads() { return m.uploads().lifecycle; },
+      get addresses() { return m.orders().addressRetention; },
+      get followUp() { return m.orders().followUp; },
+      get reminders() { return m.proofs().reminders; },
+    },
+  }));
+}
+
 /**
  * Wires module services from ports, each built on first use so a request only constructs
  * (and connects) what it touches. Shared by production and test containers.
@@ -118,16 +153,11 @@ export function wireServices(ports: Ports): Services {
   const pricing = lazy(() =>
     createPricingModule(extendDeps(ports, { get catalog() { return catalog().prices; }, get settings() { return settings().options; } })),
   );
-  const uploads: () => UploadsServices = lazy(() =>
-    createUploadsModule(extendDeps(ports, {
-      get guard() { return auth().guard; },
-      get orders() { return orders().forUploads; },
-      get limits() { return settings().uploads; },
-    })),
-  );
+  const uploads: () => UploadsServices = lazy(() => wireUploads(ports, { auth, orders, settings }));
   const payments: () => PaymentsServices = lazy(() => wirePayments(ports, { auth, customers, orders, uploads }));
   const checkout = lazy(() => wireCheckout(ports, { customers, orders, catalog, settings, pricing, uploads, payments }));
   const notifications = lazy(() => wireNotifications(ports, { auth, orders, customers, proofs, settings }));
+  const jobs = lazy(() => wireJobs(ports, { auth, notifications, payments, uploads, orders, proofs }));
   return {
     get health() { return health(); },
     get auth() { return auth(); },
@@ -141,5 +171,6 @@ export function wireServices(ports: Ports): Services {
     get payments() { return payments(); },
     get proofs() { return proofs(); },
     get notifications() { return notifications(); },
+    get jobs() { return jobs(); },
   };
 }

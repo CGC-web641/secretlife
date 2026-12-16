@@ -49,6 +49,11 @@ export class NotificationSettingsReader implements NotificationSettingsSource {
     };
   }
 
+  /** Whether the owner has set a Google review link (review requests are sent only then; prompt 12). */
+  async reviewLinkConfigured(db: DbOrTx): Promise<boolean> {
+    return (await this.settingsDto(db)).googleReviewUrl !== null;
+  }
+
   async config(db: DbOrTx): Promise<NotificationConfig> {
     const [dto, checkout] = await Promise.all([this.settingsDto(db), this.d.checkout.checkoutSettings(db)]);
     return { supportEmail: dto.supportEmail, whatsappNumber: dto.whatsappNumber, googleReviewUrl: dto.googleReviewUrl, quietHoursEnabled: dto.quietHoursEnabled, bankDetails: checkout.bankDetails };

@@ -80,7 +80,8 @@ export const settings = pgTable("settings", {
   updatedBy: text("updated_by"),
 });
 
-export const jobStatusEnum = pgEnum("job_status", ["running", "succeeded", "failed"]);
+/** `skipped`: another run of the same job held the lock (prompt 12). */
+export const jobStatusEnum = pgEnum("job_status", ["running", "succeeded", "failed", "skipped"]);
 
 export const jobRuns = pgTable(
   "job_runs",
@@ -93,7 +94,11 @@ export const jobRuns = pgTable(
     stats: jsonb("stats").$type<Record<string, unknown>>().notNull().default({}),
     error: text("error"),
   },
-  (t) => [index("job_runs_job_started_idx").on(t.job, t.startedAt)],
+  (t) => [
+    index("job_runs_job_started_idx").on(t.job, t.startedAt),
+    // The job lock (ADR 0019): at most one running row per job, so a second run is skipped.
+    uniqueIndex("job_runs_one_running_uq").on(t.job).where(sql`${t.status} = 'running'`),
+  ],
 );
 
 /**

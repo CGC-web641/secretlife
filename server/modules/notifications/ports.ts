@@ -87,7 +87,8 @@ export interface OutboxStore {
    * Locks due `pending` rows (and `processing` rows whose lease ran out) with `FOR UPDATE SKIP
    * LOCKED`, oldest first, marks them `processing` until `leaseUntil` and returns them.
    */
-  claimDue(tx: Tx, options: { readonly now: Date; readonly limit: number; readonly leaseUntil: Date; readonly skipTypes: readonly string[] }): Promise<OutboxRecord[]>;
+  /** Due rows, locked SKIP LOCKED and leased: all but `skipTypes`, or only `onlyTypes` when given. */
+  claimDue(tx: Tx, options: { readonly now: Date; readonly limit: number; readonly leaseUntil: Date; readonly skipTypes: readonly string[]; readonly onlyTypes?: readonly string[] }): Promise<OutboxRecord[]>;
   markSent(db: DbOrTx, id: string, options: { readonly now: Date; readonly payload: Readonly<Record<string, unknown>> }): Promise<void>;
   markFailed(db: DbOrTx, id: string, failure: OutboxFailure): Promise<void>;
   /** Puts a claimed row back without counting an attempt (quiet hours). */

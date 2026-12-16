@@ -60,6 +60,16 @@ export function paymentFailedEmail(v: CustomerView): RenderedEmail {
   ]);
 }
 
+/** A bank-transfer order lapsed unpaid (the expiry job, prompt 12). */
+export function orderExpiredEmail(v: CustomerView): RenderedEmail {
+  return renderEmail(`Order #${v.order.number} was not paid in time`, [
+    { kind: "heading", text: "We didn't receive your bank transfer" },
+    { kind: "p", text: `Hi ${firstName(v.order)}, the time to pay for order #${v.order.number} by bank transfer has passed, so we haven't started on it.` },
+    { kind: "p", text: "If you've already paid, upload your bank slip from your order page and we'll pick it up straight away. If you still want the order, contact us and we'll help." },
+    { kind: "button", label: "View your order", href: orderLink(v) },
+  ]);
+}
+
 export function paymentRefundedEmail(v: CustomerView & { readonly amountCents: number }): RenderedEmail {
   return renderEmail(`Refund for order #${v.order.number}`, [
     { kind: "heading", text: "We've sent your refund" },

@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { outboxTokenContext } from "@/server/lib/outbox/outbox";
 import { emailChangedEmail, passwordChangedEmail } from "../templates/account";
-import { alertEmail, proofDecidedEmail, slipSubmittedEmail, staffInviteEmail, staffPasswordResetEmail } from "../templates/staff";
+import { alertEmail, deadlineDigestEmail, proofDecidedEmail, settlementSummaryEmail, slipSubmittedEmail, staffInviteEmail, staffPasswordResetEmail } from "../templates/staff";
 import { defineMessage, type MessageEnv, type RecipientEnv } from "./definition";
 import { OrderRef } from "./customer-messages";
 
@@ -106,7 +106,29 @@ export const outboxDeadAlert = alertMessage("alert.outbox_dead", z.object({ mess
   path: "/admin/messages?status=dead",
 }));
 
+/** The daily list of orders close to their occasion date (the deadline job). Order numbers only. */
+export const deadlineDigest = defineMessage({
+  type: "alert.deadline_digest", audience: "alert",
+  payload: z.object({
+    date: z.iso.date(),
+    orders: z.array(z.object({ number: z.string().min(1).max(40), neededBy: z.iso.date(), daysLeft: z.number().int(), stage: z.string().min(1).max(40) })).min(1).max(50),
+  }),
+  load: async (p, env: MessageEnv) => ({ ...p, appUrl: env.appUrl }),
+  recipients: toAlerts, render: deadlineDigestEmail,
+});
+
+/** The weekly card-payment list for comparing with PayHere's settlements (TODO(payhere-docs)). */
+export const settlementSummary = defineMessage({
+  type: "alert.settlement_summary", audience: "alert",
+  payload: z.object({
+    from: z.iso.date(), to: z.iso.date(), payments: z.number().int().nonnegative(), totalCents: z.number().int().nonnegative(), truncated: z.boolean(),
+    lines: z.array(z.object({ payhereOrderId: z.string().min(1).max(40), amountCents: z.number().int().positive() })).max(200),
+  }),
+  load: async (p) => p,
+  recipients: toAlerts, render: settlementSummaryEmail,
+});
+
 export const OTHER_MESSAGES = [
   slipSubmitted, proofApproved, proofChangesRequested, adminInvite, adminPasswordReset, accountEmailChanged, accountPasswordChanged,
-  loginFailuresAlert, paymentReviewAlert, extraRevisionAlert, outboxDeadAlert,
+  loginFailuresAlert, paymentReviewAlert, extraRevisionAlert, outboxDeadAlert, deadlineDigest, settlementSummary,
 ] as const;

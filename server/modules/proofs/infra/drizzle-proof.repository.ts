@@ -1,8 +1,9 @@
 import "server-only";
-import { and, asc, count, desc, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, isNull, lt, lte, notExists, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { DbOrTx, Tx } from "@/server/db/client";
 import { proofs } from "@/server/db/schema";
-import type { ProofDecisionWrite, ProofRecord, ProofRepository } from "../ports";
+import type { ProofDecisionWrite, ProofRecord, ProofRepository, ReminderCandidate } from "../ports";
 
 type Row = typeof proofs.$inferSelect;
 
@@ -13,7 +14,31 @@ const toRecord = (row: Row): ProofRecord => ({
   expiresAt: row.expiresAt, createdAt: row.createdAt,
 });
 
+const newer = alias(proofs, "newer_proofs");
+
 export class DrizzleProofRepository implements ProofRepository {
+  async dueForReminder(db: DbOrTx, o: Parameters<ProofRepository["dueForReminder"]>[1]): Promise<ReminderCandidate[]> {
+    const superseded = db.select({ one: sql`1` }).from(newer).where(and(eq(newer.orderId, proofs.orderId), gt(newer.version, proofs.version)));
+    return db
+      .select({ id: proofs.id, orderId: proofs.orderId, remindersSent: proofs.remindersSent })
+      .from(proofs)
+      .where(and(
+        eq(proofs.decision, "pending"), lte(proofs.sentAt, o.sentBefore), gt(proofs.expiresAt, o.now), lt(proofs.remindersSent, o.maxReminders),
+        or(isNull(proofs.lastRemindedAt), lte(proofs.lastRemindedAt, o.remindedBefore)), notExists(superseded),
+      ))
+      .orderBy(asc(proofs.sentAt), asc(proofs.id))
+      .limit(o.limit);
+  }
+
+  async markReminded(tx: Tx, proofId: string, update: { readonly expected: number; readonly now: Date }): Promise<boolean> {
+    const rows = await tx
+      .update(proofs)
+      .set({ remindersSent: update.expected + 1, lastRemindedAt: update.now })
+      .where(and(eq(proofs.id, proofId), eq(proofs.remindersSent, update.expected), eq(proofs.decision, "pending")))
+      .returning({ id: proofs.id });
+    return rows.length === 1;
+  }
+
   async insert(tx: Tx, record: ProofRecord): Promise<void> {
     await tx.insert(proofs).values(record);
   }

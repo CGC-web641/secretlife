@@ -21,6 +21,7 @@ import type { CatalogServices } from "@/server/modules/catalog";
 import type { CheckoutServices } from "@/server/modules/checkout";
 import type { CustomersServices } from "@/server/modules/customers";
 import type { HealthService } from "@/server/modules/health";
+import type { JobsServices } from "@/server/modules/jobs";
 import type { PasswordHasher } from "@/server/modules/identity-shared";
 import type { NotificationsServices } from "@/server/modules/notifications";
 import type { OrdersServices } from "@/server/modules/orders";
@@ -81,4 +82,5 @@ export interface Services {
   readonly payments: PaymentsServices;
   readonly proofs: ProofsServices;
   readonly notifications: NotificationsServices;
+  readonly jobs: JobsServices;
 }

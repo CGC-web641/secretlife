@@ -16,6 +16,9 @@ import { PayHereNotifyHandler } from "./notify";
 import { OfflinePaymentService } from "./offline-payment.service";
 import type { PaymentCustomerGuard, PaymentOrderStore, PaymentStaffGuard, PayHereConfig, SlipUploads } from "./ports";
 import { CustomerRefundsService } from "./customer-refunds.service";
+import { PaymentExpiryService } from "./expiry.service";
+import { ReconciliationService } from "./reconciliation.service";
+import { SettlementService } from "./settlement.service";
 import { RefundService } from "./refund.service";
 import { RetrievalService } from "./retrieval.service";
 import { VerifiedPaymentService } from "./verified-payment.service";
@@ -27,6 +30,9 @@ export { OfflinePaymentService, SLIP_RATE_LIMIT } from "./offline-payment.servic
 export { CustomerRefundsService, type CustomerRefundsDto } from "./customer-refunds.service";
 export { RefundService } from "./refund.service";
 export { RetrievalService } from "./retrieval.service";
+export { PaymentExpiryService, type ExpiryResult } from "./expiry.service";
+export { RECONCILE_MAX_AGE_MS, RECONCILE_MIN_AGE_MS, ReconciliationService, type ReconcileBatch, type ReconcileStats } from "./reconciliation.service";
+export { SETTLEMENT_MAX_LINES, SettlementService, type SettlementSummary } from "./settlement.service";
 export { VerifiedPaymentService, type PaymentReport, type ReportOutcome } from "./verified-payment.service";
 export { checkoutHash, formatAmount, verifyNotifySig } from "./payhere";
 export type { AttemptStatus, Change, OrderStage, PaymentStatus } from "./state";
@@ -46,6 +52,10 @@ export interface PaymentsServices {
   /** Customers: refunds on their own order. */
   readonly customerRefunds: CustomerRefundsService;
   readonly refunds: RefundService;
+  /** Jobs (prompt 12): unpaid-order expiry, reconciliation of pending attempts, the weekly summary. */
+  readonly expiry: PaymentExpiryService;
+  readonly reconciliation: ReconciliationService;
+  readonly settlement: SettlementService;
 }
 
 export interface PaymentsModuleDeps {
@@ -76,13 +86,17 @@ export function createPaymentsModule(deps: PaymentsModuleDeps): PaymentsServices
   const journal = new PaymentJournal(deps);
   const base = extendDeps(deps, { payments, journal });
   const verified = new VerifiedPaymentService(base);
+  const retrieval = new RetrievalService(extendDeps(base, { verified }));
   return {
     card: new CardPaymentService(extendDeps(base, { guard: deps.customers })),
     notify: new PayHereNotifyHandler(extendDeps(base, { verified })),
     verified,
-    retrieval: new RetrievalService(extendDeps(base, { verified })),
+    retrieval,
     offline: new OfflinePaymentService(base),
     customerRefunds: new CustomerRefundsService(base),
     refunds: new RefundService(base),
+    expiry: new PaymentExpiryService(base),
+    reconciliation: new ReconciliationService(extendDeps(base, { retrieval })),
+    settlement: new SettlementService(base),
   };
 }

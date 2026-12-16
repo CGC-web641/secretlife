@@ -20,7 +20,7 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { name: "unit", include: ["server/**/*.unit.test.ts", "shared/**/*.unit.test.ts", "lib/**/*.unit.test.ts"] },
+        test: { name: "unit", include: ["server/**/*.unit.test.ts", "shared/**/*.unit.test.ts", "lib/**/*.unit.test.ts", "worker/**/*.unit.test.ts"] },
       },
       {
         extends: true,

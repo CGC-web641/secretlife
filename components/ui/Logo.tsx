@@ -1,23 +1,21 @@
 import Link from "next/link";
 
-/** Recreates the Secret Life lockup (black "SECRET" block + outlined "LIFE") so it stays crisp at any size. */
-export function Logo({ light = false, className = "" }: { light?: boolean; className?: string }) {
-  const fg = light ? "text-white border-white" : "text-ink border-ink";
+/** The "SecretLife" wordmark in Montserrat: "Secret" at regular weight, "Life" in bold. Decorative; callers label it. */
+export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <Link href="/" className={`group inline-flex flex-col items-center ${className}`}>
-      <span className="sr-only">Secret Life — home</span>
-      <span aria-hidden className="relative flex items-stretch font-deco text-[26px] md:text-[30px] leading-none">
-        <span className="absolute -top-2.5 left-[38%] flex gap-0.5" aria-hidden>
-          <Heart className="h-2.5 w-2.5" /><Heart className="h-3 w-3 -mt-1" />
-        </span>
-        <span className={`px-3 py-1.5 rounded-l-md border ${light ? "bg-white text-ink border-white" : "bg-ink text-white border-ink"}`}>
-          SE<span className="text-blush">C</span>RET
-        </span>
-        <span className={`px-3 py-1.5 rounded-r-md border border-l-0 ${fg}`}>LIFE</span>
-      </span>
-      <span aria-hidden className={`mt-1.5 text-[8px] md:text-[9px] tracking-[0.35em] ${light ? "text-white/80" : "text-neutral-600"}`}>
-        THE PLACE OF SECRET HEARTS
-      </span>
+    <span aria-hidden className={`inline-flex items-baseline font-sans leading-none tracking-tight ${className}`}>
+      <span className="font-normal">Secret</span>
+      <span className="font-bold">Life</span>
+    </span>
+  );
+}
+
+/** The site logo: the wordmark linking home. `light` is for dark backgrounds (the transparent header over the hero). */
+export function Logo({ light = false, className = "" }: { light?: boolean; className?: string }) {
+  return (
+    <Link href="/" className={`inline-flex items-center ${light ? "text-white" : "text-ink"} ${className}`}>
+      <span className="sr-only">Secret Life home</span>
+      <Wordmark className="text-[26px] md:text-[30px]" />
     </Link>
   );
 }

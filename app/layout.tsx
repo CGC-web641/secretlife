@@ -4,19 +4,18 @@ import { SITE_URL } from "@/lib/site";
 import { CartProvider } from "@/features/cart";
 import "./globals.css";
 
-// Self-hosted fonts (no third-party request = faster LCP & better Core Web Vitals)
-const jost = localFont({ src: "./fonts/Jost.woff2", weight: "100 900", variable: "--font-jost", display: "swap" });
-const poiret = localFont({ src: "./fonts/PoiretOne.woff2", weight: "400", variable: "--font-poiret", display: "swap" });
-const cormorant = localFont({
+// Self-hosted Montserrat, the site's only typeface (variable weight 100–900, Latin subset, SIL OFL).
+// No third-party request at runtime, which keeps LCP fast and sends no visitor data to a font CDN.
+const montserrat = localFont({
   src: [
-    { path: "./fonts/Cormorant-400-normal.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/Cormorant-500-normal.woff2", weight: "500", style: "normal" },
-    { path: "./fonts/Cormorant-400-italic.woff2", weight: "400", style: "italic" },
-    { path: "./fonts/Cormorant-500-italic.woff2", weight: "500", style: "italic" },
+    { path: "./fonts/Montserrat-normal.woff2", weight: "100 900", style: "normal" },
+    { path: "./fonts/Montserrat-italic.woff2", weight: "100 900", style: "italic" },
   ],
-  variable: "--font-cormorant",
+  variable: "--font-montserrat",
   display: "swap",
 });
+// The one exception: the home hero heading keeps the original Cormorant italic (`font-serif`).
+const cormorant = localFont({ src: "./fonts/Cormorant-400-italic.woff2", weight: "400", style: "italic", variable: "--font-cormorant", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -33,7 +32,7 @@ export const viewport: Viewport = { themeColor: "#111111" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${jost.variable} ${poiret.variable} ${cormorant.variable}`}>
+    <html lang="en" className={`${montserrat.variable} ${cormorant.variable}`}>
       <body>
         <CartProvider>{children}</CartProvider>
       </body>

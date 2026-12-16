@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Wordmark } from "@/components/ui/Logo";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, FolderTree, Frame, SlidersHorizontal, PackageCheck, ExternalLink, UserRound, Settings } from "lucide-react";
 
@@ -22,10 +23,7 @@ export function Sidebar({ role }: { role: "owner" | "designer" }) {
   return (
     <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col bg-ink text-white lg:flex">
       <div className="px-6 py-6 border-b border-white/10">
-        <div className="inline-flex font-deco text-xl leading-none">
-          <span className="bg-white text-ink px-2 py-1 rounded-l">SE<span className="text-blush">C</span>RET</span>
-          <span className="border border-white px-2 py-1 rounded-r border-l-0">LIFE</span>
-        </div>
+        <p><span className="sr-only">Secret Life</span><Wordmark className="text-2xl" /></p>
         <p className="mt-2 text-[10px] uppercase tracking-[0.3em] text-white/70">Vendor portal</p>
       </div>
       <nav aria-label="Vendor portal" className="flex-1 space-y-1 px-3 py-5">

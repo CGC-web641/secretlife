@@ -13,8 +13,8 @@ const config: Config = {
         stone: { 450: "#6B6661" }, // eyebrow text, 4.5:1+ on white and cream
       },
       fontFamily: {
-        sans: ["var(--font-jost)", "system-ui", "sans-serif"],
-        deco: ["var(--font-poiret)", "var(--font-jost)", "sans-serif"],
+        // Montserrat everywhere. `serif` (Cormorant italic) is only for the home hero heading.
+        sans: ["var(--font-montserrat)", "system-ui", "sans-serif"],
         serif: ["var(--font-cormorant)", "Georgia", "serif"],
       },
       letterSpacing: { widest2: "0.25em" },

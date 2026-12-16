@@ -30,7 +30,7 @@ export default async function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/75 md:via-black/10 md:to-black/55" />
         <div className="absolute inset-x-0 bottom-16 px-6 text-center text-white">
           <p className="text-[11px] uppercase tracking-[0.4em] opacity-90">Personalised photo frames & wall art</p>
-          <h1 className="mt-4 font-serif text-5xl font-normal italic md:text-7xl">Your moments, beautifully framed</h1>
+          <h1 className="mt-4 text-5xl font-semibold md:text-7xl">Your moments, beautifully framed</h1>
           <p className="mx-auto mt-4 max-w-xl text-sm opacity-90">Birthdays, anniversaries, graduations and weddings — send us your photos and we&apos;ll edit, print and frame them into a gift they&apos;ll keep forever.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link href="/collections/personalised" className="inline-flex bg-white px-8 py-4 text-xs uppercase tracking-[0.2em] text-ink transition hover:bg-blush hover:text-white">Create your frame</Link>
@@ -100,7 +100,7 @@ export default async function HomePage() {
             <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center text-white">
               <Heart className="h-6 w-6" />
               <p className="mt-4 text-[11px] uppercase tracking-[0.4em]">Limited time</p>
-              <h2 className="mt-3 font-serif text-5xl italic">Special Offers</h2>
+              <h2 className="mt-3 text-5xl font-semibold">Special Offers</h2>
               <p className="mt-3 text-sm opacity-90">Up to 25% off selected frames & prints</p>
               <Link href="/collections/special-offers" className="mt-8 inline-flex border border-white px-8 py-3.5 text-xs uppercase tracking-[0.2em] transition hover:bg-white hover:text-ink">Shop the offers</Link>
             </div>
@@ -127,7 +127,7 @@ export default async function HomePage() {
       {/* GIFT FINDER */}
       <section className="border-y bg-white py-16 text-center">
         <p className="eyebrow">Not sure what to pick?</p>
-        <h2 className="mt-3 font-serif text-3xl italic md:text-4xl">Who are you celebrating?</h2>
+        <h2 className="mt-3 text-3xl font-semibold md:text-4xl">Who are you celebrating?</h2>
         <div className="mx-auto mt-8 flex max-w-3xl flex-wrap justify-center gap-3 px-4">
           {[["A birthday", "birthday"], ["Our anniversary", "anniversary"], ["A graduate", "graduation"], ["A new couple", "wedding"], ["A new baby", "baby-family"], ["My home", "wall-art"]].map(([l, s]) => (
             <Link key={s} href={`/collections/${s}`} className="border border-neutral-400 px-6 py-3 text-sm transition hover:border-ink hover:bg-ink hover:text-white">{l}</Link>
@@ -139,7 +139,7 @@ export default async function HomePage() {
       {/* BRAND STORY */}
       <section className="mx-auto max-w-3xl px-6 py-24 text-center">
         <p className="eyebrow">Our story</p>
-        <h2 className="mt-4 font-serif text-3xl italic leading-snug md:text-4xl">“The place of secret hearts” — where the photos on your phone become the memories on your wall.</h2>
+        <h2 className="mt-4 text-3xl font-semibold leading-snug md:text-4xl">“The place of secret hearts” — where the photos on your phone become the memories on your wall.</h2>
         <p className="mt-6 text-sm leading-relaxed text-neutral-600">Secret Life is a Sri Lankan studio that edits, prints and hand-frames your most precious moments. Every frame is checked by a real designer and approved by you before it&apos;s printed.</p>
       </section>
 

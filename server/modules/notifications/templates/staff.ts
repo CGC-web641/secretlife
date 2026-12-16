@@ -1,5 +1,6 @@
 import "server-only";
-import { renderEmail, type RenderedEmail } from "./email";
+import { formatLkr } from "@/shared/format";
+import { renderEmail, type Block, type RenderedEmail } from "./email";
 
 // Studio notices, staff sign-in links and owner alerts. Alerts carry no personal data beyond the
 // order number: a short fact and a link into the admin area.
@@ -59,4 +60,42 @@ export function alertEmail(v: { readonly appUrl: string; readonly title: string;
     { kind: "p", text: v.facts },
     { kind: "button", label: "Open the admin", href: `${v.appUrl}${v.path}` },
   ], STAFF_FOOTER);
+}
+
+export interface DeadlineLine {
+  readonly number: string;
+  readonly neededBy: string;
+  readonly daysLeft: number;
+  readonly stage: string;
+}
+
+const STAGE_LABEL: Readonly<Record<string, string>> = { new: "New", designing: "Designing", proof_sent: "Proof sent" };
+
+const daysText = (days: number): string =>
+  days < 0 ? `${-days} day${days === -1 ? "" : "s"} late` : days === 0 ? "due today" : `${days} day${days === 1 ? "" : "s"} left`;
+
+/** The daily list of occasions coming up for orders not yet in production (prompt 12). */
+export function deadlineDigestEmail(v: { readonly appUrl: string; readonly date: string; readonly orders: readonly DeadlineLine[] }): RenderedEmail {
+  return renderEmail(`[Secret Life] ${v.orders.length} order${v.orders.length === 1 ? "" : "s"} close to the customer's date`, [
+    { kind: "heading", text: "Occasion dates coming up" },
+    { kind: "p", text: `As of ${v.date}, these orders are due within 3 days (or late) and haven't reached production yet.` },
+    { kind: "rows", rows: v.orders.map((o) => [`#${o.number}`, `${daysText(o.daysLeft)} (${o.neededBy}), ${STAGE_LABEL[o.stage] ?? o.stage}`] as const) },
+    { kind: "button", label: "Open the orders board", href: `${v.appUrl}/admin/orders` },
+  ], STAFF_FOOTER);
+}
+
+export interface SettlementLine {
+  readonly payhereOrderId: string;
+  readonly amountCents: number;
+}
+
+/** The weekly list of card payments to compare with PayHere's settlements (prompt 12). */
+export function settlementSummaryEmail(v: { readonly from: string; readonly to: string; readonly totalCents: number; readonly truncated: boolean; readonly lines: readonly SettlementLine[] }): RenderedEmail {
+  const blocks: Block[] = [
+    { kind: "heading", text: `Card payments, ${v.from} to ${v.to}` },
+    { kind: "p", text: `We recorded ${v.lines.length} card payment${v.lines.length === 1 ? "" : "s"} totalling ${formatLkr(v.totalCents)}. Compare them with the settlements in PayHere's merchant portal.` },
+  ];
+  if (v.lines.length > 0) blocks.push({ kind: "rows", rows: v.lines.map((l) => [l.payhereOrderId, formatLkr(l.amountCents)] as const) });
+  if (v.truncated) blocks.push({ kind: "note", text: "The list was cut at 200 payments. See the orders board for the rest." });
+  return renderEmail(`[Secret Life] Weekly card payments ${v.from} to ${v.to}`, blocks, STAFF_FOOTER);
 }

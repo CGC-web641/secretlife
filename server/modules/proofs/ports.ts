@@ -39,8 +39,22 @@ export interface ProofDecisionWrite {
   readonly evidenceNote: string | null;
 }
 
+/** A proof the reminder job may nudge the customer about. */
+export interface ReminderCandidate {
+  readonly id: string;
+  readonly orderId: string;
+  readonly remindersSent: number;
+}
+
 /** The `proofs` table. */
 export interface ProofRepository {
+  /**
+   * Undecided proofs that are their order's latest version, sent on or before `sentBefore`, with a
+   * live link, fewer than `maxReminders` reminders and none since `remindedBefore`. Oldest first.
+   */
+  dueForReminder(db: DbOrTx, options: { readonly now: Date; readonly sentBefore: Date; readonly remindedBefore: Date; readonly maxReminders: number; readonly limit: number }): Promise<ReminderCandidate[]>;
+  /** Counts a reminder, only if the count is still `expected` (so two runs can't both send it). */
+  markReminded(tx: Tx, proofId: string, update: { readonly expected: number; readonly now: Date }): Promise<boolean>;
   insert(tx: Tx, record: ProofRecord): Promise<void>;
   findByTokenHash(db: DbOrTx, tokenHash: string): Promise<ProofRecord | null>;
   findById(db: DbOrTx, id: string): Promise<ProofRecord | null>;

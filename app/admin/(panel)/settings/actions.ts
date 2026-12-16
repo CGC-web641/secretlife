@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { ChangeRoleInput, EmptyInput, InviteInput, SessionIdInput, UserIdInput } from "@/server/modules/auth";
 import { ADMIN_LOGIN_PATH, performAction, redirectOnSuccess } from "@/server/http/next-admin";
 import type { ActionResult, ActionState } from "@/shared/action-result";
+import { RunJobInput, type JobRunResultDto } from "@/shared/schemas/jobs";
 import { NotificationSettingsInput, type NotificationSettingsDto } from "@/shared/schemas/notifications";
 
 // Staff-only settings actions (`auth: "staff"`): an MFA-verified session is required before any
@@ -69,4 +70,12 @@ export async function updateNotificationSettingsAction(input: unknown): Promise<
   }, input);
   if (result.ok) revalidatePath(NOTIFICATIONS_PATH);
   return result;
+}
+
+/** Runs a scheduled job now (prompt 12). Owner only; audited before the run. */
+export async function runJobAction(input: unknown): Promise<ActionResult<JobRunResultDto>> {
+  return performAction({
+    name: "jobs.run_now", notifies: true, schema: RunJobInput, auth: "staff",
+    handler: ({ container, rc }, data) => container.jobs.admin.runNow(rc, data),
+  }, input);
 }

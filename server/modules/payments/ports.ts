@@ -52,6 +52,11 @@ export interface PaymentOrderStore {
   addEvent(tx: Tx, event: OrderEventInput): Promise<void>;
   /** The data of the newest event of `type` for the order, or null. */
   latestEventData(db: DbOrTx, orderId: string, type: string): Promise<Readonly<Record<string, unknown>> | null>;
+  /**
+   * Unpaid orders awaiting payment whose `expires_at` has passed, soonest first (the expiry job).
+   * Bank orders with a submitted slip are left out: staff decide those.
+   */
+  listExpired(db: DbOrTx, now: Date, limit: number): Promise<PaymentOrder[]>;
 }
 
 export interface AttemptRecord {
@@ -90,8 +95,26 @@ export interface RefundRecord {
   readonly now: Date;
 }
 
+/** Where a sweep of attempts stopped: the last (createdAt, id) it returned. */
+export interface AttemptCursor {
+  readonly createdAt: Date;
+  readonly id: string;
+}
+
+/** A successful card payment, for the weekly settlement summary. */
+export interface SettledAttempt {
+  readonly payhereOrderId: string;
+  readonly amountCents: number;
+}
+
 /** The payments module's own tables: attempts, events, refunds and bank verifications. */
 export interface PaymentRepository {
+  /** Pending attempts created in [from, to), oldest first, after the cursor (the reconciliation job). */
+  pendingAttempts(db: DbOrTx, window: { readonly from: Date; readonly to: Date; readonly after: AttemptCursor | null; readonly limit: number }): Promise<AttemptRecord[]>;
+  /** The order's pending attempts → expired. Returns how many changed. */
+  expirePendingAttempts(tx: Tx, orderId: string, now: Date): Promise<number>;
+  /** Attempts that succeeded (last changed) in (from, to], oldest first, at most `limit`. Consecutive weeks don't overlap. */
+  succeededAttempts(db: DbOrTx, window: { readonly from: Date; readonly to: Date; readonly limit: number }): Promise<SettledAttempt[]>;
   lastAttempt(db: DbOrTx, orderId: string): Promise<AttemptRecord | null>;
   findAttempt(db: DbOrTx, attemptId: string): Promise<AttemptRecord | null>;
   findAttemptByPayhereOrderId(db: DbOrTx, payhereOrderId: string): Promise<AttemptRecord | null>;

@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { outboxTokenContext } from "@/server/lib/outbox/outbox";
 import {
-  orderCancelledEmail, orderReceivedEmail, orderShippedEmail, paymentFailedEmail, paymentRefundedEmail, paymentSucceededEmail,
+  orderCancelledEmail, orderExpiredEmail, orderReceivedEmail, orderShippedEmail, paymentFailedEmail, paymentRefundedEmail, paymentSucceededEmail,
   proofReminderEmail, proofSentEmail, reviewRequestEmail, type CustomerView,
 } from "../templates/customer";
 import { staffPaymentEmail } from "../templates/staff";
@@ -44,6 +44,15 @@ export const paymentFailed = defineMessage({
   load: customerView,
   recipients: toCustomer,
   render: paymentFailedEmail,
+});
+
+/** A bank-transfer order that lapsed unpaid (the hourly expiry job): not urgent, so it waits out quiet hours. */
+export const orderExpired = defineMessage({
+  type: "order.expired", audience: "customer",
+  payload: OrderRef,
+  load: customerView,
+  recipients: toCustomer,
+  render: orderExpiredEmail,
 });
 
 export const paymentRefunded = defineMessage({
@@ -106,4 +115,4 @@ export const reviewRequest = defineMessage({
   render: reviewRequestEmail,
 });
 
-export const CUSTOMER_MESSAGES = [orderReceived, paymentSucceeded, paymentFailed, paymentRefunded, proofSent, proofReminder, orderShipped, orderCancelled, reviewRequest] as const;
+export const CUSTOMER_MESSAGES = [orderReceived, paymentSucceeded, paymentFailed, orderExpired, paymentRefunded, proofSent, proofReminder, orderShipped, orderCancelled, reviewRequest] as const;

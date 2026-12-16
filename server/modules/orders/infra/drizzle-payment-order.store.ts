@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, inArray, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lte, ne, notExists, or, sql, type SQL } from "drizzle-orm";
 import type { DbOrTx, Tx } from "@/server/db/client";
 import { orderEvents, orders } from "@/server/db/schema";
 import { actorRef } from "@/server/domain/request-context";
@@ -69,6 +69,23 @@ export class DrizzlePaymentOrderStore implements PaymentOrderStore {
       .orderBy(desc(orderEvents.createdAt), desc(orderEvents.id))
       .limit(1);
     return row?.data ?? null;
+  }
+
+  async listExpired(db: DbOrTx, now: Date, limit: number): Promise<PaymentOrder[]> {
+    // A bank order whose customer sent a slip stays open until staff check it.
+    const slipSent = db
+      .select({ one: sql`1` })
+      .from(orderEvents)
+      .where(and(eq(orderEvents.orderId, orders.id), eq(orderEvents.type, "payment.slip_submitted")));
+    return db
+      .select(columns)
+      .from(orders)
+      .where(and(
+        eq(orders.paymentStatus, "pending"), lte(orders.expiresAt, now), eq(orders.stage, "awaiting_payment"),
+        or(ne(orders.paymentMethod, "bank"), notExists(slipSent)),
+      ))
+      .orderBy(asc(orders.expiresAt), asc(orders.id))
+      .limit(limit);
   }
 
   private async update(tx: Tx, set: Partial<typeof orders.$inferInsert>, where: readonly SQL[]): Promise<boolean> {

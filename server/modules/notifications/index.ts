@@ -10,6 +10,7 @@ import type { Outbox } from "@/server/lib/outbox/outbox";
 import type { SecretBox } from "@/server/lib/secret-box";
 import { MESSAGE_CATALOG } from "./catalog";
 import { DrizzleOutboxStore } from "./infra/drizzle-outbox-store";
+import { JobMessageProcessor } from "./job-message-processor";
 import { MessageLogService } from "./message-log.service";
 import { OutboxProcessor } from "./outbox-processor";
 import type { NotificationCustomers, NotificationGuard, NotificationOrders, NotificationProofs, NotificationSettingsSource, NotificationStaff } from "./ports";
@@ -19,6 +20,7 @@ import type { NotificationCustomers, NotificationGuard, NotificationOrders, Noti
 export { JOB_MESSAGE_TYPES, MESSAGE_CATALOG, MessageCatalog, type CatalogEntry } from "./catalog";
 export { MessageLogService, MESSAGE_PAGE_SIZE } from "./message-log.service";
 export { DEFAULT_BATCH, OutboxProcessor, type ProcessResult } from "./outbox-processor";
+export { JobMessageProcessor, type DrainResult, type JobMessageHandler } from "./job-message-processor";
 export { BACKOFF_MS, MAX_ATTEMPTS, quietHoursEnd } from "./domain/schedule";
 export { alreadyRegisteredEmail, otpEmail, type OtpPurpose } from "./templates/account";
 export type { RenderedEmail } from "./templates/email";
@@ -29,6 +31,8 @@ export interface NotificationsServices {
   readonly processor: OutboxProcessor;
   /** Owner: the message log and retries. */
   readonly messages: MessageLogService;
+  /** Outbox rows that stand for work (`JOB_MESSAGE_TYPES`), drained by the jobs (prompt 12). */
+  readonly jobMessages: JobMessageProcessor;
 }
 
 export interface NotificationsModuleDeps {
@@ -56,5 +60,5 @@ export interface NotificationsModuleDeps {
 /** Wiring for the composition root. Builds no connection until a service is used. */
 export function createNotificationsModule(deps: NotificationsModuleDeps): NotificationsServices {
   const base = extendDeps(deps, { store: new DrizzleOutboxStore(), catalog: MESSAGE_CATALOG });
-  return { processor: new OutboxProcessor(base), messages: new MessageLogService(base) };
+  return { processor: new OutboxProcessor(base), messages: new MessageLogService(base), jobMessages: new JobMessageProcessor(base) };
 }

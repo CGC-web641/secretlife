@@ -42,6 +42,8 @@ export const paymentAttempts = pgTable(
     uniqueIndex("payment_attempts_payhere_order_id_uq").on(t.payhereOrderId),
     uniqueIndex("payment_attempts_payhere_payment_id_uq").on(t.payherePaymentId),
     uniqueIndex("payment_attempts_order_attempt_uq").on(t.orderId, t.attemptNo),
+    // The reconciliation job's sweep of pending attempts (prompt 12).
+    index("payment_attempts_status_created_idx").on(t.status, t.createdAt),
     check("payment_attempts_attempt_no_positive", sql`${t.attemptNo} >= 1`),
     check("payment_attempts_payhere_order_id_format", sql`${t.payhereOrderId} ~ '^SL[0-9]+-[0-9]+$'`),
     check("payment_attempts_amount_positive", sql`${t.amountCents} > 0`),

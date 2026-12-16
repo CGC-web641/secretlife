@@ -45,6 +45,16 @@ export class UploadLifecycleService {
   }
 
   /**
+   * Account deletion (prompt 12, outbox `customer.deleted`): every file the customer still owns is
+   * due now; the next purge deletes it. Order files follow their order's own schedule. System only.
+   * @throws ForbiddenError for any other actor.
+   */
+  async scheduleCustomerFiles(rc: RequestContext, customerId: string): Promise<number> {
+    if (rc.actor.type !== "system") throw new ForbiddenError();
+    return this.d.tx.run((tx) => this.markForDeletion(tx, rc, { ownerRef: customerId, after: this.d.clock.now() }));
+  }
+
+  /**
    * Retention job (prompt 12): deletes up to `limit` files whose `delete_after` has passed (object
    * and thumbnail, in both buckets), then marks them deleted. System actor only.
    * @throws ForbiddenError for any other actor.

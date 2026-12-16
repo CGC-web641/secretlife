@@ -27,7 +27,11 @@ function pick(records: readonly PayHerePaymentRecord[], attempt: AttemptRecord):
   return records.find((r) => r.paymentId === attempt.payherePaymentId) ?? records.find((r) => r.status === "success") ?? records[0];
 }
 
-const STATUS_CODE: Partial<Record<PayHerePaymentRecord["status"], string>> = { success: "2", chargedback: "-3" };
+/**
+ * PayHere's record → the notify status code applied for it. A failed or cancelled payment is applied
+ * too (prompt 12: the customer is told and can retry); pending and refunded change nothing here.
+ */
+const STATUS_CODE: Partial<Record<PayHerePaymentRecord["status"], string>> = { success: "2", chargedback: "-3", failed: "-2", cancelled: "-1" };
 
 /**
  * The Retrieval API double-check (§8.1) and reconciliation. A success we recorded must match

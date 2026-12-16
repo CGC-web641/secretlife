@@ -1,5 +1,5 @@
 import "server-only";
-import { pgEnum, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { index, pgEnum, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { adminUsers } from "./auth";
 import { id, timestamptz } from "./columns";
 import { orders } from "./orders";
@@ -30,5 +30,9 @@ export const shipments = pgTable(
     shippedAt: timestamptz("shipped_at").notNull(),
     shippedBy: uuid("shipped_by").notNull().references(() => adminUsers.id, { onDelete: "restrict" }),
   },
-  (t) => [uniqueIndex("shipments_order_uq").on(t.orderId)],
+  (t) => [
+    uniqueIndex("shipments_order_uq").on(t.orderId),
+    // Review requests and address retention look orders up by shipping date (prompt 12).
+    index("shipments_shipped_at_idx").on(t.shippedAt),
+  ],
 );

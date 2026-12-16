@@ -30,6 +30,8 @@ const EnvShape = z.object({
   PAYHERE_APP_ID: optionalString,
   PAYHERE_APP_SECRET: optionalString,
   CRON_SECRET: optionalString.pipe(z.string().min(32).optional()),
+  /** The VPS fallback `POST /api/cron/[job]` (prompt 12). Off unless exactly "true"; Workers use cron triggers. */
+  CRON_HTTP_ENABLED: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
   /** AES-256-GCM key for staff TOTP secrets: base64 of exactly 32 bytes (43 characters + "="). */
   AUTH_ENCRYPTION_KEY: optionalString.pipe(
     z.string().regex(/^[A-Za-z0-9+/]{43}=$/, "must be base64 of 32 bytes").optional(),
@@ -111,4 +113,12 @@ export function loadEnv(): Env {
     // Not running inside the Cloudflare runtime or dev proxy (e.g. a plain Node script).
   }
   return parseEnv({ ...process.env, ...cloudflareEnv });
+}
+
+/**
+ * Loads config from Worker bindings passed in directly: the `scheduled()` handler runs outside
+ * OpenNext's request context, where `getCloudflareContext()` isn't available.
+ */
+export function loadEnvFromBindings(bindings: Readonly<Record<string, unknown>>): Env {
+  return parseEnv({ ...process.env, ...bindings });
 }

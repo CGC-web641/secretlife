@@ -173,7 +173,7 @@ const eslintConfig = [
 
   // The HTTP edge builds the per-request container.
   {
-    files: ["server/http/**/*.ts"],
+    files: ["server/http/**/*.ts", "worker/**/*.ts"],
     rules: { "no-restricted-imports": ["error", { patterns: [DEEP_RELATIVE, MODULE_INTERNALS] }] },
   },
 

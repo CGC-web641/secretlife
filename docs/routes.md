@@ -179,3 +179,14 @@ Card payments use PayHere's **hosted checkout**: the browser POSTs a form we bui
 **Pages:** `/checkout/complete?order=<number>` is PayHere's `return_url` (customer session survives the redirect because the cookie is `SameSite=Lax`; owner only, card orders only, 404 otherwise; `noindex`, `no-referrer`). It polls the status route every 3 s for up to 60 s and offers a retry after a failure. `/checkout?resume=<number>` is the `cancel_url` (same checks; same view with "not completed" copy). `/account/orders/[number]` shows the bank slip upload while a bank-transfer order is unpaid.
 
 Server-only methods (no route): `startCardPayment`/`resumeCardPayment` (checkout's `CardPaymentStarter`, inside the order transaction), `processVerifiedNotify` (notify and reconciliation), `confirmWithRetrieval(rc, attemptId)` (jobs module, system actor; queued as `payment.retrieval_check` after every notified success).
+
+## Scheduled jobs (prompt 12)
+
+Jobs run from Cloudflare cron triggers (`worker/index.ts` → `scheduled()` → `JobRunner.runForCron(event.cron)`), not from a route. The HTTP route below is the VPS fallback only.
+
+| Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
+|---|---|---|---|---|---|---|---|
+| POST | `/api/cron/[job]` | `Authorization: Bearer <CRON_SECRET>`, compared in constant time | **no** (server-to-server; bearer instead) | 30 / min per IP, counted before the secret check | no body read | `no-store` | **404 unless `CRON_HTTP_ENABLED=true`.** Missing or wrong bearer (or no secret configured) → 401. Unknown job → 404. Runs the job as the system actor exactly like a cron trigger; answers `{ job, status, stats, error }` (500 when the job failed, 200 for succeeded or skipped). GET, PUT, PATCH and DELETE answer 405 (`Allow: POST`). |
+| ACTION | `runJobAction` (`/admin/settings/jobs`) | owner | yes | none | 16 KiB | no-store | Strict `RunJobInput` `{ job }` (one of the 8 names). Audited `job.run_requested` before the run, then the job runs as the system (the lock applies: a run already going → `skipped`). `notifies: true`. |
+
+**Pages:** `/admin/settings/jobs` (`requireAdminPage(["owner"])`) lists each job with its schedule in Colombo time and UTC cron, its last run (status, start, counters, error) and "Run now". The owner's header menu links to it.

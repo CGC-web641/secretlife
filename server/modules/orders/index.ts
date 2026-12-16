@@ -15,7 +15,11 @@ import { DrizzleOrderUploadAccess } from "./infra/drizzle-order-upload-access";
 import { DrizzlePaymentOrderStore } from "./infra/drizzle-payment-order.store";
 import { DrizzleStaffOrderReader } from "./infra/drizzle-staff-order.reader";
 import { DrizzleStaffOrderWriter } from "./infra/drizzle-staff-order.writer";
+import { DrizzleOrderMaintenanceRepository } from "./infra/drizzle-order-maintenance.repository";
+import type { ReviewLinkSource } from "./maintenance-ports";
 import { OrderExportService } from "./order-export.service";
+import { OrderFollowUpService } from "./order-follow-up.service";
+import { OrderRetentionService } from "./order-retention.service";
 import { OrderQueryService } from "./order-query.service";
 import { OrderTransitions } from "./order-transitions";
 import { OrderWorkflowService } from "./order-workflow.service";
@@ -36,6 +40,9 @@ export { OrderTransitions, STALE_ORDER_MESSAGE, type OrderEventEntry, type Order
 export { ProofOrderAccess, type ProofOrderRecord } from "./proof-order-access";
 export { CANCELLED_RETENTION_MS, OrderWorkflowService } from "./order-workflow.service";
 export { ShippingService } from "./shipping.service";
+export { ADDRESS_REMOVED, type ReviewLinkSource } from "./maintenance-ports";
+export { ADDRESS_RETENTION_MS, OrderRetentionService } from "./order-retention.service";
+export { BEFORE_PRODUCTION, DEADLINE_DAYS_AHEAD, OrderFollowUpService, REVIEW_REQUEST_DELAY_MS, REVIEW_REQUEST_WINDOW_MS } from "./order-follow-up.service";
 export type { OrderStage } from "./ports";
 export type { OrderMediaLinks, OrderMediaRetention, OrderSettingsSource, OrderStaffGuard, ProofDecisionRecorder } from "./staff-ports";
 export * from "./schemas";
@@ -62,6 +69,9 @@ export interface OrdersServices {
   readonly forProofs: ProofOrderAccess;
   /** The notifications module's `NotificationOrders` port. */
   readonly forNotifications: NotificationOrderAccess;
+  /** Jobs (prompt 12): address retention, review requests and the deadline digest. */
+  readonly addressRetention: OrderRetentionService;
+  readonly followUp: OrderFollowUpService;
 }
 
 export interface OrdersModuleDeps {
@@ -82,6 +92,8 @@ export interface OrdersModuleDeps {
   readonly proofs: ProofDecisionRecorder;
   /** From the uploads module: the customer's own order files. */
   readonly files: CustomerOrderFiles;
+  /** From the settings module: whether review requests are on. */
+  readonly reviewLink: ReviewLinkSource;
 }
 
 /** Wiring for the composition root. Builds no connection until a service is used. */
@@ -104,6 +116,12 @@ export function createOrdersModule(deps: OrdersModuleDeps): OrdersServices {
     forPayments: new DrizzlePaymentOrderStore(),
     forProofs: new ProofOrderAccess({ orders: reader, customerOrders: repository, transitions }),
     forNotifications: new NotificationOrderAccess({ orders: reader, get settings() { return deps.settings; } }),
+    ...maintenanceServices(deps, writer),
   };
+}
+
+function maintenanceServices(deps: OrdersModuleDeps, writes: DrizzleStaffOrderWriter): Pick<OrdersServices, "addressRetention" | "followUp"> {
+  const base = extendDeps(deps, { maintenance: new DrizzleOrderMaintenanceRepository(), writes });
+  return { addressRetention: new OrderRetentionService(base), followUp: new OrderFollowUpService(base) };
 }
 

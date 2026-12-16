@@ -79,5 +79,11 @@
     "typescript": "^5.7.0",
     "vitest": "^5.1.2",
     "wrangler": "^4.172.1"
+  },
+  "imports": {
+    "#open-next-worker": {
+      "types": "./worker/open-next-worker.d.ts",
+      "default": "./.open-next/worker.js"
+    }
   }
 }

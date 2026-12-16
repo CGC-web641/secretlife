@@ -13,9 +13,10 @@ const toRecord = (row: Row): OutboxRecord => ({
 });
 
 export class DrizzleOutboxStore implements OutboxStore {
-  async claimDue(tx: Tx, options: { readonly now: Date; readonly limit: number; readonly leaseUntil: Date; readonly skipTypes: readonly string[] }): Promise<OutboxRecord[]> {
+  async claimDue(tx: Tx, options: Parameters<OutboxStore["claimDue"]>[1]): Promise<OutboxRecord[]> {
     const due: SQL[] = [inArray(outbox.status, ["pending", "processing"]), lte(outbox.nextAttemptAt, options.now)];
     if (options.skipTypes.length > 0) due.push(notInArray(outbox.type, [...options.skipTypes]));
+    if (options.onlyTypes) due.push(inArray(outbox.type, [...options.onlyTypes]));
     // Rows another processor holds are skipped, not waited for: two runs never take the same row.
     const rows = await tx.select().from(outbox).where(and(...due)).orderBy(asc(outbox.createdAt), asc(outbox.id)).limit(options.limit).for("update", { skipLocked: true });
     if (rows.length === 0) return [];

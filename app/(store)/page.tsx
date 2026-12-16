@@ -24,11 +24,20 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* HERO */}
-      <section className="relative h-[92vh] min-h-[600px] w-full overflow-hidden bg-ink">
-        <Image src="/placeholders/hero.svg" alt="Personalised photo frames on a living-room wall" fill preload sizes="100vw" className="object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/75 md:via-black/10 md:to-black/55" />
-        <div className="absolute inset-x-0 bottom-16 px-6 text-center text-white">
+      {/* HERO: promotional banner (shown uncropped, its text is part of the image), then the page heading */}
+      {/* TODO(client): confirm the 10% desk-calendar discount is real and still running (CAA Act: honest offers). */}
+      <section className="w-full bg-ink">
+        <div className="relative mx-auto aspect-[1200/630] w-full max-w-[1600px]">
+          <Image
+            src="/banners/desk-calendars-2027.png"
+            alt="Customised 2027 desk calendars, 10% off. Add your favourite photos. www.secretlife.lk"
+            fill
+            preload
+            sizes="(min-width:1600px) 1600px, 100vw"
+            className="object-contain"
+          />
+        </div>
+        <div className="px-6 pb-16 pt-10 text-center text-white">
           <p className="text-[11px] uppercase tracking-[0.4em] opacity-90">Personalised photo frames & wall art</p>
           <h1 className="mt-4 font-serif text-5xl font-normal italic md:text-7xl">Your moments, beautifully framed</h1>
           <p className="mx-auto mt-4 max-w-xl text-sm opacity-90">Birthdays, anniversaries, graduations and weddings — send us your photos and we&apos;ll edit, print and frame them into a gift they&apos;ll keep forever.</p>

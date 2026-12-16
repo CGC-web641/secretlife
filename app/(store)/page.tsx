@@ -25,7 +25,7 @@ export default async function HomePage() {
   return (
     <>
       {/* HERO: promotional banner (shown uncropped, its text is part of the image), then the page heading */}
-      {/* TODO(client): confirm the 10% desk-calendar discount is real and still running (CAA Act: honest offers). */}
+      {/* Desk-calendar 10% offer: live campaign confirmed by the owner (Dec 2026). Remove the banner when it ends. */}
       <section className="w-full bg-ink">
         <div className="relative mx-auto aspect-[1200/630] w-full max-w-[1600px]">
           <Image

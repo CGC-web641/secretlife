@@ -1,4 +1,5 @@
-// Catalogue mock data, shared by the UI (features/catalog) and the dev seed. Replace with the catalog service later.
+import "server-only";
+// Demo catalogue for the local dev seed (`npm run db:seed`). Not used by the app: the storefront reads the catalog module.
 // Business: personalised photo frames (customer sends photos -> designer edits -> print -> frame -> deliver) + ready-made wall art.
 
 /* ------------------------------------------------------------------ */

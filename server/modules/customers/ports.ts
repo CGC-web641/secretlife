@@ -180,4 +180,29 @@ export interface CustomerOrders {
   anonymiseForCustomer(tx: Tx, customerId: CustomerId, now: Date): Promise<void>;
   /** Plain summaries for the "download my data" export. */
   exportForCustomer(db: DbOrTx, customerId: CustomerId): Promise<readonly Record<string, unknown>[]>;
+  /** The newest orders, for the owner's customer view. */
+  summariesForCustomer(db: DbOrTx, customerId: CustomerId, limit: number): Promise<readonly CustomerOrderSummary[]>;
+}
+
+export interface CustomerOrderSummary {
+  readonly number: string;
+  readonly stage: string;
+  readonly paymentStatus: string;
+  readonly paymentMethod: string;
+  readonly totalCents: number;
+  readonly placedAt: Date;
+}
+
+/** Position after the last row of the staff list (newest first). */
+export interface CustomerDirectoryCursor {
+  readonly createdAt: Date;
+  readonly id: string;
+}
+
+/** The owner's customer list (Admin → Customers). */
+export interface CustomerDirectory {
+  /** Newest first; `q` matches part of the name or email, case-insensitive. */
+  search(db: DbOrTx, filter: { readonly q: string | null; readonly status: CustomerStatus | null; readonly cursor: CustomerDirectoryCursor | null; readonly limit: number }): Promise<CustomerRecord[]>;
+  /** Switches an account between active and disabled. @returns false when it is deleted or missing. */
+  setStatus(tx: Tx, id: CustomerId, status: "active" | "disabled", now: Date): Promise<boolean>;
 }

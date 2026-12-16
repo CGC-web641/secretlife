@@ -7,7 +7,7 @@ import type { AnonymisedCustomer, CustomerRecord, CustomerRepository, NewCustome
 
 type Row = typeof customers.$inferSelect;
 
-function toRecord(row: Row): CustomerRecord {
+export function toCustomerRecord(row: Row): CustomerRecord {
   return {
     id: row.id as CustomerId,
     email: row.email,
@@ -35,12 +35,12 @@ export function isUniqueViolation(error: unknown): boolean {
 export class DrizzleCustomerRepository implements CustomerRepository {
   async findById(db: DbOrTx, id: CustomerId): Promise<CustomerRecord | null> {
     const [row] = await db.select().from(customers).where(eq(customers.id, id));
-    return row ? toRecord(row) : null;
+    return row ? toCustomerRecord(row) : null;
   }
 
   async findByEmail(db: DbOrTx, email: string): Promise<CustomerRecord | null> {
     const [row] = await db.select().from(customers).where(eq(customers.email, email.toLowerCase()));
-    return row ? toRecord(row) : null;
+    return row ? toCustomerRecord(row) : null;
   }
 
   async insert(tx: Tx, c: NewCustomer): Promise<boolean> {

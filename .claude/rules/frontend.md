@@ -12,7 +12,7 @@ paths:
   - `features/<feature>/` owns one area of behaviour (`cart`, `catalog`, `configurator`, `uploads`, `checkout`, `orders`, `catalog-admin`, `newsletter`): `components/`, data and hooks. Its **`index.ts` is the only public entry**. Other code imports `@/features/<feature>`, never a deep path. Inside a feature, use relative imports.
   - `components/ui/` holds feature-free primitives (`Logo`, `SectionHeading`, `JsonLd`, admin `Modal`/`PageHeader`, `useDismiss`). `components/layout/` holds the site chrome (`Header`, `Footer`, `AdminSidebar`, …) and may compose features.
   - `lib/` holds feature-free helpers (`format.ts`, `site.ts`, `json-ld.ts`). No `utils.ts`.
-  - `shared/` is client-safe code the server also uses (formatting, form schemas, `shared/mock-data/` until the services land). Every layer may import it; it imports nothing outside `shared/`.
+  - `shared/` is client-safe code the server also uses (formatting, form schemas). The old `shared/mock-data/` is gone (prompt 13); demo records live only in the dev seed (`server/db/seed/data/`). Every layer may import it; it imports nothing outside `shared/`.
   - Imports point one way: `app → components/layout → features → components/ui → lib`. `eslint-plugin-boundaries` and `no-restricted-imports` enforce it, and `madge --circular` covers these folders.
 - **JSON-LD** renders only through `<JsonLd>` (`components/ui/JsonLd.tsx`). `react/no-danger` blocks `dangerouslySetInnerHTML` everywhere else.
 - **React stays functional:** components + hooks. Server Components by default. Add `"use client"` only for interactivity (configurator, uploads, cart, checkout steps, admin forms).

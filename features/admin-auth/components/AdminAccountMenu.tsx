@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Bell, Clock, LogOut, Mail, ShieldCheck, Users } from "lucide-react";
+import { Clock, FileClock, LogOut, Mail, Settings, ShieldCheck, Users } from "lucide-react";
 
-/** The signed-in staff member in the admin header, with security, staff, messages, notifications and jobs (owner) and sign out. */
+/** The signed-in staff member in the admin header, with security, staff, messages, settings, jobs and the audit log (owner) and sign out. */
 export function AdminAccountMenu({ name, role, logoutAction }: { name: string; role: "owner" | "designer"; logoutAction: () => Promise<void> }) {
   const initials = name.split(/\s+/).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase();
   return (
@@ -15,8 +15,9 @@ export function AdminAccountMenu({ name, role, logoutAction }: { name: string; r
         <>
           <Link href="/admin/settings/users" className="abtn-light"><Users size={16} aria-hidden /> Staff</Link>
           <Link href="/admin/messages" className="abtn-light"><Mail size={16} aria-hidden /> Messages</Link>
-          <Link href="/admin/settings/notifications" className="abtn-light"><Bell size={16} aria-hidden /> Notifications</Link>
+          <Link href="/admin/settings" className="abtn-light"><Settings size={16} aria-hidden /> Settings</Link>
           <Link href="/admin/settings/jobs" className="abtn-light"><Clock size={16} aria-hidden /> Jobs</Link>
+          <Link href="/admin/settings/audit" className="abtn-light"><FileClock size={16} aria-hidden /> Audit log</Link>
         </>
       )}
       <form action={logoutAction}>

@@ -1,10 +1,12 @@
 import "server-only";
 import { InternalError } from "@/server/lib/errors";
 import { extendDeps } from "@/server/lib/lazy-deps";
+import { createAuditModule, type AuditServices } from "@/server/modules/audit";
 import { createAuthModule, type AuthServices } from "@/server/modules/auth";
 import { createCatalogModule, type CatalogServices } from "@/server/modules/catalog";
 import { createCheckoutModule, PendingCardPaymentStarter, type CheckoutServices } from "@/server/modules/checkout";
 import { createCustomersModule, type CustomersServices } from "@/server/modules/customers";
+import { createDashboardModule, type DashboardServices } from "@/server/modules/dashboard";
 import { createHealthModule } from "@/server/modules/health";
 import { createJobsModule, type JobsServices } from "@/server/modules/jobs";
 import { createNotificationsModule, type NotificationsServices } from "@/server/modules/notifications";
@@ -133,6 +135,14 @@ function wireJobs(
   }));
 }
 
+/** The read-only owner views (prompt 13): the dashboard and the audit-log viewer. */
+function wireOwnerViews(ports: Ports, m: { readonly auth: () => AuthServices; readonly uploads: () => UploadsServices }): { dashboard: () => DashboardServices; audit: () => AuditServices } {
+  return {
+    dashboard: lazy(() => createDashboardModule(extendDeps(ports, { get guard() { return m.auth().guard; }, get thumbnails() { return m.uploads().proofMedia; } }))),
+    audit: lazy(() => createAuditModule(extendDeps(ports, { get guard() { return m.auth().guard; } }))),
+  };
+}
+
 /**
  * Wires module services from ports, each built on first use so a request only constructs
  * (and connects) what it touches. Shared by production and test containers.
@@ -142,7 +152,7 @@ export function wireServices(ports: Ports): Services {
   const auth = lazy(() => createAuthModule(ports));
   const orders: () => OrdersServices = lazy(() => wireOrders(ports, { auth, uploads, settings, proofs }));
   const proofs: () => ProofsServices = lazy(() => wireProofs(ports, { auth, orders, uploads, settings }));
-  const customers = lazy(() => createCustomersModule(extendDeps(ports, { get orders() { return orders().forCustomers; } })));
+  const customers = lazy(() => createCustomersModule(extendDeps(ports, { get orders() { return orders().forCustomers; }, get staff() { return auth().guard; } })));
   // Catalog and settings each need a small port from the other; the getters resolve on first use.
   const catalog: () => CatalogServices = lazy(() =>
     createCatalogModule(extendDeps(ports, { get guard() { return auth().guard; }, get storeOptions() { return settings().options; }, get images() { return uploads().forCatalog; } })),
@@ -157,11 +167,14 @@ export function wireServices(ports: Ports): Services {
   const payments: () => PaymentsServices = lazy(() => wirePayments(ports, { auth, customers, orders, uploads }));
   const checkout = lazy(() => wireCheckout(ports, { customers, orders, catalog, settings, pricing, uploads, payments }));
   const notifications = lazy(() => wireNotifications(ports, { auth, orders, customers, proofs, settings }));
+  const { dashboard, audit } = wireOwnerViews(ports, { auth, uploads });
   const jobs = lazy(() => wireJobs(ports, { auth, notifications, payments, uploads, orders, proofs }));
   return {
     get health() { return health(); },
     get auth() { return auth(); },
     get customers() { return customers(); },
+    get dashboard() { return dashboard(); },
+    get audit() { return audit(); },
     get orders() { return orders(); },
     get catalog() { return catalog(); },
     get settings() { return settings(); },

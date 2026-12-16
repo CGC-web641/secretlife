@@ -21,8 +21,8 @@ import {
   shipments,
 } from "@/server/db/schema";
 import { runSeed, type SeedOptions } from "@/server/db/seed";
-import * as mockCatalog from "@/shared/mock-data/catalog";
-import * as mockOrders from "@/shared/mock-data/orders";
+import * as mockCatalog from "@/server/db/seed/data/catalog";
+import * as mockOrders from "@/server/db/seed/data/orders";
 import { createTestDb, type TestDb } from "@/tests/setup/test-db";
 
 const publicDir = fileURLToPath(new URL("../../../public", import.meta.url));

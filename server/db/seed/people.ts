@@ -4,7 +4,7 @@ import { Token } from "@/server/domain/token";
 import { adminTokens, adminUsers, customerAddresses, customers } from "@/server/db/schema";
 import { createPasswordHasher } from "@/server/modules/identity-shared";
 import { CURRENT_PRIVACY_VERSION, CURRENT_TERMS } from "@/shared/legal/terms-versions";
-import { orders as mockOrders } from "@/shared/mock-data/orders";
+import { orders as mockOrders } from "@/server/db/seed/data/orders";
 import { required } from "./catalog";
 import { asDistrict, type SeedContext, type SeedOptions } from "./types";
 

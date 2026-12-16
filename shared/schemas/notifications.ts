@@ -1,27 +1,11 @@
 import { z } from "zod";
-import { PhoneInput } from "./checkout";
 
-// Notifications (prompt 11): owner settings, the messages log and retries. Client-safe.
+// Notifications (prompt 11): the settings DTO, the messages log and retries. Client-safe.
 
 export const OUTBOX_STATUSES = ["pending", "processing", "sent", "failed", "dead"] as const;
 export type OutboxStatus = (typeof OUTBOX_STATUSES)[number];
 
-/** Owner settings for messages. The free revisions are the proofs module's setting, edited here too. */
-export const NotificationSettingsInput = z.strictObject({
-  // Trim before checking, so an address pasted with stray spaces is accepted.
-  supportEmail: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address.").max(254, "Use at most 254 characters.")),
-  whatsappNumber: PhoneInput,
-  googleReviewUrl: z
-    .string()
-    .trim()
-    .max(300, "Use at most 300 characters.")
-    .refine((v) => v === "" || /^https:\/\/[^\s"'<>]+$/.test(v), "Use an https:// link, or leave it empty.")
-    .transform((v) => (v === "" ? null : v)),
-  quietHoursEnabled: z.boolean(),
-  freeRevisions: z.coerce.number().int("Use a whole number.").min(0, "Use 0 or more.").max(20, "Use at most 20."),
-});
-export type NotificationSettingsInput = z.input<typeof NotificationSettingsInput>;
-
+/** The message settings the notifications module reads (edited in Admin → Settings since prompt 13). */
 export interface NotificationSettingsDto {
   readonly supportEmail: string;
   /** E.164, e.g. +94771234567. */

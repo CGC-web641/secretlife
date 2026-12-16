@@ -133,11 +133,11 @@ secretlife/
 │  └─ feeds/products.xml/route.ts      (app/ holds routes only: thin pages compose features; ADR 0004)
 ├─ features/                         frontend behaviour, one folder per feature; index.ts is the only public entry
 │  ├─ cart/          CartProvider, CartDrawer, delivery.ts
-│  ├─ catalog/       data.ts (helpers over shared/mock-data until the catalog service), ProductCard, ProductGallery, CollectionGrid, FrameSizeGuide
+│  ├─ catalog/       ProductCard, ProductGallery, CollectionGrid, FrameSizeGuide
 │  ├─ configurator/  ProductConfigurator
 │  ├─ uploads/       PhotoDropzone, types.ts
 │  ├─ checkout/      CheckoutFlow
-│  ├─ orders/        data.ts (helpers over shared/mock-data until the orders service), OrdersBoard
+│  ├─ orders/        OrdersBoard
 │  ├─ catalog-admin/ ProductsManager, CategoriesManager, OptionsManager
 │  └─ newsletter/    NewsletterForm
 ├─ components/
@@ -174,7 +174,7 @@ secretlife/
 │     ├─ dashboard/   service.ts __tests__/
 │     ├─ settings/    service.ts repo.ts schemas.ts __tests__/
 │     └─ seo/         service.ts __tests__/
-├─ shared/                           client-safe: schemas (form zod), types, constants, format.ts, mock-data/ (UI + dev seed)
+├─ shared/                           client-safe: schemas (form zod), types, constants, format.ts, (mock data removed in prompt 13; demo records are in server/db/seed/data)
 ├─ worker/index.ts                   custom Worker entry: OpenNext fetch + scheduled() → jobs runner
 ├─ middleware.ts                     CSP nonce, security headers, admin redirect (UX only)
 ├─ tests/

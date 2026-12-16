@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { MessageLog, NotificationSettingsForm, type MessageLogActions, type SaveNotificationSettings } from "@/features/notifications";
+import { MessageLog, type MessageLogActions } from "@/features/notifications";
 import type { MessageLogDto, MessageLogEntryDto } from "@/shared/schemas/notifications";
 
 const COUNTS = { pending: 1, processing: 0, sent: 1, failed: 0, dead: 1 };
@@ -84,36 +84,5 @@ describe("MessageLog", () => {
   it("says so when there are no messages", () => {
     render(<MessageLog initial={{ items: [], nextBefore: null, counts: { ...COUNTS, pending: 0, sent: 0, dead: 0 } }} actions={actions()} />);
     expect(screen.getByText("No messages here.")).toBeTruthy();
-  });
-});
-
-const SETTINGS = { supportEmail: "hello@secretlife.lk", whatsappNumber: "+94771234567", googleReviewUrl: null, quietHoursEnabled: true, freeRevisions: 2 };
-
-describe("NotificationSettingsForm", () => {
-  it("shows the saved values, with the WhatsApp number as staff type it", () => {
-    render(<NotificationSettingsForm initial={SETTINGS} save={vi.fn()} />);
-    expect((screen.getByLabelText("WhatsApp number") as HTMLInputElement).value).toBe("0771234567");
-    expect((screen.getByLabelText("Google review link") as HTMLInputElement).value).toBe("");
-    expect((screen.getByLabelText("Quiet hours") as HTMLInputElement).checked).toBe(true);
-  });
-
-  it("saves the edited settings and confirms", async () => {
-    const save = vi.fn<SaveNotificationSettings>(async () => ({ ok: true as const, data: { ...SETTINGS, quietHoursEnabled: false } }));
-    render(<NotificationSettingsForm initial={SETTINGS} save={save} />);
-    await userEvent.click(screen.getByLabelText("Quiet hours"));
-    await userEvent.type(screen.getByLabelText("Google review link"), "https://g.page/r/x/review");
-    await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
-    expect(save).toHaveBeenCalledWith({ supportEmail: "hello@secretlife.lk", whatsappNumber: "0771234567", googleReviewUrl: "https://g.page/r/x/review", quietHoursEnabled: false, freeRevisions: 2 });
-    expect((await screen.findByRole("status")).textContent).toBe("Saved.");
-  });
-
-  it("shows the server's field errors next to the fields", async () => {
-    const save = vi.fn<SaveNotificationSettings>(async () => ({ ok: false as const, error: { code: "VALIDATION" as const, message: "Some details are missing or invalid.", fieldErrors: { supportEmail: ["Enter a valid email address."] } } }));
-    render(<NotificationSettingsForm initial={SETTINGS} save={save} />);
-    await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("Some details are missing or invalid.");
-    const email = screen.getByLabelText("Support email");
-    expect(email.getAttribute("aria-invalid")).toBe("true");
-    expect(screen.getByText("Enter a valid email address.")).toBeTruthy();
   });
 });

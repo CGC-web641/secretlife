@@ -11,9 +11,9 @@ export default async function AdminPanelLayout({ children }: { children: React.R
   const admin = await requireAdminPage();
   return (
     <div className="min-h-screen bg-neutral-50">
-      <Sidebar />
+      <Sidebar role={admin.role} />
       <div className="lg:pl-60">
-        <MobileNav />
+        <MobileNav role={admin.role} />
         <header className="flex items-center justify-end gap-3 border-b bg-white px-4 py-2 sm:px-6">
           <AdminAccountMenu name={admin.name} role={admin.role} logoutAction={logoutAction} />
         </header>

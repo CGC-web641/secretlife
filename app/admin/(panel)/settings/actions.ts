@@ -4,14 +4,15 @@ import { ChangeRoleInput, EmptyInput, InviteInput, SessionIdInput, UserIdInput }
 import { ADMIN_LOGIN_PATH, performAction, redirectOnSuccess } from "@/server/http/next-admin";
 import type { ActionResult, ActionState } from "@/shared/action-result";
 import { RunJobInput, type JobRunResultDto } from "@/shared/schemas/jobs";
-import { NotificationSettingsInput, type NotificationSettingsDto } from "@/shared/schemas/notifications";
+import { AuditExportInput, type AuditExportDto } from "@/shared/schemas/audit";
+import { UpdateSettingsSectionInput, type SettingsSaveResultDto } from "@/shared/schemas/settings";
 
 // Staff-only settings actions (`auth: "staff"`): an MFA-verified session is required before any
 // work, and each service method checks the role again (owner-only for staff management).
 
 const SECURITY_PATH = "/admin/settings/security";
 const USERS_PATH = "/admin/settings/users";
-const NOTIFICATIONS_PATH = "/admin/settings/notifications";
+const SETTINGS_PATH = "/admin/settings";
 
 export async function revokeSessionAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await performAction({
@@ -62,14 +63,22 @@ export async function disableUserAction(_prev: ActionState, formData: FormData):
   return result;
 }
 
-/** Saves the support inbox, WhatsApp number, review link, quiet hours and free revisions. Owner only; audited. */
-export async function updateNotificationSettingsAction(input: unknown): Promise<ActionResult<NotificationSettingsDto>> {
+/** Saves some or all keys of one settings section (prompt 13). Owner only; each change audited. */
+export async function updateSettingsSectionAction(input: unknown): Promise<ActionResult<SettingsSaveResultDto>> {
   const result = await performAction({
-    name: "settings.notifications.update", schema: NotificationSettingsInput, auth: "staff",
-    handler: ({ container, rc }, data) => container.settings.notifications.update(rc, data),
+    name: "settings.update_section", schema: UpdateSettingsSectionInput, auth: "staff",
+    handler: ({ container, rc }, data) => container.settings.store.updateSection(rc, data),
   }, input);
-  if (result.ok) revalidatePath(NOTIFICATIONS_PATH);
+  if (result.ok) revalidatePath(SETTINGS_PATH);
   return result;
+}
+
+/** A CSV of the audit log for a date range (prompt 13). Owner only; the export is audited. */
+export async function exportAuditAction(input: unknown): Promise<ActionResult<AuditExportDto>> {
+  return performAction({
+    name: "audit.export", schema: AuditExportInput, auth: "staff",
+    handler: ({ container, rc }, data) => container.audit.viewer.exportCsv(rc, data),
+  }, input);
 }
 
 /** Runs a scheduled job now (prompt 12). Owner only; audited before the run. */

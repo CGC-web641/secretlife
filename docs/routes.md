@@ -157,11 +157,11 @@ Owner actions live in `app/admin/(panel)/messages/actions.ts` and `app/admin/(pa
 |---|---|---|---|---|---|---|---|
 | ACTION | `listMessagesAction` (`/admin/messages`) | owner | yes | none | 16 KiB | no-store | Strict `MessageListInput`: optional `status`, optional `before` cursor `{ createdAt, id }` (keyset; ties broken by id). 50 a page, newest first, with counts per status. Each row: type, status, attempts, order number, last error (class and short reason), queued / next try / sent times. Never the payload or a recipient. |
 | ACTION | `retryMessageAction` (`/admin/messages`) | owner | yes | none | 16 KiB | no-store | `{ id }`. Only a `dead` message: back to `pending` with 0 attempts, audited `messages.retried`; anything else (or unknown) → 409. `notifies: true`, so the outbox is flushed after the response. |
-| ACTION | `updateNotificationSettingsAction` (`/admin/settings/notifications`) | owner | yes | none | 16 KiB | no-store | Strict `NotificationSettingsInput`: support email (trimmed, lower-cased), WhatsApp number (Sri Lankan mobile → E.164), Google review link (https or empty = off), quiet hours on/off, free revisions 0–20. All saved in one transaction; audited `settings.notifications_updated` with the keys, not the values. |
+| ~~ACTION~~ | ~~`updateNotificationSettingsAction`~~ | n/a | n/a | n/a | n/a | n/a | **Removed in prompt 13**: these keys are now edited in `/admin/settings` (Store and Studio sections) through `updateSettingsSectionAction`. Was: strict `NotificationSettingsInput`: support email (trimmed, lower-cased), WhatsApp number (Sri Lankan mobile → E.164), Google review link (https or empty = off), quiet hours on/off, free revisions 0–20. All saved in one transaction; audited `settings.notifications_updated` with the keys, not the values. |
 
 **Outbox flush.** Actions marked `notifies: true` (checkout `createOrder`, slip submission, proof decisions, account email/password changes and resets, staff invite and password reset, admin login, cancel, ship, refund, bank verification, proof send, message retry) and the PayHere notify route call `flushOutboxSoon()` after a successful response: `after()` runs the outbox processor for up to 5 messages with a system actor and never throws. It's best-effort; the job runner (prompt 12) is the durable path.
 
-**Pages:** `/admin/messages` and `/admin/settings/notifications` call `requireAdminPage(["owner"])`. The owner's header menu links to both.
+**Pages:** `/admin/messages` calls `requireAdminPage(["owner"])`. `/admin/settings/notifications` still calls `requireAdminPage(["owner"])`, then answers a permanent redirect to `/admin/settings#store` (prompt 13).
 
 ## Payments (prompt 08)
 
@@ -190,3 +190,22 @@ Jobs run from Cloudflare cron triggers (`worker/index.ts` → `scheduled()` → 
 | ACTION | `runJobAction` (`/admin/settings/jobs`) | owner | yes | none | 16 KiB | no-store | Strict `RunJobInput` `{ job }` (one of the 8 names). Audited `job.run_requested` before the run, then the job runs as the system (the lock applies: a run already going → `skipped`). `notifies: true`. |
 
 **Pages:** `/admin/settings/jobs` (`requireAdminPage(["owner"])`) lists each job with its schedule in Colombo time and UTC cron, its last run (status, start, counters, error) and "Run now". The owner's header menu links to it.
+
+## Dashboard, audit log, store settings and customers (prompt 13)
+
+Actions live in `app/admin/(panel)/settings/actions.ts` and `app/admin/(panel)/customers/actions.ts` (`performAction`, `auth: "staff"`: an MFA-verified staff session). Each service method then checks the role: **owner only** unless stated, designers 403, signed out 401. Every change and every export is audited.
+
+| Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
+|---|---|---|---|---|---|---|---|
+| PAGE | `/admin` | owner, designer | n/a (read) | none | none | data cached 60 s per role + range, tag `dashboard` | `?range=7d|30d|month|custom&from&to` (strict `DashboardInput`; custom ≤ 366 days; an invalid query falls back to 7 days). Designers get `null` for every financial figure (revenue, paid orders, AOV, sales chart, payment mix, conversion, customer KPIs, product revenue). |
+| PAGE | `/admin/settings` | owner (all sections, editable) · designer (read-only studio summary) | n/a | none | none | dynamic | Sections Store / Checkout / Studio / Notifications / Security. |
+| ACTION | `updateSettingsSectionAction` (`/admin/settings`) | owner | yes | none | 16 KiB | no-store | Strict `UpdateSettingsSectionInput` `{ section, values }`; each key validated by its own Zod schema (`shared/schemas/settings.ts`), keys from another section → 400. Only changed keys are written, in one transaction, each audited `settings.updated` (entity = key) with before/after; the bank account number is masked (`•••• 6789`) in the audit and in every read view. Purges the `settings`, `store-options` and `checkout-options` cache tags. |
+| PAGE | `/admin/settings/audit` | owner | n/a | none | none | dynamic | Filters (GET form): actor type, actor id, action prefix, entity type, entity id, from/to (Colombo dates). Keyset paging (`?cursor=`), 50 a page (`limit` up to 100), newest first; a JSON diff of before/after per row. |
+| ACTION | `exportAuditAction` (`/admin/settings/audit`) | owner | yes | none | 16 KiB | no-store | Strict `AuditExportInput`: `from`/`to` required, at most 92 days, at most 10 000 rows (`truncated` flag). CSV cells starting with `= + - @` tab or CR are prefixed with `'` (`server/lib/csv.ts`). The export is itself audited `audit.exported` with the range, filters and row count. |
+| PAGE | `/admin/customers` | owner | n/a | none | none | dynamic | Search name/email (`ILIKE`, wildcards escaped), status filter, keyset paging, 25 a page (`limit` up to 100). |
+| PAGE | `/admin/customers/[id]` | owner | n/a | none | none | dynamic | Profile, verification, status, order summaries (number, stage, total, date). Unknown id → 404. |
+| ACTION | `setCustomerDisabledAction` | owner | yes | none | 16 KiB | no-store | Strict `{ customerId, disabled }`. Disabling revokes every customer session. Audited `customer.disabled` / `customer.enabled`. A deleted or unknown account → 404. |
+| ACTION | `exportCustomerDataAction` | owner | yes | none | 16 KiB | no-store | `{ customerId }`. The same JSON the customer's own export gives (PDPA access request). Audited `customer.data_exported_by_staff`. |
+| ACTION | `deleteCustomerAction` | owner | yes | none | 16 KiB | no-store | Strict `{ customerId, confirm: "DELETE" }`. Same rules as the customer's own deletion (409 while an order is open or recently shipped): anonymises, keeps order totals, revokes sessions, queues `customer.deleted`. Audited `customer.deleted_by_staff`. `notifies: true`. |
+
+**Dashboard cache invalidation.** `ActionDefinition.invalidates` lists cache tags purged after a successful action. The order and payment actions (`createOrder`, payment retry, slip submission, bank verification, refund, retrieval retry, start design, record changes/approval, send proof, proof decisions, ship, cancel) and the PayHere notify route purge the `dashboard` tag. Cron jobs don't; the 60 s TTL covers them.

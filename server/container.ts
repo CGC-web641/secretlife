@@ -1,5 +1,5 @@
 import "server-only";
-import { NextCacheInvalidator } from "@/server/adapters/cache/next";
+import { NextCacheInvalidator, NextResultCache } from "@/server/adapters/cache/next";
 import { SystemClock, type Clock } from "@/server/adapters/clock";
 import { withDevConsole } from "@/server/adapters/email/dev-console";
 import { MemoryEmailAdapter } from "@/server/adapters/email/memory";
@@ -134,7 +134,6 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
   const { secretBox, hmac } = keyedPorts(env, random);
   const hasher = createPasswordHasher(random);
   const human = new DisabledHumanVerifier();
-  const cache = new NextCacheInvalidator();
   const assets = new StaticPublicAssetUrls(env.PUBLIC_ASSETS_URL);
   return {
     get db() { return db(); },
@@ -147,7 +146,8 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
     payhereConfig: payhereConfig(env),
     get secretBox() { return secretBox(); },
     get hmac() { return hmac(); },
-    clock, random, log, audit, outbox, hasher, human, cache, assets,
+    clock, random, log, audit, outbox, hasher, human, assets,
+    cache: new NextCacheInvalidator(), resultCache: new NextResultCache(),
     storagePrefix: env.APP_ENV,
     appUrl: env.APP_URL.replace(/\/+$/, ""),
     alertEmail: env.ADMIN_ALERT_EMAIL ?? null,

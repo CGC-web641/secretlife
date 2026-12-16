@@ -1,18 +1,8 @@
-import type { Metadata } from "next";
-import { PageHeader } from "@/components/ui/admin";
-import { NotificationSettingsForm } from "@/features/notifications";
-import { loadAsAdmin, requireAdminPage } from "@/server/http/next-admin";
-import { updateNotificationSettingsAction } from "../actions";
+import { permanentRedirect } from "next/navigation";
+import { requireAdminPage } from "@/server/http/next-admin";
 
-export const metadata: Metadata = { title: "Notifications" };
-
-export default async function NotificationSettingsPage() {
+/** The message settings moved into the consolidated Settings area (prompt 13). Owner only, like the old page. */
+export default async function NotificationSettingsPage(): Promise<never> {
   await requireAdminPage(["owner"]);
-  const initial = await loadAsAdmin((container, rc) => container.settings.notifications.get(rc));
-  return (
-    <>
-      <PageHeader title="Notifications" subtitle="Where customers' replies go, the shop's WhatsApp number, review requests and quiet hours. Owners only." />
-      <NotificationSettingsForm initial={initial} save={updateNotificationSettingsAction} />
-    </>
-  );
+  permanentRedirect("/admin/settings#store");
 }

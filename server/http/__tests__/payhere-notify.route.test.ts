@@ -41,6 +41,7 @@ describe("POST /api/payhere/notify", () => {
     expect(await response.text()).toBe("OK");
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect((await h.orderRow(order.id)).paymentStatus).toBe("paid");
+    expect(h.c.ports.cache.all().tags).toContain("dashboard"); // revenue changed: the overview is purged
   });
 
   it("needs no origin, cookie or same-site header (the signature authenticates it)", async () => {

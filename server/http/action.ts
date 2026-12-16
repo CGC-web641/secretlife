@@ -36,6 +36,8 @@ export interface ActionDefinition<S extends z.ZodType, T> {
   readonly maxBytes?: number;
   /** True when the action queues outbox messages: they are sent right after the response. */
   readonly notifies?: boolean;
+  /** Cache tags made stale by a successful call (e.g. the dashboard after an order or payment change). */
+  readonly invalidates?: readonly string[];
   readonly handler: (ctx: ActionContext, input: z.output<S>) => Promise<T>;
 }
 
@@ -122,6 +124,7 @@ export async function runAction<S extends z.ZodType, T>(
     const { rc, input } = await prepare(runtime, definition, container, raw);
     const result = ok(await definition.handler({ container, rc, cookie: runtime.cookie }, input));
     if (definition.notifies) runtime.flushOutbox?.();
+    if (definition.invalidates?.length) container.ports.cache.invalidate({ tags: definition.invalidates, paths: [] });
     return result;
   } catch (error) {
     logFailure(definition.name, container, error);

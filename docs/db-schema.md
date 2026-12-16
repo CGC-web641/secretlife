@@ -148,6 +148,7 @@ An edge labelled `restrict` blocks deleting the parent. An unlabelled edge casca
 | `0003_order_events_no_update` | Custom: a trigger that blocks `UPDATE` on `order_events`. |
 | `0007_remarkable_zarda` | Jobs (prompt 12): `job_status` gains `skipped`; the job lock index `job_runs_one_running_uq`; `proofs.reminders_sent` / `last_reminded_at` with their checks. Additive. |
 | `0008_chubby_tattoo` | Indexes for the job sweeps: `payment_attempts (status, created_at)` and `shipments (shipped_at)`. |
+| `0009_loving_nick_fury` | Dashboard (prompt 13): `orders_created_at_idx` on `orders (created_at)` for the period queries, and `customers_created_at_idx` on `customers (created_at, id)` for sign-up counts and the Admin → Customers keyset list. Additive. |
 
 ## Seeding
 `server/db/seed/` fills a **local or development** database with the catalogue, two staff invites, two demo customers and six sample orders. It refuses to run when `APP_ENV=production` and is idempotent, so running it twice changes nothing. Never point it at a shared or remote database without asking first.

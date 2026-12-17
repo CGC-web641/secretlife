@@ -37,8 +37,8 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci --ignore-scripts
+      # package-lock.json is gitignored (see docs/security-audit.md, SC-1), so resolve fresh here.
+      - run: npm install --ignore-scripts --no-audit --no-fund
       # Only what ships: dev tooling advisories are handled by Dependabot and ADR 0005.
       - run: npm audit --omit=dev --audit-level=high
 
@@ -53,8 +53,7 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci --ignore-scripts
+      - run: npm install --ignore-scripts --no-audit --no-fund
       # Fails when a route or action has no guard/@public reason, no strict schema or no edge budget,
       # or when docs/routes.md's generated section is out of date.
       - run: npm run routes:check

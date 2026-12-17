@@ -1,6 +1,7 @@
 import { act, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Header, storeNav } from "@/components/layout/Header";
+import { Header } from "@/components/layout/Header";
+import { storeNav } from "@/components/layout/store-nav";
 import { navigation } from "../setup/navigation-mock";
 import { renderWithCart } from "./helpers";
 

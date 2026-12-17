@@ -6,24 +6,7 @@ import { Menu, Search, ShoppingBag, X } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { useCart } from "@/features/cart";
 import { AccountMenu } from "@/features/customer-auth";
-
-export interface NavLink {
-  readonly label: string;
-  readonly href: string;
-}
-
-/**
- * The main menu: New Arrivals, then the categories the owner made visible (in their order), then
- * Special Offers. Built from the same visible-category list as the home page, so hiding an occasion
- * in the admin takes it out of the header too.
- */
-export function storeNav(categories: readonly { readonly name: string; readonly slug: string }[]): NavLink[] {
-  return [
-    { label: "New Arrivals", href: "/collections/new-arrivals" },
-    ...categories.map((c) => ({ label: c.name, href: `/collections/${c.slug}` })),
-    { label: "Special Offers", href: "/collections/special-offers" },
-  ];
-}
+import { storeNav, type NavLink } from "./store-nav";
 
 const iconBtn = "grid h-10 w-10 place-items-center";
 

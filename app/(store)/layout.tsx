@@ -1,5 +1,6 @@
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
-import { Header, storeNav } from "@/components/layout/Header";
+import { Header } from "@/components/layout/Header";
+import { storeNav } from "@/components/layout/store-nav";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/features/cart";
 import { WhatsAppButton } from "@/components/layout/WhatsAppButton";

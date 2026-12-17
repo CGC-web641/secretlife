@@ -65,6 +65,8 @@ export interface CheckoutModuleDeps {
   readonly photos: CheckoutPhotos;
   /** From the payments module (a stub until prompt 08). */
   readonly cardPayments: CardPaymentStarter;
+  /** False when PAYHERE_MODE=disabled: the card option is hidden and createOrder rejects "card". */
+  readonly cardPaymentsEnabled: boolean;
 }
 
 /** Wiring for the composition root. Builds no connection until a service is used. */
@@ -73,7 +75,7 @@ export function createCheckoutModule(deps: CheckoutModuleDeps): CheckoutServices
     new CardPaymentHandler({
       startCardPayment: (tx, rc, order) => deps.cardPayments.startCardPayment(tx, rc, order),
       resumeCardPayment: (db, order) => deps.cardPayments.resumeCardPayment(db, order),
-    }),
+    }, deps.cardPaymentsEnabled),
     new BankTransferHandler(),
   ]);
   return {

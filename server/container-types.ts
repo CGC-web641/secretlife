@@ -52,6 +52,8 @@ export interface Ports {
   readonly payhere: PayHereClient;
   /** PayHere merchant settings (server-only); null when not configured (local development). */
   readonly payhereConfig: PayHereConfig | null;
+  /** False when PAYHERE_MODE=disabled: checkout offers no card option and rejects "card". */
+  readonly cardPaymentsEnabled: boolean;
   /** Exact Postgres counters for sensitive actions (per account, email, order); not flood control. */
   readonly rateLimiter: RateLimiter;
   /** Workers Rate Limiting bindings: per-IP flood control before any database work (guide §10). */

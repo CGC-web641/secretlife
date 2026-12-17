@@ -53,6 +53,11 @@ describe("route classes", () => {
     }
   });
 
+  it("keeps PayHere out of checkout's form-action while card payments are disabled", async () => {
+    vi.stubEnv("PAYHERE_MODE", "disabled");
+    expect(directive(cspOf(await get("/checkout")), "form-action")).toBe("form-action 'self'");
+  });
+
   it("allows R2 only where the browser talks to the buckets", async () => {
     for (const path of ["/checkout", "/admin/orders", "/account/orders/SL1", "/proof/tok", "/products/classic-frame"]) {
       expect({ path, connect: directive(cspOf(await get(path)), "connect-src") }).toEqual({ path, connect: `connect-src 'self' ${R2}` });

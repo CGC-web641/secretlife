@@ -1,4 +1,5 @@
 import "server-only";
+import { InternalError } from "@/server/lib/errors";
 
 /**
  * PayHere's server-to-server Merchant API, used to double-check payments (Retrieval API) and for
@@ -39,4 +40,18 @@ export interface PayHereClient {
    * @throws PaymentError when PayHere refuses the refund, InternalError when it can't be reached.
    */
   refund(request: PayHereRefundRequest): Promise<{ readonly reference: string }>;
+}
+
+/**
+ * `PAYHERE_MODE=disabled` (no PayHere account yet): no card attempt can exist, so the jobs never
+ * call PayHere. Any call is a bug and fails loudly instead of reaching a real or fake gateway.
+ */
+export class DisabledPayHereClient implements PayHereClient {
+  async retrievePayments(): Promise<readonly PayHerePaymentRecord[]> {
+    throw new InternalError("PayHere is disabled (PAYHERE_MODE=disabled)");
+  }
+
+  async refund(): Promise<{ readonly reference: string }> {
+    throw new InternalError("PayHere is disabled (PAYHERE_MODE=disabled)");
+  }
 }

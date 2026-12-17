@@ -40,7 +40,7 @@ The customer-accounts amendment (prompt 03B) replaces guest tokens. "Customer (t
 | Customer abuse (prompt 15 amendment): credential stuffing (IP + email) | ✅ | `login.int.test.ts` (5 per email+IP per 15 min, 30 per IP per hour) plus the edge `auth` budget and Turnstile. |
 | OTP brute force: 5 attempts, 60 s resend, hourly caps | ✅ | `verify.int.test.ts`, `customer-edges.int.test.ts`. |
 | Enumeration: identical responses | ✅ | `login`, `register`, `reset-password` int tests. |
-| Enumeration: timing within ±50 ms | ❌ F-1 | Login is equalised (`verifyDummy`). Forgot-password for a real account sends the email inline (a Resend call), so it is slower. See the fix plan. |
+| Enumeration: timing within ±50 ms | ⚠️ R-6 | Login is equalised (`verifyDummy`). Forgot-password for a real account sends the email inline (a Resend call), so it is slower. Accepted by the owner on 2026-12-17: monitor after launch. The fix plan is kept under F-1. |
 | `returnTo` open redirect | ✅ | `shared/return-to.ts`, `shared/__tests__/returnTo.unit.test.ts`. |
 | Never log OTP codes | ✅ | `log-redaction.int.test.ts` runs a real sign-up and asserts the code is in no log line. |
 
@@ -129,7 +129,7 @@ The customer-accounts amendment (prompt 03B) replaces guest tokens. "Customer (t
 
 | Rule | Status | Where / notes |
 |---|---|---|
-| Commit the lockfile; install with `npm ci` | ❌ F-2 | `package-lock.json` is in `.gitignore`. CI uses `npm install` until this is decided. |
+| Commit the lockfile; install with `npm ci` | ⚠️ R-7 | `package-lock.json` stays in `.gitignore` (owner decision, 2026-12-17). CI uses `npm install --ignore-scripts`; Dependabot and the audit gate still run. |
 | Dependabot; security updates within 7 days | ✅ | `.github/dependabot.yml` (npm and actions, weekly, into `dev`). |
 | `npm audit --omit=dev --audit-level=high` blocks | ✅ | `security.yml`. 0 vulnerabilities today. |
 | Next.js on the latest patch | ✅ | Checked at release (prompt 18). |
@@ -187,14 +187,16 @@ All 🧑‍💼: canonical host redirect, DNSSEC, CAA, registrar lock + 2FA, SPF
 | R-3 | Edge limiter fails open if the binding is missing | A missing binding must not take the store down. Turnstile, the Postgres caps and Cloudflare's own WAF still apply. Logged as `edge_limit_unavailable`. | — |
 | R-4 | No React taint APIs (SEC-2.5) | Experimental; props are DTOs by construction (SEC-2.4) and server modules can't be imported into client files. | Taint becomes stable in React. |
 | R-5 | No custom `error.tsx` | Next's production error page shows only a generic message and a digest, no stack or message. | The design team adds a branded error page. |
+| R-6 | Forgot-password answers more slowly for real accounts (account enumeration by timing) | Owner decision (2026-12-17). Turnstile, the edge `auth` budget (10/min) and the hourly per-IP cap make bulk probing impractical. | Customers report it, or the security tiles show reset floods. Fix plan F-1. |
+| R-7 | Lockfile not committed; CI resolves dependencies fresh | Owner decision (2026-12-17). Exact pins for the risky packages, Dependabot and `npm audit` in CI. | Before the team grows, or at the next supply-chain review. Fix plan F-2. |
 
-Each needs the owner's sign-off before go-live (prompt 18).
+R-1 … R-5 need the owner's sign-off before go-live (prompt 18); R-6 and R-7 were decided by the owner on 2026-12-17.
 
 ## Open items (fix plans)
 
 | Id | Gap | Fix plan |
 |---|---|---|
-| F-1 | Forgot-password timing differs for real accounts (inline Resend call). Rate limits (edge 10/min, 5/hour per IP) and Turnstile make bulk probing impractical, but the ±50 ms target isn't met. | Create the OTP row for every email (unknown emails get one that can never be used), and send the email after the response through a `BackgroundWork` port (Workers `waitUntil`; inline fallback in tests). Add a timing test with a fake email adapter that has latency. Needs a decision because it changes the reset flow. |
-| F-2 | Lockfile not committed | Remove `package-lock.json` from `.gitignore`, commit it, switch CI to `npm ci`. Needs your OK (it changes how everyone installs). |
+| F-1 (deferred, R-6) | Forgot-password timing differs for real accounts (inline Resend call). Rate limits (edge 10/min, 5/hour per IP) and Turnstile make bulk probing impractical, but the ±50 ms target isn't met. | Create the OTP row for every email (unknown emails get one that can never be used), and send the email after the response through a `BackgroundWork` port (Workers `waitUntil`; inline fallback in tests). Add a timing test with a fake email adapter that has latency. Needs a decision because it changes the reset flow. |
+| F-2 (deferred, R-7) | Lockfile not committed | Remove `package-lock.json` from `.gitignore`, commit it, switch CI to `npm ci`. Needs your OK (it changes how everyone installs). |
 | F-3 | `eslint-plugin-security` not installed | Add it as a dev dependency (needs approval), enable the recommended rules, fix or justify any hits. |
 | F-4 | No E2E/header checks, `next build` or DAST in CI | Prompt 16. |

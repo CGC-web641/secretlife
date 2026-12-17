@@ -21,7 +21,8 @@ function cspEnforced(config: EdgeConfig): Promise<boolean> {
 
 function cspSources(config: EdgeConfig): CspSources {
   return {
-    payhereOrigin: PAYHERE_ORIGINS[config.payhereMode],
+    // No PayHere in checkout's form-action while card payments are off.
+    payhereOrigin: config.payhereMode === "disabled" ? null : PAYHERE_ORIGINS[config.payhereMode],
     r2Origin: config.r2AccountId ? `https://${config.r2AccountId}.r2.cloudflarestorage.com` : null,
     publicAssetsOrigin: config.publicAssetsUrl ? new URL(config.publicAssetsUrl).origin : null,
     dev: config.appEnv === "development",

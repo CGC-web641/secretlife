@@ -24,7 +24,11 @@ const EnvShape = z.object({
   RESEND_API_KEY: optionalString,
   EMAIL_FROM: optionalString,
   PAYHERE_DRIVER: z.enum(["http", "fake"]).default("fake"),
-  PAYHERE_MODE: z.enum(["sandbox", "live"]).default("sandbox"),
+  /**
+   * `disabled` turns card payments off (no PayHere account yet): the card option is hidden,
+   * createOrder rejects "card", and the PayHere secrets may be unset (payment guide §3.1).
+   */
+  PAYHERE_MODE: z.enum(["disabled", "sandbox", "live"]).default("sandbox"),
   PAYHERE_MERCHANT_ID: optionalString,
   PAYHERE_MERCHANT_SECRET: optionalString,
   PAYHERE_APP_ID: optionalString,
@@ -62,6 +66,14 @@ export function isTurnstileTestKey(key: string | undefined): boolean {
   return key !== undefined && /^[123]x0{20,}[A-Z]{2}$/u.test(key);
 }
 
+/** PayHere outside development: the real driver when it's on; production is live or disabled, never the sandbox (payment guide §3.1). */
+function payhereRequirements(env: RawEnv): string[] {
+  const problems: string[] = [];
+  if (env.PAYHERE_MODE !== "disabled" && env.PAYHERE_DRIVER !== "http") problems.push("PAYHERE_DRIVER must be http");
+  if (env.APP_ENV === "production" && env.PAYHERE_MODE === "sandbox") problems.push("PAYHERE_MODE must be live or disabled");
+  return problems;
+}
+
 /** Keys that must be set (and drivers that must be real) outside development and tests. */
 function deployedRequirements(env: RawEnv): string[] {
   const problems: string[] = [];
@@ -75,8 +87,7 @@ function deployedRequirements(env: RawEnv): string[] {
   need("ADMIN_ALERT_EMAIL");
   if (env.STORAGE_DRIVER !== "r2") problems.push("STORAGE_DRIVER must be r2");
   if (env.EMAIL_DRIVER !== "resend") problems.push("EMAIL_DRIVER must be resend");
-  if (env.PAYHERE_DRIVER !== "http") problems.push("PAYHERE_DRIVER must be http");
-  if (env.APP_ENV === "production" && env.PAYHERE_MODE !== "live") problems.push("PAYHERE_MODE must be live");
+  problems.push(...payhereRequirements(env));
   if (!env.APP_URL.startsWith("https://")) problems.push("APP_URL must use https");
   need("TURNSTILE_SECRET_KEY");
   need("TURNSTILE_SITE_KEY");
@@ -91,7 +102,7 @@ function driverRequirements(env: RawEnv): string[] {
   const required: (keyof RawEnv)[] = [];
   if (env.STORAGE_DRIVER === "r2") required.push("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY");
   if (env.EMAIL_DRIVER === "resend") required.push("RESEND_API_KEY", "EMAIL_FROM");
-  if (env.PAYHERE_DRIVER === "http") {
+  if (env.PAYHERE_DRIVER === "http" && env.PAYHERE_MODE !== "disabled") {
     required.push("PAYHERE_MERCHANT_ID", "PAYHERE_MERCHANT_SECRET", "PAYHERE_APP_ID", "PAYHERE_APP_SECRET");
   }
   return required.filter((key) => env[key] === undefined).map((key) => `${key} is required`);

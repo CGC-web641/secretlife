@@ -45,6 +45,8 @@ export interface TestPortOptions {
   readonly edgeLimiter?: FakeEdgeLimiter;
   /** PayHere merchant settings; the test merchant by default, null for "not configured". */
   readonly payhereConfig?: Ports["payhereConfig"];
+  /** PAYHERE_MODE=disabled when false. Default true. */
+  readonly cardPaymentsEnabled?: boolean;
 }
 
 /** Ports with their concrete fake types, so tests can inspect them (`email.sent`, `clock.advance`). */
@@ -78,6 +80,7 @@ export function createTestPorts(db: Db, options: TestPortOptions = {}): TestPort
     email: new MemoryEmailAdapter(),
     payhere: new FakePayHereClient(),
     payhereConfig: options.payhereConfig === undefined ? TEST_PAYHERE_CONFIG : options.payhereConfig,
+    cardPaymentsEnabled: options.cardPaymentsEnabled ?? true,
     rateLimiter: new PostgresRateLimiter(db, clock),
     edgeLimiter: options.edgeLimiter ?? new FakeEdgeLimiter().allowAll(),
     securityCounters: new SecurityCounterBuffer(),

@@ -14,7 +14,7 @@ import { JsquashImageProcessor } from "@/server/adapters/image/jsquash";
 import { nodeJsquashWasm } from "@/server/adapters/image/jsquash-node-loader";
 import { FakePayHereClient } from "@/server/adapters/payhere/fake";
 import { HttpPayHereClient } from "@/server/adapters/payhere/http";
-import type { PayHereClient } from "@/server/adapters/payhere/types";
+import { DisabledPayHereClient, type PayHereClient } from "@/server/adapters/payhere/types";
 import { CryptoRandom, type Random } from "@/server/adapters/random";
 import { PostgresRateLimiter } from "@/server/adapters/rate-limit/postgres";
 import { enforceRateLimit, type RateLimitRule } from "@/server/adapters/rate-limit/types";
@@ -83,13 +83,15 @@ export function createEmail(env: Env, print: (line: string) => void = (line) => 
 }
 
 function createPayHere(env: Env, clock: Clock): PayHereClient {
+  if (env.PAYHERE_MODE === "disabled") return new DisabledPayHereClient();
   if (env.PAYHERE_DRIVER === "fake") return new FakePayHereClient();
   if (!env.PAYHERE_APP_ID || !env.PAYHERE_APP_SECRET) throw new InternalError("PayHere API credentials are not set");
   return new HttpPayHereClient({ mode: env.PAYHERE_MODE, appId: env.PAYHERE_APP_ID, appSecret: env.PAYHERE_APP_SECRET }, clock);
 }
 
-/** Merchant settings for the checkout form and notify check; null until both are set. */
+/** Merchant settings for the checkout form and notify check; null until both are set, or when PayHere is disabled. */
 export function payhereConfig(env: Env): PayHereConfig | null {
+  if (env.PAYHERE_MODE === "disabled") return null;
   if (!env.PAYHERE_MERCHANT_ID || !env.PAYHERE_MERCHANT_SECRET) return null;
   return {
     merchantId: env.PAYHERE_MERCHANT_ID,
@@ -175,7 +177,7 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
     get rateLimiter() { return rateLimiter(); },
     get image() { return image(); },
     get payhere() { return payhere(); },
-    payhereConfig: payhereConfig(env),
+    payhereConfig: payhereConfig(env), cardPaymentsEnabled: env.PAYHERE_MODE !== "disabled",
     get secretBox() { return secretBox(); },
     get hmac() { return hmac(); },
     clock, random, log, audit, outbox, hasher,

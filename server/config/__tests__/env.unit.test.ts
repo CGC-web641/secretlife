@@ -63,6 +63,13 @@ describe("parseEnv", () => {
     expect(problems({ ...PRODUCTION, APP_ENV: "staging", PAYHERE_MODE: "sandbox" })).toBe("");
   });
 
+  it("accepts PAYHERE_MODE=disabled in production without any PayHere settings", () => {
+    const { PAYHERE_MERCHANT_ID: _m, PAYHERE_MERCHANT_SECRET: _s, PAYHERE_APP_ID: _a, PAYHERE_APP_SECRET: _as, ...withoutPayHere } = PRODUCTION;
+    expect(problems({ ...withoutPayHere, PAYHERE_MODE: "disabled", PAYHERE_DRIVER: "fake" })).toBe("");
+    expect(problems({ ...withoutPayHere, PAYHERE_MODE: "disabled" })).toBe("");
+    expect(problems({ ...withoutPayHere, PAYHERE_MODE: "live" })).toContain("PAYHERE_MERCHANT_SECRET is required");
+  });
+
   it("requires the Turnstile keys when deployed, and both together everywhere", () => {
     const { TURNSTILE_SITE_KEY: _site, TURNSTILE_SECRET_KEY: _secret, ...withoutKeys } = PRODUCTION;
     expect(problems(withoutKeys)).toContain("TURNSTILE_SECRET_KEY is required");

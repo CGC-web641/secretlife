@@ -81,6 +81,21 @@ describe("createOrder validation", () => {
     await expect(create(h.input([await h.line()], { paymentMethod: "card" }))).resolves.toMatchObject({ method: "card" });
   });
 
+  it("refuses a card order while PayHere is disabled (PAYHERE_MODE=disabled), and still takes bank transfer", async () => {
+    h = await createCheckoutHarness(testDb.db, { cardPaymentsEnabled: false, seed: 4242 });
+    await rejectsWith(create(h.input([await h.line()], { paymentMethod: "card" })), "paymentMethod");
+    expect(await h.orders()).toEqual([]);
+    await expect(create(h.input([await h.line()], { paymentMethod: "bank" }))).resolves.toMatchObject({ method: "bank" });
+  });
+
+  it("lists the payment methods the checkout page should offer", async () => {
+    expect(await h.c.checkout.orders.paymentMethods(h.rc)).toEqual(["card", "bank"]);
+    await h.setting("bank_transfer_enabled", false);
+    expect(await h.c.checkout.orders.paymentMethods(h.rc)).toEqual(["card"]);
+    h = await createCheckoutHarness(testDb.db, { cardPaymentsEnabled: false, seed: 4242 });
+    expect(await h.c.checkout.orders.paymentMethods(h.rc)).toEqual([]);
+  });
+
   it("refuses cash on delivery, which the shop no longer offers", async () => {
     const raw: unknown = { ...h.input([await h.line()]), paymentMethod: "cod" };
     await rejectsWith(h.c.checkout.orders.createOrder(h.rc, raw, h.cart), "paymentMethod");

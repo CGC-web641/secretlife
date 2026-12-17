@@ -62,7 +62,9 @@
         "STORAGE_DRIVER": "r2",
         "EMAIL_DRIVER": "resend",
         "PAYHERE_DRIVER": "http",
-        "PAYHERE_MODE": "sandbox"
+        // No PayHere account yet (owner, 2026-12-17): card payments off, bank transfer only.
+        // Switch to "sandbox" here and "live" in production once PayHere approves the domain.
+        "PAYHERE_MODE": "disabled"
       }
     },
     "production": {
@@ -81,7 +83,8 @@
         "STORAGE_DRIVER": "r2",
         "EMAIL_DRIVER": "resend",
         "PAYHERE_DRIVER": "http",
-        "PAYHERE_MODE": "live"
+        // Card payments off until PayHere approves the domain; then "live" plus the PAYHERE_* secrets.
+        "PAYHERE_MODE": "disabled"
       }
     }
   }

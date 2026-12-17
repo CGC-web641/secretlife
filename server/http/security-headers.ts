@@ -25,7 +25,8 @@ export interface CspPolicy {
 }
 
 export interface CspSources {
-  readonly payhereOrigin: string;
+  /** PayHere's hosted checkout origin, or null when card payments are disabled. */
+  readonly payhereOrigin: string | null;
   /** Exact R2 S3 endpoint (`https://<account>.r2.cloudflarestorage.com`), or null when R2 isn't configured. */
   readonly r2Origin: string | null;
   /** The public bucket's base origin for catalogue images, or null. */

@@ -21,7 +21,7 @@ export default async function CheckoutPage({ searchParams }: Props) {
     if (!order) notFound();
     return <PaymentStatus orderNumber={order.number} initial={{ paymentStatus: order.paymentStatus, stage: order.stage }} retryPayment={retryPayment} variant="cancelled" />;
   }
-  const { prefill, allowSample } = await loadCheckoutPage();
+  const { prefill, allowSample, paymentMethods } = await loadCheckoutPage();
   const { addOns, delivery } = await catalogPages.storeOptions();
-  return <CheckoutFlow options={{ addOns, delivery }} getQuote={getQuote} validateCart={validateCart} createOrder={createOrder} prefill={prefill} allowSample={allowSample} />;
+  return <CheckoutFlow options={{ addOns, delivery }} getQuote={getQuote} validateCart={validateCart} createOrder={createOrder} prefill={prefill} allowSample={allowSample} paymentMethods={paymentMethods} />;
 }

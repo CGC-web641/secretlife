@@ -14,7 +14,7 @@ import type { Outbox } from "@/server/lib/outbox/outbox";
 import { isUniqueViolation } from "@/server/lib/pg-errors";
 import { parseInput } from "@/server/lib/validation";
 import { CURRENT_TERMS } from "@/shared/legal/terms-versions";
-import { createOrderSchemaAt, type CreateOrderData, type CreateOrderResultDto } from "@/shared/schemas/checkout";
+import { createOrderSchemaAt, type CreateOrderData, type CreateOrderResultDto, type PaymentMethod } from "@/shared/schemas/checkout";
 import { buildOrderItems, itemsSummary, orderTotals } from "./domain/order-builder";
 import type { PaymentMethodHandler, PaymentMethodRegistry } from "./domain/payment-methods";
 import type {
@@ -112,6 +112,16 @@ export class CreateOrderService {
     }
     if (input.saveAddress) await this.saveAddress(rc, placement.input);
     return result;
+  }
+
+  /**
+   * The payment methods the checkout page should offer right now (card is off when
+   * PAYHERE_MODE=disabled; bank transfer follows the owner's setting). Verified customers only.
+   * @throws UnauthorizedError / ForbiddenError.
+   */
+  async paymentMethods(rc: RequestContext): Promise<PaymentMethod[]> {
+    this.d.guard.requireVerifiedCustomer(rc);
+    return this.d.methods.available(await this.d.settings.checkoutSettings(this.d.db));
   }
 
   private async replay(customerId: string, key: string): Promise<CreateOrderResultDto | null> {

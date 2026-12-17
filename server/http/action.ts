@@ -5,6 +5,9 @@ import { ANONYMOUS, type Actor, type RequestContext } from "@/server/domain/requ
 import { AppError, ok, toActionResult, UnauthorizedError, ValidationError, type ActionResult } from "@/server/lib/errors";
 import { assertSameOrigin } from "@/server/lib/http";
 import { parseInput } from "@/server/lib/validation";
+import { countRejection, edgeGuard } from "@/server/lib/edge-guard";
+import { requireHuman, takeHumanToken } from "@/server/lib/human-check";
+import { flushSecurityCountersSoon, type AfterResponse } from "./security-counter-flush";
 
 /** Default body limit for form actions (API-4). Uploads never go through actions. */
 export const ACTION_MAX_BYTES = 16 * 1024;
@@ -34,6 +37,13 @@ export interface ActionDefinition<S extends z.ZodType, T> {
    */
   readonly auth: "public" | "staff" | "customer";
   readonly maxBytes?: number;
+  /**
+   * Per-IP edge budget, checked first (guide §10.2): `auth` (10/min) for sign-in, sign-up, codes and
+   * resets; `write` (20/min) for submissions; `api` (100/min, the default) for everything else.
+   */
+  readonly edge?: "auth" | "write" | "api";
+  /** True when the form carries a Turnstile token that must be verified before any database work. */
+  readonly human?: boolean;
   /** True when the action queues outbox messages: they are sent right after the response. */
   readonly notifies?: boolean;
   /** Cache tags made stale by a successful call (e.g. the dashboard after an order or payment change). */
@@ -53,6 +63,8 @@ export interface ActionRuntime {
   readonly resolveActor: (container: Container, cookie: string) => Promise<Actor>;
   /** Schedules an outbox flush after the response (Next's `after`); absent in tests. */
   readonly flushOutbox?: () => void;
+  /** Runs work after the response (Next's `after`): the security counter flush. Absent in tests. */
+  readonly afterResponse?: AfterResponse;
 }
 
 const PERMITTED: Record<ActionDefinition<z.ZodType, unknown>["auth"], (actor: Actor) => boolean> = {
@@ -91,8 +103,11 @@ async function prepare<S extends z.ZodType, T>(
   container: Container,
   raw: unknown,
 ): Promise<{ readonly rc: RequestContext; readonly input: z.output<S> }> {
+  await edgeGuard(container.ports.edgeLimiter, definition.edge ?? "api", container.rc.ip);
   assertSameOrigin({ headers: runtime.headers }, container.env.APP_URL);
-  const input = parseInput(definition.schema, formToObject(raw, definition.maxBytes ?? ACTION_MAX_BYTES));
+  const { token, rest } = definition.human ? takeHumanToken(raw) : { token: undefined, rest: raw };
+  if (definition.human) await requireHuman(container.ports.human, token, container.rc.ip);
+  const input = parseInput(definition.schema, formToObject(rest, definition.maxBytes ?? ACTION_MAX_BYTES));
   const cookie = runtime.cookie.get();
   // No cookie, no lookup: a signed-out visitor's action never touches the session store.
   const actor = cookie ? await runtime.resolveActor(container, cookie) : ANONYMOUS;
@@ -100,8 +115,9 @@ async function prepare<S extends z.ZodType, T>(
   return { rc: { ...container.rc, actor }, input };
 }
 
-/** One log line per failure: expected rejections at info, everything else at error. */
+/** One log line per failure: expected rejections at info, everything else at error. 429s are counted, not logged. */
 function logFailure(name: string, container: Container | undefined, error: unknown): void {
+  if (countRejection(container?.ports.securityCounters, error)) return;
   const log = container?.ports.log ?? createFallbackLogger();
   const fields = { action: name, requestId: container?.rc.requestId ?? "unavailable", error };
   if (error instanceof AppError && error.status < 500) log.info("action.rejected", fields);
@@ -109,7 +125,8 @@ function logFailure(name: string, container: Container | undefined, error: unkno
 }
 
 /**
- * The API contract for server actions (API-1…API-12): same-origin check, body limit, strict
+ * The API contract for server actions (API-1…API-12): edge rate limit, same-origin check, Turnstile
+ * where the action asks for it, body limit, strict
  * schema, session-derived actor and authorization before any work, errors mapped to
  * `{ ok: false }` (never thrown), one log line per failure, resources released.
  */
@@ -130,6 +147,7 @@ export async function runAction<S extends z.ZodType, T>(
     logFailure(definition.name, container, error);
     return toActionResult(error);
   } finally {
+    if (container && runtime.afterResponse) flushSecurityCountersSoon(container, runtime.afterResponse);
     await container?.dispose();
   }
 }

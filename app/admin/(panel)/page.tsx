@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/ui/admin";
 import { DashboardView } from "@/features/dashboard";
 import { loadAsAdmin, requireAdminPage } from "@/server/http/next-admin";
 import { ValidationError } from "@/server/lib/errors";
-import type { DashboardOverviewDto } from "@/shared/schemas/dashboard";
+import type { DashboardOverviewDto, SecurityTotalsDto } from "@/shared/schemas/dashboard";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -15,6 +15,7 @@ function periodFrom(params: Record<string, string | string[] | undefined>): Reco
 }
 
 const overview = (input: Record<string, string>): Promise<DashboardOverviewDto> => loadAsAdmin((container, rc) => container.dashboard.overview.overview(rc, input));
+const securityTotals = (): Promise<SecurityTotalsDto> => loadAsAdmin((container, rc) => container.security.counters.totals(rc));
 
 export default async function OverviewPage({ searchParams }: Props) {
   const admin = await requireAdminPage();
@@ -31,7 +32,7 @@ export default async function OverviewPage({ searchParams }: Props) {
     <>
       <PageHeader title={`Hello, ${admin.name.split(/\s+/)[0] ?? admin.name}`} subtitle="Here's what's happening in the studio." />
       {problem && <p role="alert" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{problem}</p>}
-      <DashboardView data={data} />
+      <DashboardView data={data} security={await securityTotals()} />
     </>
   );
 }

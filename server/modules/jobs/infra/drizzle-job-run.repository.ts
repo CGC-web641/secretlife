@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import type { DbOrTx, Tx } from "@/server/db/client";
-import { cspReports, jobRuns, rateLimits } from "@/server/db/schema";
+import { cspReports, jobRuns, rateLimits, securityCounters } from "@/server/db/schema";
 import type { JobStats } from "@/shared/schemas/jobs";
 import type { JobRunRecord, JobRunStore, SystemDataRetention } from "../ports";
 
@@ -51,6 +51,19 @@ export class DrizzleSystemRetention implements SystemDataRetention {
   async deleteCspReportsBefore(db: DbOrTx, cutoff: Date, limit: number): Promise<number> {
     const victims = db.select({ id: cspReports.id }).from(cspReports).where(lt(cspReports.lastSeen, cutoff)).limit(limit);
     const rows = await db.delete(cspReports).where(inArray(cspReports.id, victims)).returning({ id: cspReports.id });
+    return rows.length;
+  }
+
+  async deleteSecurityCountersBefore(db: DbOrTx, cutoff: Date, limit: number): Promise<number> {
+    const victims = db
+      .select({ event: securityCounters.event, windowStart: securityCounters.windowStart })
+      .from(securityCounters)
+      .where(lt(securityCounters.windowStart, cutoff))
+      .limit(limit);
+    const rows = await db
+      .delete(securityCounters)
+      .where(sql`(${securityCounters.event}, ${securityCounters.windowStart}) in (${victims})`)
+      .returning({ event: securityCounters.event });
     return rows.length;
   }
 }

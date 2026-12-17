@@ -134,3 +134,11 @@ export interface DashboardOverviewDto {
   readonly deadlines: readonly DeadlineDto[];
   readonly latestUploads: readonly UploadThumbDto[];
 }
+
+/** Bot-protection counters for the Overview's Security tiles (prompt 17). */
+export interface SecurityTotalsDto {
+  /** Requests turned away by a rate limit in the last 24 hours. */
+  readonly rateLimited24h: number;
+  /** Verification and reset codes emailed in the last hour. */
+  readonly otpSentLastHour: number;
+}

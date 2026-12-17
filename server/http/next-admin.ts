@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { z } from "zod";
@@ -30,6 +31,7 @@ async function runtime(): Promise<ActionRuntime> {
     cookie: await sessionCookie(),
     createContainer: createRequestContainer,
     flushOutbox: () => flushOutboxSoon(),
+    afterResponse: after,
     resolveActor: async (container, raw) => (await container.auth.sessions.resolve(raw)).actor,
   };
 }

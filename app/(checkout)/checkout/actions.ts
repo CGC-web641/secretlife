@@ -32,7 +32,7 @@ export async function createOrder(input: unknown): Promise<ActionResult<CreateOr
  */
 export async function retryPayment(input: unknown): Promise<ActionResult<CheckoutNext>> {
   return performCustomerAction({
-    name: "payments.retry", invalidates: INVALIDATES_DASHBOARD, schema: RetryPaymentInput, auth: "customer",
+    name: "payments.retry", edge: "write", invalidates: INVALIDATES_DASHBOARD, schema: RetryPaymentInput, auth: "customer",
     handler: ({ container, rc }, data) => container.payments.card.retryCardPayment(rc, data),
   }, input);
 }

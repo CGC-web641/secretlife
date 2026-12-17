@@ -36,7 +36,6 @@ export function StoreSection({ values, save }: Props) {
 export function CheckoutSection({ values, save }: Props) {
   const { busy, errors, notice, submit } = useSectionSave("checkout", save);
   const [bankOn, setBankOn] = useState(values.bank_transfer_enabled);
-  const [turnstile, setTurnstile] = useState(values.turnstile_enabled);
   const [bank, setBank] = useState(values.bank_transfer_details);
   const [form, setForm] = useState({
     delivery: rupees(values.delivery_fee_cents), threshold: rupees(values.free_delivery_threshold_cents),
@@ -45,7 +44,7 @@ export function CheckoutSection({ values, save }: Props) {
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value });
   const setBankField = (key: keyof typeof bank) => (e: React.ChangeEvent<HTMLInputElement>) => setBank({ ...bank, [key]: e.target.value });
   const onSubmit = () => void submit({
-    bank_transfer_enabled: bankOn, turnstile_enabled: turnstile, bank_transfer_details: bank,
+    bank_transfer_enabled: bankOn, bank_transfer_details: bank,
     delivery_fee_cents: toCents(form.delivery), free_delivery_threshold_cents: toCents(form.threshold),
     unpaid_expiry_hours_card: Number(form.card), unpaid_expiry_hours_bank: Number(form.bankHours),
   });
@@ -64,7 +63,6 @@ export function CheckoutSection({ values, save }: Props) {
       <TextField label="Free delivery from (Rs)" inputMode="decimal" value={form.threshold} onChange={set("threshold")} hint="Orders whose frames cost at least this ship free. Shown wherever free delivery is advertised." error={errors["free_delivery_threshold_cents"]?.[0]} />
       <TextField label="Unpaid card orders lapse after (hours)" type="number" min={1} max={72} value={form.card} onChange={set("card")} error={errors["unpaid_expiry_hours_card"]?.[0]} />
       <TextField label="Unpaid bank-transfer orders lapse after (hours)" type="number" min={12} max={168} value={form.bankHours} onChange={set("bankHours")} error={errors["unpaid_expiry_hours_bank"]?.[0]} />
-      <CheckField label="Security check (Turnstile)" hint="Ask for a bot check at checkout. Needs the Turnstile keys in the environment." checked={turnstile} onChange={setTurnstile} />
     </SectionCard>
   );
 }

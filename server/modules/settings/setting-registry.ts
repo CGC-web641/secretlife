@@ -23,7 +23,6 @@ export const SETTING_DEFAULTS: { readonly [K in SettingKey]: SettingValue<K> } =
   free_delivery_threshold_cents: DELIVERY_DEFAULTS.freeThresholdCents,
   unpaid_expiry_hours_card: UNPAID_EXPIRY_DEFAULTS.card,
   unpaid_expiry_hours_bank: UNPAID_EXPIRY_DEFAULTS.bank,
-  turnstile_enabled: CHECKOUT_DEFAULTS.turnstileEnabled,
   free_revisions: FREE_REVISIONS_DEFAULT,
   retention_days_photos: PHOTO_RETENTION_DAYS_DEFAULT,
   couriers: [...COURIERS_DEFAULT],

@@ -45,7 +45,7 @@ beforeEach(async () => {
 
 describe("runForCron", () => {
   it.each([
-    ["*/5 * * * *", ["outbox"]],
+    ["*/5 * * * *", ["outbox", "security-alerts"]],
     ["0 * * * *", ["expire-orders"]],
     ["30 20 * * *", ["reconcile-payments"]],
     ["0 21 * * *", ["retention"]],
@@ -151,7 +151,7 @@ describe("runJob", () => {
 });
 
 describe("the real registry", () => {
-  it("registers the 8 jobs of the schedule, and each runs to success on an empty shop", async () => {
+  it("registers the 9 jobs of the schedule, and each runs to success on an empty shop", async () => {
     const results = await Promise.all(JOB_NAMES.map((name) => c.jobs.runner.runJob(name)));
     expect(results.map((r) => r.status)).toEqual(JOB_NAMES.map(() => "succeeded"));
     const names = results.map((r) => r.job);

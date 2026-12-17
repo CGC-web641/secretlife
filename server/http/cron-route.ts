@@ -5,8 +5,6 @@ import { NotFoundError, UnauthorizedError } from "@/server/lib/errors";
 import { JOB_NAMES, type JobName } from "@/shared/schemas/jobs";
 import { handleRoute, type RouteOptions } from "./handle-route";
 
-/** Calls per client IP per minute, counted before the secret is checked (slows guessing). */
-export const CRON_ROUTE_RATE_LIMIT = { limit: 30, windowSeconds: 60 } as const;
 const NO_STORE = { "Cache-Control": "no-store" };
 
 type CronContext = { readonly params: Promise<{ readonly job: string }> };
@@ -24,13 +22,12 @@ function requireCronSecret(request: Request, c: Container): void {
 
 /**
  * `POST /api/cron/[job]`: the VPS fallback for Cloudflare cron triggers (prompt 12). Off (404) unless
- * `CRON_HTTP_ENABLED=true`. The bearer secret authenticates it, so there's no origin check; it's
- * rate limited per IP. The job runs as the system, exactly as from a cron trigger.
+ * `CRON_HTTP_ENABLED=true`. The bearer secret (256-bit, constant-time) authenticates it, so there's
+ * no origin check and no rate limit: cron callers are never throttled (guide §10.1). The job runs as the system, exactly as from a cron trigger.
  */
 export function cronRoute(options: Partial<RouteOptions> = {}): (request: Request, context: CronContext) => Promise<Response> {
-  return handleRoute<CronContext>({ name: "cron.run", ...options }, async (request, c, context) => {
+  return handleRoute<CronContext>({ name: "cron.run", edge: "exempt", ...options }, async (request, c, context) => {
     if (!c.env.CRON_HTTP_ENABLED) throw new NotFoundError();
-    await c.enforceRateLimit(`cron-route:ip:${c.rc.ip ?? "unknown"}`, CRON_ROUTE_RATE_LIMIT);
     requireCronSecret(request, c);
     const { job } = await context.params;
     if (!isJobName(job)) throw new NotFoundError("No such job.");

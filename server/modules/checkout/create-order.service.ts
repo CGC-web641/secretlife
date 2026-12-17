@@ -1,6 +1,5 @@
 import "server-only";
 import type { Clock } from "@/server/adapters/clock";
-import type { HumanVerifier } from "@/server/adapters/human-check/types";
 import type { Random } from "@/server/adapters/random";
 import { enforceRateLimit, type RateLimiter } from "@/server/adapters/rate-limit/types";
 import type { DbOrTx, Tx } from "@/server/db/client";
@@ -50,7 +49,6 @@ export interface CreateOrderDeps {
   readonly audit: AuditLog;
   readonly outbox: Outbox;
   readonly rateLimiter: RateLimiter;
-  readonly human: HumanVerifier;
   readonly guard: CustomerGuardPort;
   readonly orders: CheckoutOrderStore;
   readonly catalog: CheckoutCatalog;
@@ -101,7 +99,6 @@ export class CreateOrderService {
     }
     const settings = await this.d.settings.checkoutSettings(this.d.db);
     const handler = this.d.methods.enabled(input.paymentMethod, settings);
-    await this.checkHuman(settings, input, rc);
     const { email } = await this.d.customers.getProfile(rc);
     const placement: Placement = { rc, customerId, input: { ...input, phone: phone.e164 }, handler, settings, email, cart, now };
     let result: CreateOrderResultDto;
@@ -129,12 +126,6 @@ export class CreateOrderService {
     await enforceRateLimit(this.d.rateLimiter, `checkout:ip:${rc.ip ?? "unknown"}`, CHECKOUT_RATE_LIMITS.ip);
     await enforceRateLimit(this.d.rateLimiter, `checkout:customer:${customerId}`, CHECKOUT_RATE_LIMITS.customer);
     await enforceRateLimit(this.d.rateLimiter, `checkout:phone:${phone.e164}`, CHECKOUT_RATE_LIMITS.phone);
-  }
-
-  private async checkHuman(settings: CheckoutSettings, input: CreateOrderData, rc: RequestContext): Promise<void> {
-    if (!settings.turnstileEnabled) return;
-    if (await this.d.human.verify(input.turnstileToken, rc.ip)) return;
-    throw new ValidationError(undefined, { turnstileToken: ["Please complete the security check and try again."] });
   }
 
   private async place(tx: Tx, p: Placement): Promise<CreateOrderResultDto> {

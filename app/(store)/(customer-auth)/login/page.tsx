@@ -4,6 +4,7 @@ import { AuthTabs, LoginForm } from "@/features/customer-auth";
 import { currentCustomer } from "@/server/http/next-customer";
 import { safeReturnTo } from "@/shared/return-to";
 import { loginAction } from "../actions";
+import { humanCheckConfig } from "@/server/http/human-check-config";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -17,7 +18,7 @@ export default async function LoginPage({ searchParams }: Props) {
     <>
       <h1 className="h-display mb-8 text-center text-2xl">Sign in</h1>
       <AuthTabs active="login" returnTo={returnTo} />
-      <LoginForm action={loginAction} returnTo={returnTo} {...(notice ? { notice } : {})} />
+      <LoginForm action={loginAction} returnTo={returnTo} humanCheck={await humanCheckConfig()} {...(notice ? { notice } : {})} />
     </>
   );
 }

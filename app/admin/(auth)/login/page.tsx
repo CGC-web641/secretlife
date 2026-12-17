@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { LoginForm } from "@/features/admin-auth";
 import { currentAdmin } from "@/server/http/next-admin";
 import { loginAction } from "../actions";
+import { humanCheckConfig } from "@/server/http/human-check-config";
 
 export const metadata: Metadata = { title: "Staff sign in" };
 
@@ -14,7 +15,7 @@ export default async function AdminLoginPage({ searchParams }: Props) {
   return (
     <>
       <h1 className="mb-6 text-xl font-semibold">Staff sign in</h1>
-      <LoginForm action={loginAction} {...(reset === "1" ? { notice: "Your password was changed. Sign in with the new one." } : {})} />
+      <LoginForm action={loginAction} humanCheck={await humanCheckConfig()} {...(reset === "1" ? { notice: "Your password was changed. Sign in with the new one." } : {})} />
     </>
   );
 }

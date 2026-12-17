@@ -1,12 +1,14 @@
 import "server-only";
 import type { CacheInvalidator, ResultCache } from "@/server/adapters/cache/types";
 import type { Clock } from "@/server/adapters/clock";
+import type { EdgeLimiter } from "@/server/adapters/edge-limit/types";
 import type { EmailAdapter } from "@/server/adapters/email/types";
 import type { HumanVerifier } from "@/server/adapters/human-check/types";
 import type { ImageProcessor } from "@/server/adapters/image/types";
 import type { PayHereClient } from "@/server/adapters/payhere/types";
 import type { Random } from "@/server/adapters/random";
 import type { RateLimiter } from "@/server/adapters/rate-limit/types";
+import type { SecurityCounters } from "@/server/adapters/security-counters/buffer";
 import type { StorageAdapter } from "@/server/adapters/storage/types";
 import type { Db } from "@/server/db/client";
 import type { TransactionManager } from "@/server/db/transaction";
@@ -23,6 +25,7 @@ import type { CheckoutServices } from "@/server/modules/checkout";
 import type { CustomersServices } from "@/server/modules/customers";
 import type { DashboardServices } from "@/server/modules/dashboard";
 import type { HealthService } from "@/server/modules/health";
+import type { SecurityServices } from "@/server/modules/security";
 import type { SeoServices } from "@/server/modules/seo";
 import type { JobsServices } from "@/server/modules/jobs";
 import type { PasswordHasher } from "@/server/modules/identity-shared";
@@ -49,7 +52,12 @@ export interface Ports {
   readonly payhere: PayHereClient;
   /** PayHere merchant settings (server-only); null when not configured (local development). */
   readonly payhereConfig: PayHereConfig | null;
+  /** Exact Postgres counters for sensitive actions (per account, email, order); not flood control. */
   readonly rateLimiter: RateLimiter;
+  /** Workers Rate Limiting bindings: per-IP flood control before any database work (guide §10). */
+  readonly edgeLimiter: EdgeLimiter;
+  /** In-memory security event counts, flushed to the database at most once a minute. */
+  readonly securityCounters: SecurityCounters;
   readonly audit: AuditLog;
   readonly outbox: Outbox;
   /** AES-256-GCM with AUTH_ENCRYPTION_KEY (TOTP secrets, tokens in the outbox). */
@@ -91,4 +99,5 @@ export interface Services {
   readonly notifications: NotificationsServices;
   readonly jobs: JobsServices;
   readonly seo: SeoServices;
+  readonly security: SecurityServices;
 }

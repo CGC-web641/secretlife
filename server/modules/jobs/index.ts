@@ -17,6 +17,7 @@ import { ProofRemindersJob } from "./jobs/proof-reminders.job";
 import { ReconcilePaymentsJob } from "./jobs/reconcile-payments.job";
 import { RetentionJob } from "./jobs/retention.job";
 import { ReviewRequestsJob } from "./jobs/review-requests.job";
+import { SecurityAlertsJob } from "./jobs/security-alerts.job";
 import { SettlementCheckJob } from "./jobs/settlement-check.job";
 import type { Job, JobServices, JobsGuard } from "./ports";
 
@@ -57,6 +58,7 @@ export function createJobs(deps: Pick<JobsModuleDeps, "db" | "clock" | "services
     // extendDeps keeps `db` a getter: no connection until the job runs.
     new RetentionJob(extendDeps(deps, { system: new DrizzleSystemRetention() })),
     new DeadlineAlertsJob(s), new ProofRemindersJob(s), new ReviewRequestsJob(s), new SettlementCheckJob(s),
+    new SecurityAlertsJob(s),
   ];
 }
 

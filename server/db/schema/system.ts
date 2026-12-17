@@ -72,7 +72,7 @@ export const rateLimits = pgTable(
   ],
 );
 
-/** Feature flags and business settings (bank_transfer_enabled, turnstile_enabled, ...). */
+/** Feature flags and business settings (bank_transfer_enabled, csp_enforce, ...). */
 export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),
@@ -121,5 +121,23 @@ export const cspReports = pgTable(
     check("csp_reports_count_positive", sql`${t.count} > 0`),
     check("csp_reports_document_uri_no_query", sql`strpos(${t.documentUri}, '?') = 0`),
     check("csp_reports_seen_order", sql`${t.lastSeen} >= ${t.firstSeen}`),
+  ],
+);
+
+/**
+ * Security event counts in 10-minute windows (prompt 17 step 5): rate-limit rejections and OTP
+ * emails. Isolates add their buffered counts at most once a minute, never one row per event.
+ */
+export const securityCounters = pgTable(
+  "security_counters",
+  {
+    event: text("event").notNull(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+    count: integer("count").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.event, t.windowStart] }),
+    index("security_counters_window_idx").on(t.windowStart),
+    check("security_counters_count_positive", sql`${t.count} > 0`),
   ],
 );

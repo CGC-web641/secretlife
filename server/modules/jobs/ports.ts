@@ -5,6 +5,7 @@ import type { JobMessageProcessor, OutboxProcessor } from "@/server/modules/noti
 import type { OrderFollowUpService, OrderRetentionService } from "@/server/modules/orders";
 import type { PaymentExpiryService, ReconciliationService, RetrievalService, SettlementService } from "@/server/modules/payments";
 import type { ProofReminderService } from "@/server/modules/proofs";
+import type { SecurityAlertService } from "@/server/modules/security";
 import type { UploadLifecycleService } from "@/server/modules/uploads";
 import type { JobName, JobRunStatus, JobStats } from "@/shared/schemas/jobs";
 import type { TimeBudget } from "./domain/budget";
@@ -54,6 +55,8 @@ export interface SystemDataRetention {
   deleteRateLimitsBefore(db: DbOrTx, cutoff: Date, limit: number): Promise<number>;
   /** Deletes up to `limit` CSP report rows last seen before `cutoff`; returns how many. */
   deleteCspReportsBefore(db: DbOrTx, cutoff: Date, limit: number): Promise<number>;
+  /** Deletes up to `limit` security counter windows that started before `cutoff`; returns how many. */
+  deleteSecurityCountersBefore(db: DbOrTx, cutoff: Date, limit: number): Promise<number>;
 }
 
 /** The module services the jobs call. Wired lazily by the composition root. */
@@ -68,6 +71,7 @@ export interface JobServices {
   readonly addresses: Pick<OrderRetentionService, "anonymiseOldAddresses">;
   readonly followUp: Pick<OrderFollowUpService, "queueReviewRequests" | "queueDeadlineDigest">;
   readonly reminders: Pick<ProofReminderService, "queueDue">;
+  readonly securityAlerts: Pick<SecurityAlertService, "check">;
 }
 
 /** Owner check (the auth module's AdminGuard). */

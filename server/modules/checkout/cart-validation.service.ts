@@ -1,5 +1,4 @@
 import "server-only";
-import { enforceRateLimit, type RateLimiter } from "@/server/adapters/rate-limit/types";
 import type { DbOrTx } from "@/server/db/client";
 import type { RequestContext } from "@/server/domain/request-context";
 import { ValidationError } from "@/server/lib/errors";
@@ -7,11 +6,8 @@ import { parseInput } from "@/server/lib/validation";
 import { ValidateCartInput, type CartProblem, type CartValidationDto } from "@/shared/schemas/checkout";
 import type { CheckoutCatalog, CheckoutQuotes } from "./ports";
 
-export const VALIDATE_CART_RATE_LIMIT = { limit: 30, windowSeconds: 60 } as const;
-
 export interface CartValidationDeps {
   readonly db: DbOrTx;
-  readonly rateLimiter: RateLimiter;
   readonly guard: { requireCustomer(rc: RequestContext): { readonly id: string } };
   readonly quotes: CheckoutQuotes;
   readonly catalog: CheckoutCatalog;
@@ -27,12 +23,11 @@ export class CartValidationService {
   /**
    * Checks each line: product, size and colour still on sale, every photo slot filled, and the unit
    * price unchanged since the item was added (`{ oldUnit, newUnit }`). Reads only; nothing is charged.
-   * Signed-in customers; 30 a minute.
+   * Signed-in customers (flood control is the edge limiter's `api` budget).
    * @throws UnauthorizedError, ValidationError (malformed input), RateLimitedError.
    */
   async validateCart(rc: RequestContext, raw: unknown): Promise<CartValidationDto> {
-    const { id } = this.d.guard.requireCustomer(rc);
-    await enforceRateLimit(this.d.rateLimiter, `validate-cart:customer:${id}`, VALIDATE_CART_RATE_LIMIT);
+    this.d.guard.requireCustomer(rc);
     const { items } = parseInput(ValidateCartInput, raw);
     const { products } = await this.d.catalog.snapshot(this.d.db, { productIds: items.map((i) => i.productId), sizeIds: [], colourIds: [] });
     const lines = await Promise.all(

@@ -5,7 +5,10 @@ import { withDevConsole } from "@/server/adapters/email/dev-console";
 import { MemoryEmailAdapter } from "@/server/adapters/email/memory";
 import { ResendEmailAdapter } from "@/server/adapters/email/resend";
 import type { EmailAdapter } from "@/server/adapters/email/types";
-import { DisabledHumanVerifier } from "@/server/adapters/human-check/types";
+import { CloudflareEdgeLimiter } from "@/server/adapters/edge-limit/cloudflare";
+import { DisabledHumanVerifier, type HumanVerifier } from "@/server/adapters/human-check/types";
+import { CloudflareTurnstile } from "@/server/adapters/human-check/turnstile";
+import { isolateSecurityCounters } from "@/server/adapters/security-counters/buffer";
 import { JsquashImageProcessor } from "@/server/adapters/image/jsquash";
 import { nodeJsquashWasm } from "@/server/adapters/image/jsquash-node-loader";
 import { FakePayHereClient } from "@/server/adapters/payhere/fake";
@@ -17,7 +20,7 @@ import { enforceRateLimit, type RateLimitRule } from "@/server/adapters/rate-lim
 import { MemoryStorageAdapter } from "@/server/adapters/storage/memory";
 import { R2StorageAdapter } from "@/server/adapters/storage/r2";
 import type { StorageAdapter } from "@/server/adapters/storage/types";
-import { loadEnv, loadEnvFromBindings, type Env } from "@/server/config/env";
+import { isTurnstileTestKey, loadEnv, loadEnvFromBindings, platformBinding, type Env } from "@/server/config/env";
 import { createNeonDb, type DbHandle } from "@/server/db/client";
 import { DrizzleTransactionManager } from "@/server/db/transaction";
 import { ANONYMOUS, type Actor, type RequestContext } from "@/server/domain/request-context";
@@ -112,6 +115,29 @@ function keyedPorts(env: Env, random: Random): { readonly secretBox: () => Secre
   };
 }
 
+/** Cloudflare's test secrets answer for this hostname, whatever the site's. */
+const TURNSTILE_TEST_HOST = "example.com";
+
+/**
+ * Turnstile once both keys are set (env.ts requires them in deployed environments); off otherwise,
+ * so local development works without keys. Answers are accepted only for our own hostname.
+ */
+function createHumanVerifier(env: Env): HumanVerifier {
+  if (!env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_SITE_KEY) return new DisabledHumanVerifier();
+  const host = new URL(env.APP_URL).hostname;
+  const allowedHosts = isTurnstileTestKey(env.TURNSTILE_SECRET_KEY) ? [host, TURNSTILE_TEST_HOST] : [host];
+  return new CloudflareTurnstile({ secret: env.TURNSTILE_SECRET_KEY, allowedHosts, fetch: (input, init) => fetch(input, init) });
+}
+
+/** Bot and flood protection (guide §10): Turnstile, the edge limiter and the isolate's counters. */
+function botProtection(env: Env, log: Logger, clock: Clock): Pick<Ports, "human" | "edgeLimiter" | "securityCounters"> {
+  return {
+    human: createHumanVerifier(env),
+    edgeLimiter: new CloudflareEdgeLimiter({ binding: platformBinding, log, now: () => clock.now().getTime() }),
+    securityCounters: isolateSecurityCounters,
+  };
+}
+
 function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
   const clock = new SystemClock();
   const random = new CryptoRandom();
@@ -133,8 +159,6 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
   const outbox = new DrizzleOutbox(clock, random);
   const { secretBox, hmac } = keyedPorts(env, random);
   const hasher = createPasswordHasher(random);
-  const human = new DisabledHumanVerifier();
-  const assets = new StaticPublicAssetUrls(env.PUBLIC_ASSETS_URL);
   return {
     get db() { return db(); },
     get tx() { return tx(); },
@@ -146,7 +170,9 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
     payhereConfig: payhereConfig(env),
     get secretBox() { return secretBox(); },
     get hmac() { return hmac(); },
-    clock, random, log, audit, outbox, hasher, human, assets,
+    clock, random, log, audit, outbox, hasher,
+    assets: new StaticPublicAssetUrls(env.PUBLIC_ASSETS_URL),
+    ...botProtection(env, log, clock),
     cache: new NextCacheInvalidator(), resultCache: new NextResultCache(),
     storagePrefix: env.APP_ENV,
     appUrl: env.APP_URL.replace(/\/+$/, ""),
@@ -192,6 +218,15 @@ export function createRequestContainer(request: HasHeaders, actor: Actor = ANONY
  */
 export function createPublicContainer(): Container {
   return createContainer(loadEnv(), { actor: ANONYMOUS, requestId: new CryptoRandom().uuid() });
+}
+
+/**
+ * The public Turnstile site key for the forms, or undefined when Turnstile is off (the server then
+ * skips the check too). Only the site key: the secret never leaves the server.
+ */
+export function turnstileSiteKey(): string | undefined {
+  const env = loadEnv();
+  return env.TURNSTILE_SECRET_KEY && env.TURNSTILE_SITE_KEY ? env.TURNSTILE_SITE_KEY : undefined;
 }
 
 /** Container for background work with no request (outbox delivery, scheduled jobs): a system actor. */

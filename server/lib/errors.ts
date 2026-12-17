@@ -80,6 +80,15 @@ export class RateLimitedError extends AppError {
   }
 }
 
+/** The Turnstile check failed or was missing (bot protection, guide §10.3). */
+export class HumanCheckFailedError extends AppError {
+  readonly code = "HUMAN_CHECK_FAILED";
+  readonly status = 400;
+  constructor(message = "We couldn't confirm you're not a robot. Please try again.") {
+    super(message);
+  }
+}
+
 export class PaymentError extends AppError {
   readonly code = "PAYMENT";
   readonly status = 402;

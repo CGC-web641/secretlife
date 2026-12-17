@@ -34,6 +34,8 @@ const DEPLOYED = {
   AUTH_ENCRYPTION_KEY: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
   AUTH_SECRET: "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=",
   ADMIN_ALERT_EMAIL: "owner@secretlife.lk",
+  TURNSTILE_SITE_KEY: "0x4AAAAAAAsitekey",
+  TURNSTILE_SECRET_KEY: "0x4AAAAAAAsecretkey",
 };
 
 describe("createContainer (development)", () => {

@@ -1,20 +1,16 @@
 import "server-only";
-import { enforceRateLimit, type RateLimiter } from "@/server/adapters/rate-limit/types";
 import type { DbOrTx } from "@/server/db/client";
 import type { RequestContext } from "@/server/domain/request-context";
 import { NotFoundError } from "@/server/lib/errors";
 import type { CustomerOrderStatusDto, OrderPaymentStatusDto } from "@/shared/schemas/checkout";
 import type { CheckoutOrderStore, CheckoutSettingsSource, StoredOrder } from "./ports";
 
-/** The return page polls every few seconds: 60 a minute per IP. */
-export const ORDER_STATUS_RATE_LIMIT = { limit: 60, windowSeconds: 60 } as const;
 const ORDER_NUMBER = /^SL[0-9]{1,10}$/;
 /** Payment states in which a bank-transfer customer can still send a slip. */
 const SLIP_OPEN: readonly string[] = ["pending", "expired"];
 
 export interface OrderStatusDeps {
   readonly db: DbOrTx;
-  readonly rateLimiter: RateLimiter;
   readonly guard: { requireCustomer(rc: RequestContext): { readonly id: string } };
   readonly orders: CheckoutOrderStore;
   readonly settings: CheckoutSettingsSource;
@@ -45,9 +41,8 @@ export class OrderStatusService {
     };
   }
 
-  /** `{ paymentStatus, stage }` for the return page's polling. 60 a minute per IP. @throws 401, 404, 429. */
+  /** `{ paymentStatus, stage }` for the return page's polling. Flood control is the edge limiter's. @throws 401, 404. */
   async getStatus(rc: RequestContext, number: string): Promise<OrderPaymentStatusDto> {
-    await enforceRateLimit(this.d.rateLimiter, `order-status:ip:${rc.ip ?? "unknown"}`, ORDER_STATUS_RATE_LIMIT);
     const order = await this.load(rc, number);
     return { paymentStatus: order.paymentStatus, stage: order.stage };
   }

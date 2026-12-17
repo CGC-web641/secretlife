@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { lookupCollection, lookupProduct, settle } from "@/server/http/catalog-pages";
 import { categoryFieldsOf, createCatalogHarness, detailsOf, type CatalogHarness } from "@/server/modules/catalog/__tests__/catalog-harness";
 import { createTestDb, type TestDb } from "@/tests/setup/test-db";
@@ -58,6 +58,16 @@ describe("/products/[slug]", () => {
     const draft = await h.product({ status: "draft" });
     expect(respond(await lookupProduct(h.c.catalog.public, draft.slug))).toEqual({ status: 404 });
     expect(respond(await lookupProduct(h.c.catalog.public, "no-such-frame"))).toEqual({ status: 404 });
+  });
+});
+
+describe("malformed slugs (security guide §10.4)", () => {
+  /** A catalogue that fails the test if it's touched: a malformed slug must not reach the database. */
+  const untouchable = new Proxy({}, { get: () => vi.fn(() => { throw new Error("database reached"); }) }) as Parameters<typeof lookupProduct>[0];
+
+  it.each(["UPPER", "a", "x".repeat(200), "../etc/passwd", "wp-login.php", "slug%20with%20space", "--double"])("404s %s without a query", async (slug) => {
+    expect(respond(await lookupProduct(untouchable, slug))).toEqual({ status: 404 });
+    expect(respond(await lookupCollection(untouchable, slug))).toEqual({ status: 404 });
   });
 });
 

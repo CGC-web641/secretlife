@@ -1,8 +1,12 @@
 // Cloudflare Workers config for the OpenNext build.
 // Secrets (DATABASE_URL, R2 keys, RESEND_API_KEY, PAYHERE_*, CRON_SECRET, AUTH_ENCRYPTION_KEY)
 // are set with `wrangler secret put`, never here.
-// Non-secret per-environment vars to add with the env blocks: APP_URL, ADMIN_ALERT_EMAIL.
-// TODO: add `env.staging` / `env.production` blocks when deploying.
+// Secrets for bot protection (prompt 17): TURNSTILE_SECRET_KEY and TURNSTILE_SITE_KEY (both required
+// in staging and production; Cloudflare's test keys are refused in production).
+// TODO(deploy): APP_URL and ADMIN_ALERT_EMAIL in each env block's vars (prompt 16).
+// `ratelimits` (the edge limiter, security guide §10.2) is NOT inherited by env blocks, so every
+// environment repeats all four bindings with its own namespace_id (a unit test checks they match
+// server/adapters/edge-limit/types.ts). Neither are `vars` and `services`.
 // `main` is the custom entry (worker/index.ts): OpenNext's handler for requests plus `scheduled()`
 // for the cron triggers below. The crons must match server/modules/jobs/domain/schedule.ts (a unit
 // test checks it). Times are UTC; Colombo is UTC+05:30.
@@ -28,11 +32,57 @@
   // `npm run preview` serves on :3000 like `next dev`, so the Origin matches APP_URL and
   // server actions pass the same-origin check.
   "dev": { "port": 3000 },
+  "ratelimits": [
+    { "name": "RL_AUTH", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_WRITE", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RL_API", "namespace_id": "1003", "simple": { "limit": 100, "period": 60 } },
+    { "name": "RL_REPORT", "namespace_id": "1004", "simple": { "limit": 30, "period": 60 } }
+  ],
   "vars": {
     "APP_ENV": "development",
     "STORAGE_DRIVER": "memory",
     "EMAIL_DRIVER": "memory",
     "PAYHERE_DRIVER": "fake",
     "PAYHERE_MODE": "sandbox"
+  },
+  "env": {
+    "staging": {
+      "name": "secretlife-staging",
+      "services": [
+        { "binding": "WORKER_SELF_REFERENCE", "service": "secretlife-staging" }
+      ],
+      "ratelimits": [
+        { "name": "RL_AUTH", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RL_WRITE", "namespace_id": "2002", "simple": { "limit": 20, "period": 60 } },
+        { "name": "RL_API", "namespace_id": "2003", "simple": { "limit": 100, "period": 60 } },
+        { "name": "RL_REPORT", "namespace_id": "2004", "simple": { "limit": 30, "period": 60 } }
+      ],
+      "vars": {
+        "APP_ENV": "staging",
+        "STORAGE_DRIVER": "r2",
+        "EMAIL_DRIVER": "resend",
+        "PAYHERE_DRIVER": "http",
+        "PAYHERE_MODE": "sandbox"
+      }
+    },
+    "production": {
+      "name": "secretlife-production",
+      "services": [
+        { "binding": "WORKER_SELF_REFERENCE", "service": "secretlife-production" }
+      ],
+      "ratelimits": [
+        { "name": "RL_AUTH", "namespace_id": "3001", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RL_WRITE", "namespace_id": "3002", "simple": { "limit": 20, "period": 60 } },
+        { "name": "RL_API", "namespace_id": "3003", "simple": { "limit": 100, "period": 60 } },
+        { "name": "RL_REPORT", "namespace_id": "3004", "simple": { "limit": 30, "period": 60 } }
+      ],
+      "vars": {
+        "APP_ENV": "production",
+        "STORAGE_DRIVER": "r2",
+        "EMAIL_DRIVER": "resend",
+        "PAYHERE_DRIVER": "http",
+        "PAYHERE_MODE": "live"
+      }
+    }
   }
 }

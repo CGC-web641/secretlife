@@ -1,5 +1,4 @@
 import "server-only";
-import type { HumanVerifier } from "@/server/adapters/human-check/types";
 import { enforceRateLimit } from "@/server/adapters/rate-limit/types";
 import type { Tx } from "@/server/db/client";
 import type { CustomerId } from "@/server/domain/ids";
@@ -28,7 +27,6 @@ export interface CustomerRegistrationDeps extends CustomerAuthDeps {
   readonly appUrl: string;
   readonly addresses: AddressRepository;
   readonly consents: ConsentRepository;
-  readonly human: HumanVerifier;
 }
 
 export interface PendingDescription {
@@ -53,9 +51,6 @@ export class CustomerRegistrationService {
    * @throws ValidationError (policy, bot check); RateLimitedError.
    */
   async register(rc: RequestContext, input: RegisterInput): Promise<{ readonly pendingTicket: string }> {
-    if (this.d.human.enabled && !(await this.d.human.verify(input.turnstileToken, rc.ip))) {
-      throw new ValidationError("Please complete the security check and try again.");
-    }
     await enforceRateLimit(this.d.rateLimiter, `customer-register:ip:${rc.ip ?? "unknown"}`, REGISTER_LIMITS.perIp);
     validatePasswordPolicy(input.password, input.email);
     // Hash first in both branches, so both take the same time.

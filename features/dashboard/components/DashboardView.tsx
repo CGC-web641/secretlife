@@ -4,7 +4,7 @@ import { CalendarClock, Images } from "lucide-react";
 import { Stat } from "@/components/ui/admin";
 import { PIPELINE_STAGES, stageMeta } from "@/features/orders";
 import { formatLkr } from "@/shared/format";
-import type { ComparisonDto, DashboardOverviewDto, DashboardRange } from "@/shared/schemas/dashboard";
+import type { ComparisonDto, DashboardOverviewDto, DashboardRange, SecurityTotalsDto } from "@/shared/schemas/dashboard";
 import { SalesChart } from "./SalesChart";
 
 const RANGES: readonly [DashboardRange, string][] = [["7d", "Last 7 days"], ["30d", "Last 30 days"], ["month", "This month"]];
@@ -160,8 +160,21 @@ function PaymentMix({ data }: { data: DashboardOverviewDto }) {
   );
 }
 
+/** Bot-protection counters (prompt 17): what the edge limiter turned away and how many codes went out. */
+function SecurityTiles({ totals }: { totals: SecurityTotalsDto }) {
+  return (
+    <section aria-labelledby="security-title" className="mt-6">
+      <h2 id="security-title" className="mb-3 font-semibold">Security</h2>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat label="Requests rate-limited" value={String(totals.rateLimited24h)} hint="Last 24 hours" />
+        <Stat label="Codes emailed" value={String(totals.otpSentLastHour)} hint="Last hour (sign-up and reset codes)" />
+      </div>
+    </section>
+  );
+}
+
 /** The admin overview. Financial cards appear only when the server sent them (the owner). */
-export function DashboardView({ data }: { data: DashboardOverviewDto }) {
+export function DashboardView({ data, security }: { data: DashboardOverviewDto; security?: SecurityTotalsDto }) {
   return (
     <>
       <RangePicker data={data} />
@@ -176,6 +189,7 @@ export function DashboardView({ data }: { data: DashboardOverviewDto }) {
         {data.salesByDay ? <TopProducts items={data.topProducts} /> : null}
       </div>
       {data.paymentMix && <div className="mt-6 grid gap-6 xl:grid-cols-3"><PaymentMix data={data} /></div>}
+      {security && <SecurityTiles totals={security} />}
       <p className="mt-6 text-xs text-neutral-600">Figures for {data.period.from} to {data.period.to} (Sri Lanka time), refreshed every minute. Revenue counts paid orders by the day they were placed.</p>
     </>
   );

@@ -1,6 +1,5 @@
 import "server-only";
 import type { Clock } from "@/server/adapters/clock";
-import type { HumanVerifier } from "@/server/adapters/human-check/types";
 import type { Random } from "@/server/adapters/random";
 import type { RateLimiter } from "@/server/adapters/rate-limit/types";
 import type { Db } from "@/server/db/client";
@@ -27,8 +26,8 @@ import type {
 
 // Public surface of the checkout module (prompt 07). Other code imports only from here.
 export { CHECKOUT_RATE_LIMITS, CreateOrderService } from "./create-order.service";
-export { CartValidationService, VALIDATE_CART_RATE_LIMIT } from "./cart-validation.service";
-export { ORDER_STATUS_RATE_LIMIT, OrderStatusService } from "./order-status.service";
+export { CartValidationService } from "./cart-validation.service";
+export { OrderStatusService } from "./order-status.service";
 export { PendingCardPaymentStarter } from "./domain/payment-methods";
 export type * from "./ports";
 
@@ -47,7 +46,6 @@ export interface CheckoutModuleDeps {
   readonly audit: AuditLog;
   readonly outbox: Outbox;
   readonly rateLimiter: RateLimiter;
-  readonly human: HumanVerifier;
   /** From the customers module. */
   readonly guard: {
     requireCustomer(rc: RequestContext): { readonly id: string };

@@ -43,11 +43,22 @@ const EnvShape = z.object({
   /** Where security alerts go (breach handling, PDPA). Staff address, not a secret. */
   ADMIN_ALERT_EMAIL: optionalString.pipe(z.email().optional()),
   SENTRY_DSN: optionalString.pipe(z.url().optional()),
+  /** Cloudflare Turnstile (prompt 17). The secret is server-only; the site key is public but read here too (SEC-2.6: no NEXT_PUBLIC_). */
+  TURNSTILE_SECRET_KEY: optionalString,
+  TURNSTILE_SITE_KEY: optionalString,
   /** Public bucket's base URL for catalogue images (prompt 04), e.g. https://images.secretlife.lk. */
   PUBLIC_ASSETS_URL: optionalString.pipe(z.url().startsWith("https://", "must use https").optional()),
 });
 
 type RawEnv = z.output<typeof EnvShape>;
+
+/**
+ * Cloudflare's documented Turnstile test keys (site `1x00000000000000000000AA`, secret
+ * `1x0000000000000000000000000000000AA`, and their 2x/3x variants): a digit, "x", then zeros.
+ */
+export function isTurnstileTestKey(key: string | undefined): boolean {
+  return key !== undefined && /^[123]x0{20,}[A-Z]{2}$/u.test(key);
+}
 
 /** Keys that must be set (and drivers that must be real) outside development and tests. */
 function deployedRequirements(env: RawEnv): string[] {
@@ -65,6 +76,11 @@ function deployedRequirements(env: RawEnv): string[] {
   if (env.PAYHERE_DRIVER !== "http") problems.push("PAYHERE_DRIVER must be http");
   if (env.APP_ENV === "production" && env.PAYHERE_MODE !== "live") problems.push("PAYHERE_MODE must be live");
   if (!env.APP_URL.startsWith("https://")) problems.push("APP_URL must use https");
+  need("TURNSTILE_SECRET_KEY");
+  need("TURNSTILE_SITE_KEY");
+  if (env.APP_ENV === "production" && (isTurnstileTestKey(env.TURNSTILE_SECRET_KEY) || isTurnstileTestKey(env.TURNSTILE_SITE_KEY))) {
+    problems.push("TURNSTILE keys must not be Cloudflare's test keys in production");
+  }
   return problems;
 }
 
@@ -80,6 +96,9 @@ function driverRequirements(env: RawEnv): string[] {
 }
 
 export const EnvSchema = EnvShape.superRefine((env, ctx) => {
+  if ((env.TURNSTILE_SECRET_KEY === undefined) !== (env.TURNSTILE_SITE_KEY === undefined)) {
+    ctx.addIssue({ code: "custom", message: "TURNSTILE_SECRET_KEY and TURNSTILE_SITE_KEY must be set together" });
+  }
   const deployed = env.APP_ENV === "staging" || env.APP_ENV === "production";
   const problems = [...driverRequirements(env), ...(deployed ? deployedRequirements(env) : [])];
   for (const message of problems) ctx.addIssue({ code: "custom", message });
@@ -154,6 +173,18 @@ export function loadEdgeConfig(): EdgeConfig {
   if (!parsed.success) return { appEnv: "development", payhereMode: "sandbox", r2AccountId: null, publicAssetsUrl: null, databaseUrl: null };
   const e = parsed.data;
   return { appEnv: e.APP_ENV, payhereMode: e.PAYHERE_MODE, r2AccountId: e.R2_ACCOUNT_ID ?? null, publicAssetsUrl: e.PUBLIC_ASSETS_URL ?? null, databaseUrl: e.DATABASE_URL ?? null };
+}
+
+/**
+ * One Worker binding by name (the Workers Rate Limiting bindings, prompt 17), read in the current
+ * request's Cloudflare context. Undefined outside the Cloudflare runtime and the dev proxy.
+ */
+export function platformBinding(name: string): unknown {
+  try {
+    return (getCloudflareContext().env as Record<string, unknown>)[name];
+  } catch {
+    return undefined;
+  }
 }
 
 /**

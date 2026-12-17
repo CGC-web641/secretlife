@@ -1,9 +1,9 @@
 import "server-only";
 import type { Clock } from "@/server/adapters/clock";
 import type { EmailAdapter } from "@/server/adapters/email/types";
-import type { HumanVerifier } from "@/server/adapters/human-check/types";
 import type { Random } from "@/server/adapters/random";
 import type { RateLimiter } from "@/server/adapters/rate-limit/types";
+import type { SecurityCounters } from "@/server/adapters/security-counters/buffer";
 import type { Db } from "@/server/db/client";
 import type { TransactionManager } from "@/server/db/transaction";
 import type { AuditLog } from "@/server/lib/audit/audit-log";
@@ -70,6 +70,7 @@ export interface CustomersModuleDeps {
   readonly clock: Clock;
   readonly random: Random;
   readonly rateLimiter: RateLimiter;
+  readonly securityCounters: SecurityCounters;
   readonly audit: AuditLog;
   readonly outbox: Outbox;
   readonly email: EmailAdapter;
@@ -77,7 +78,6 @@ export interface CustomersModuleDeps {
   readonly secretBox: SecretBox;
   /** HMAC with AUTH_SECRET, for OTP codes. */
   readonly hmac: Hmac;
-  readonly human: HumanVerifier;
   /** The site's origin (links in account emails). */
   readonly appUrl: string;
   /** From the orders module: deletion checks, anonymising and export. */

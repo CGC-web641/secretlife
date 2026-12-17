@@ -74,7 +74,6 @@ const CreateOrderShape = z.strictObject({
   /** The terms version shown next to the checkbox; must be the current one. */
   termsVersion: z.string().min(1).max(20),
   acceptTerms: z.literal(true, "Please accept the terms to place your order."),
-  turnstileToken: z.string().max(2048).optional(),
 });
 
 /**

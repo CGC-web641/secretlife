@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { runAction, type ActionRuntime } from "@/server/http/action";
-import { getQuoteAction, QUOTE_RATE_LIMIT } from "@/server/http/quote-action";
+import { getQuoteAction } from "@/server/http/quote-action";
 import { createCatalogHarness, type CatalogHarness } from "@/server/modules/catalog/__tests__/catalog-harness";
 import { createTestDb, type TestDb } from "@/tests/setup/test-db";
 
@@ -61,13 +61,11 @@ describe("getQuote action", () => {
     expect(result).toMatchObject({ ok: false, error: { code: "VALIDATION", message: "The request is too large." } });
   });
 
-  it("allows 60 quotes a minute per IP, then answers RATE_LIMITED", async () => {
+  it("answers RATE_LIMITED from the edge api budget, before any pricing work", async () => {
     const input = await cart();
-    for (let i = 0; i < QUOTE_RATE_LIMIT.limit; i++) {
-      expect((await runAction(runtime(), getQuoteAction, input)).ok).toBe(true);
-    }
+    h.c.ports.edgeLimiter.denyAll();
     expect(await runAction(runtime(), getQuoteAction, input)).toMatchObject({ ok: false, error: { code: "RATE_LIMITED" } });
-    h.c.ports.clock.advance(QUOTE_RATE_LIMIT.windowSeconds * 1000);
-    expect((await runAction(runtime(), getQuoteAction, input)).ok).toBe(true);
+    expect(h.c.ports.edgeLimiter.calls.at(-1)).toEqual({ group: "api", key: "203.0.113.10" });
+    expect(h.c.ports.log.entries.some((e) => e.event === "action.rejected")).toBe(false);
   });
 });

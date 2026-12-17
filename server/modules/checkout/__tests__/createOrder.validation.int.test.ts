@@ -97,13 +97,11 @@ describe("createOrder validation", () => {
     await expect(create(h.input([await h.line()], { paymentMethod: "bank", phone: "0719999999" }))).rejects.toBeInstanceOf(RateLimitedError);
   });
 
-  it("requires the security check when Turnstile is on", async () => {
-    h = await createCheckoutHarness(testDb.db, { human: new FakeHumanVerifier("good-token"), seed: 99 });
+  it("never asks for a security check: checkout is for signed-in, verified customers (guide §10.3)", async () => {
+    const human = new FakeHumanVerifier("good-token");
+    h = await createCheckoutHarness(testDb.db, { human, seed: 99 });
     await expect(create(h.input([await h.line()]))).resolves.toBeDefined();
-    await h.setting("turnstile_enabled", true);
-    await rejectsWith(create(h.input([await h.line()])), "turnstileToken");
-    await rejectsWith(create(h.input([await h.line()], { turnstileToken: "bad" })), "turnstileToken");
-    await expect(create(h.input([await h.line()], { turnstileToken: "good-token" }))).resolves.toBeDefined();
+    expect(human.calls).toHaveLength(0);
   });
 
   it("refuses a needed-by date in the past or more than a year ahead", async () => {

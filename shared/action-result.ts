@@ -8,6 +8,7 @@ export type ErrorCode =
   | "CONFLICT"
   | "GONE"
   | "RATE_LIMITED"
+  | "HUMAN_CHECK_FAILED"
   | "PAYMENT"
   | "INTERNAL";
 

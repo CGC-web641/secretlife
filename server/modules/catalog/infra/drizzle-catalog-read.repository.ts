@@ -27,6 +27,10 @@ function groupBy<T, V>(rows: readonly T[], key: (row: T) => string, value: (row:
 }
 
 export class DrizzleCatalogReadRepository implements CatalogReadRepository {
+  async visibleCategoryDates(db: DbOrTx): Promise<{ readonly slug: string; readonly updatedAt: Date }[]> {
+    return db.select({ slug: categories.slug, updatedAt: categories.updatedAt }).from(categories).where(eq(categories.visible, true)).orderBy(asc(categories.sort), asc(categories.name));
+  }
+
   async listVisibleCategories(db: DbOrTx): Promise<CategoryRecord[]> {
     const rows = await db.select().from(categories).where(eq(categories.visible, true)).orderBy(asc(categories.sort), asc(categories.name));
     return rows.map(toCategoryRecord);

@@ -4,7 +4,7 @@ import type { CheckoutOptions, GetQuote } from "@/features/checkout";
 import { previewOrder, previewUnitPrice } from "@/shared/pricing-display";
 import type { QuoteDto, QuoteInput } from "@/shared/schemas/pricing";
 import type { ProductDto } from "@/shared/catalog";
-import { addOns, frameColours, frameSizes, products } from "@/shared/mock-data/catalog";
+import { addOns, frameColours, frameSizes, products } from "@/server/db/seed/data/catalog";
 
 const cents = (rupees: number): number => Math.round(rupees * 100);
 

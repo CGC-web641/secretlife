@@ -65,3 +65,7 @@ As the backend modules land, each frontend area needs a clear owner and an impor
 - **Why:** prompt 01 puts the mock catalogue in `shared/mock-data.ts`, so the dev seed (prompt 02, under `server/db/`) and the UI read one source. `server/` may not import `features/`.
 - **What moved:** the types and records went to `shared/mock-data/catalog.ts` and `shared/mock-data/orders.ts`. The query helpers (`getProduct`, `salePrice`, `orderTotal`, ...) stayed in the features, which re-export the data, so no UI import changed. One non-null `!` became an explicit lookup that throws, because `shared/` uses the strict server lint rules.
 - **Enforcement:** `shared` is now a declared UI element that every frontend layer may import. A new `no-restricted-imports` pattern keeps `shared/` a leaf: it can't import `app/`, `features/`, `components/` or `lib/`.
+
+## Amendment 2026-12-16 (prompt 13): mock data removed
+
+The admin overview now reads the dashboard module, so nothing in the app uses mock records. `shared/mock-data/` was moved to `server/db/seed/data/` (the dev seed is its only user) and `features/orders/data.ts` was deleted. `shared/__tests__/no-mock-data.unit.test.ts` fails if anything imports `shared/mock-data` again.

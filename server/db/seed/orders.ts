@@ -2,7 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { orderAddOns, orderEvents, orderItems, orders, shipments } from "@/server/db/schema";
 import { CURRENT_TERMS } from "@/shared/legal/terms-versions";
-import * as mock from "@/shared/mock-data/orders";
+import * as mock from "@/server/db/seed/data/orders";
 import { required } from "./catalog";
 import type { DemoCustomer } from "./people";
 import { asDistrict, rupeesToCents, toE164, type CatalogRefs, type SeedContext } from "./types";

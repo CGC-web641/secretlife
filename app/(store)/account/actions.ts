@@ -1,4 +1,5 @@
 "use server";
+import { INVALIDATES_DASHBOARD } from "@/shared/schemas/dashboard";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
@@ -160,7 +161,7 @@ export async function deleteAccountAction(_prev: ActionState, formData: FormData
 /** Sends the verified slip upload for the customer's own bank-transfer order to staff. */
 export async function submitBankSlipAction(input: unknown): Promise<ActionResult<PaymentStateDto>> {
   const result = await performCustomerAction({
-    name: "payments.submit_slip", notifies: true, schema: SubmitBankSlipInput, auth: "customer",
+    name: "payments.submit_slip", invalidates: INVALIDATES_DASHBOARD, notifies: true, schema: SubmitBankSlipInput, auth: "customer",
     handler: ({ container, rc }, data) => container.payments.offline.submitBankSlip(rc, data),
   }, input);
   if (result.ok) revalidatePath(`/account/orders/${result.data.orderNumber}`);

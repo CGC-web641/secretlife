@@ -1,4 +1,5 @@
 "use server";
+import { INVALIDATES_DASHBOARD } from "@/shared/schemas/dashboard";
 import { createOrderAction, validateCartAction } from "@/server/http/checkout-actions";
 import { cartCookie, performCustomerAction } from "@/server/http/next-customer";
 import { getQuoteAction } from "@/server/http/quote-action";
@@ -31,7 +32,7 @@ export async function createOrder(input: unknown): Promise<ActionResult<CreateOr
  */
 export async function retryPayment(input: unknown): Promise<ActionResult<CheckoutNext>> {
   return performCustomerAction({
-    name: "payments.retry", schema: RetryPaymentInput, auth: "customer",
+    name: "payments.retry", invalidates: INVALIDATES_DASHBOARD, schema: RetryPaymentInput, auth: "customer",
     handler: ({ container, rc }, data) => container.payments.card.retryCardPayment(rc, data),
   }, input);
 }

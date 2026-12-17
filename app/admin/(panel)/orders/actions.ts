@@ -1,4 +1,5 @@
 "use server";
+import { INVALIDATES_DASHBOARD } from "@/shared/schemas/dashboard";
 import { performAction } from "@/server/http/next-admin";
 import type { ActionResult } from "@/shared/action-result";
 import {
@@ -48,7 +49,7 @@ export async function getMediaDownloadUrlAction(input: unknown): Promise<ActionR
 /** The bank transfer is in the account → paid, stage new. Owner only. */
 export async function verifyBankPaymentAction(input: unknown): Promise<ActionResult<PaymentStateDto>> {
   return performAction({
-    name: "payments.verify_bank", notifies: true, schema: VerifyBankPaymentInput, auth: "staff",
+    name: "payments.verify_bank", invalidates: INVALIDATES_DASHBOARD, notifies: true, schema: VerifyBankPaymentInput, auth: "staff",
     handler: ({ container, rc }, data) => container.payments.offline.verifyBankPayment(rc, data),
   }, input);
 }
@@ -56,7 +57,7 @@ export async function verifyBankPaymentAction(input: unknown): Promise<ActionRes
 /** Refunds part or all of a card payment through PayHere. Owner only. */
 export async function refundAction(input: unknown): Promise<ActionResult<RefundResultDto>> {
   return performAction({
-    name: "payments.refund", notifies: true, schema: RefundInput, auth: "staff",
+    name: "payments.refund", invalidates: INVALIDATES_DASHBOARD, notifies: true, schema: RefundInput, auth: "staff",
     handler: ({ container, rc }, data) => container.payments.refunds.refund(rc, data),
   }, input);
 }
@@ -64,7 +65,7 @@ export async function refundAction(input: unknown): Promise<ActionResult<RefundR
 /** Re-checks the latest card payment with PayHere's Retrieval API. */
 export async function retryRetrievalAction(input: unknown): Promise<ActionResult<RetrievalResultDto>> {
   return performAction({
-    name: "payments.retry_retrieval", schema: StaffOrderInput, auth: "staff",
+    name: "payments.retry_retrieval", invalidates: INVALIDATES_DASHBOARD, schema: StaffOrderInput, auth: "staff",
     handler: ({ container, rc }, data) => container.payments.retrieval.recheckOrder(rc, data),
   }, input);
 }
@@ -84,17 +85,17 @@ export async function getOrderAction(input: unknown): Promise<ActionResult<Staff
 
 /** new → designing. */
 export async function startDesignAction(input: unknown): Promise<ActionResult<StageChangeDto>> {
-  return performAction({ name: "orders.start_design", schema: OrderIdInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.workflow.startDesign(rc, data) }, input);
+  return performAction({ name: "orders.start_design", invalidates: INVALIDATES_DASHBOARD, schema: OrderIdInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.workflow.startDesign(rc, data) }, input);
 }
 
 /** proof_sent → designing, with what the customer asked for (e.g. on WhatsApp). */
 export async function recordChangesAction(input: unknown): Promise<ActionResult<StageChangeDto>> {
-  return performAction({ name: "orders.record_changes", schema: RecordChangesInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.workflow.recordChangesRequested(rc, data) }, input);
+  return performAction({ name: "orders.record_changes", invalidates: INVALIDATES_DASHBOARD, schema: RecordChangesInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.workflow.recordChangesRequested(rc, data) }, input);
 }
 
 /** proof_sent → production, with how the customer approved. */
 export async function recordApprovalAction(input: unknown): Promise<ActionResult<StageChangeDto>> {
-  return performAction({ name: "orders.record_approval", schema: RecordApprovalInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.workflow.recordApprovalReceived(rc, data) }, input);
+  return performAction({ name: "orders.record_approval", invalidates: INVALIDATES_DASHBOARD, schema: RecordApprovalInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.workflow.recordApprovalReceived(rc, data) }, input);
 }
 
 /** Ticks or unticks one production step. */
@@ -104,12 +105,12 @@ export async function toggleProductionCheckAction(input: unknown): Promise<Actio
 
 /** production → shipped, with the courier and tracking number. */
 export async function shipOrderAction(input: unknown): Promise<ActionResult<StageChangeDto>> {
-  return performAction({ name: "orders.ship", notifies: true, schema: ShipInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.shipping.ship(rc, data) }, input);
+  return performAction({ name: "orders.ship", invalidates: INVALIDATES_DASHBOARD, notifies: true, schema: ShipInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.shipping.ship(rc, data) }, input);
 }
 
 /** Cancels an order that hasn't shipped. Owner only. */
 export async function cancelOrderAction(input: unknown): Promise<ActionResult<CancelResultDto>> {
-  return performAction({ name: "orders.cancel", notifies: true, schema: CancelOrderInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.workflow.cancel(rc, data) }, input);
+  return performAction({ name: "orders.cancel", invalidates: INVALIDATES_DASHBOARD, notifies: true, schema: CancelOrderInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.workflow.cancel(rc, data) }, input);
 }
 
 /** An internal note on the order's timeline (never shown to the customer). */
@@ -131,7 +132,7 @@ export async function exportOrdersAction(input: unknown): Promise<ActionResult<O
 
 /** Sends a new proof version for an order in design; returns the WhatsApp link for that channel. */
 export async function sendProofAction(input: unknown): Promise<ActionResult<ProofSentDto>> {
-  return performAction({ name: "proofs.send", notifies: true, schema: SendProofInput, auth: "staff", handler: ({ container, rc }, data) => container.proofs.sending.send(rc, data) }, input);
+  return performAction({ name: "proofs.send", invalidates: INVALIDATES_DASHBOARD, notifies: true, schema: SendProofInput, auth: "staff", handler: ({ container, rc }, data) => container.proofs.sending.send(rc, data) }, input);
 }
 
 /** Every proof version of an order. */

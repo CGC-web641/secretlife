@@ -86,7 +86,7 @@ export function PaymentStatus({ orderNumber, initial, retryPayment, variant = "r
       <div aria-live="polite">
         {view === "waiting" && (
           <>
-            <h1 className="mt-3 font-serif text-3xl italic">{variant === "cancelled" ? "Your payment wasn't completed" : "Confirming your payment…"}</h1>
+            <h1 className="mt-3 text-3xl font-semibold">{variant === "cancelled" ? "Your payment wasn't completed" : "Confirming your payment…"}</h1>
             <p className="mt-4 text-sm text-neutral-700">
               {variant === "cancelled"
                 ? "We're checking with PayHere. If you cancelled, you can pay again once PayHere confirms it here."
@@ -96,20 +96,20 @@ export function PaymentStatus({ orderNumber, initial, retryPayment, variant = "r
         )}
         {view === "paid" && (
           <>
-            <h1 className="mt-3 font-serif text-3xl italic">Payment received — thank you</h1>
+            <h1 className="mt-3 text-3xl font-semibold">Payment received — thank you</h1>
             <p className="mt-4 text-sm text-neutral-700">A confirmation is on its way to your email. Nothing is printed until you approve your proof.</p>
           </>
         )}
         {view === "retry" && (
           <>
-            <h1 className="mt-3 font-serif text-3xl italic">Your payment didn&apos;t go through</h1>
+            <h1 className="mt-3 text-3xl font-semibold">Your payment didn&apos;t go through</h1>
             <p className="mt-4 text-sm text-neutral-700">No money was taken. You can try again; your order and its total stay the same.</p>
             <button type="button" className="btn-primary mt-6" disabled={busy} onClick={() => void retry()}>{busy ? "Opening PayHere…" : "Try the payment again"}</button>
           </>
         )}
         {view === "timeout" && (
           <>
-            <h1 className="mt-3 font-serif text-3xl italic">We&apos;re still waiting for PayHere</h1>
+            <h1 className="mt-3 text-3xl font-semibold">We&apos;re still waiting for PayHere</h1>
             <p className="mt-4 text-sm text-neutral-700">This is taking longer than usual. We&apos;ll email you as soon as your payment is confirmed; there&apos;s no need to pay again.</p>
           </>
         )}

@@ -15,7 +15,9 @@ import type { PasswordHasher } from "@/server/modules/identity-shared";
 import { CustomerAccountService } from "./customer-account.service";
 import { CustomerAddressService } from "./customer-address.service";
 import { CustomerAuthService } from "./customer-auth.service";
+import { AdminCustomerService, type StaffRoleGuard } from "./admin-customer.service";
 import { CustomerGuard } from "./customer-guard";
+import { DrizzleCustomerDirectory } from "./infra/drizzle-customer-directory.repository";
 import { CustomerContactReader } from "./customer-contact";
 import { CustomerPrivacyService } from "./customer-privacy.service";
 import { CustomerRegistrationService } from "./customer-registration.service";
@@ -41,10 +43,11 @@ export { CustomerSessionService } from "./customer-session.service";
 export { CustomerAccountService, emailChangedContext } from "./customer-account.service";
 export { CustomerAddressService, MAX_ADDRESSES } from "./customer-address.service";
 export { CustomerPrivacyService, DELETE_BLOCKED_MESSAGE } from "./customer-privacy.service";
+export { AdminCustomerService, type StaffRoleGuard } from "./admin-customer.service";
 export { OTP_LIMITS, OTP_EXPIRED_MESSAGE } from "./otp.service";
 export { CUSTOMER_SESSION_ABSOLUTE_MS, CUSTOMER_SESSION_IDLE_MS } from "./domain/session-policy";
 export { OTP_TTL_MS, OTP_RESEND_COOLDOWN_MS, type OtpPurpose } from "./domain/otp";
-export type { CustomerOrders } from "./ports";
+export type { CustomerOrders, CustomerOrderSummary } from "./ports";
 export * from "./schemas";
 
 export interface CustomersServices {
@@ -55,6 +58,8 @@ export interface CustomersServices {
   readonly account: CustomerAccountService;
   readonly addresses: CustomerAddressService;
   readonly privacy: CustomerPrivacyService;
+  /** Admin → Customers (owner only). */
+  readonly admin: AdminCustomerService;
   /** Implements the notifications module's `NotificationCustomers` port. */
   readonly forNotifications: CustomerContactReader;
 }
@@ -77,6 +82,8 @@ export interface CustomersModuleDeps {
   readonly appUrl: string;
   /** From the orders module: deletion checks, anonymising and export. */
   readonly orders: CustomerOrders;
+  /** The staff guard (auth module), for Admin → Customers. */
+  readonly staff: StaffRoleGuard;
 }
 
 /** Wiring for the composition root. Builds no connection and reads no key until a service is used. */
@@ -98,6 +105,7 @@ export function createCustomersModule(deps: CustomersModuleDeps): CustomersServi
     account: new CustomerAccountService(extend(auth, { guard })),
     addresses: new CustomerAddressService(extend(deps, { guard, addresses })),
     privacy: new CustomerPrivacyService(extend(auth, { guard, addresses, consents })),
+    admin: new AdminCustomerService(extend(auth, { addresses, consents, directory: new DrizzleCustomerDirectory() })),
     forNotifications: new CustomerContactReader(customers),
   };
 }

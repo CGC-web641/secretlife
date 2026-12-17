@@ -28,7 +28,7 @@ export default async function SuccessPage({ searchParams }: Props) {
     <section className="mx-auto max-w-2xl px-4 py-16 text-center">
       <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-sage-soft text-sage-deep"><Check size={28} /></div>
       <p className="eyebrow mt-6">Order #{order.number}</p>
-      <h1 className="mt-3 font-serif text-4xl italic">Thank you — your memories are in good hands</h1>
+      <h1 className="mt-3 text-4xl font-semibold">Thank you — your memories are in good hands</h1>
       <p className="mt-4 text-sm text-neutral-700">A confirmation has been sent to your email. Nothing is printed until you approve your proof.</p>
       {order.bank && (
         <div className="mx-auto mt-10 max-w-md border p-5 text-left text-sm">

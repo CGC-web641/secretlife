@@ -121,6 +121,8 @@ export const catalogPages = {
     cached(["catalog", "related", productId], ["catalog"], (catalog) => catalog.relatedProducts(productId, 4)),
   collection: (slug: string): Promise<PageResult<CollectionView>> =>
     cached(["catalog", "collection", slug], ["catalog", `category:${slug}`], (catalog) => lookupCollection(catalog, slug)),
+  /** Visible categories in the owner's order (the header menu); purged with the `catalog` tag. */
+  categories: (): Promise<CategoryDto[]> => cached(["catalog", "categories"], ["catalog"], (catalog) => catalog.listCategories()),
   /** Active product and visible category slugs (prerendering and the sitemap). */
   slugs: (): Promise<{ readonly products: string[]; readonly categories: string[] }> =>
     cached(["catalog", "slugs"], ["catalog"], (catalog) => catalog.listPublicSlugs()),

@@ -1,5 +1,5 @@
 import "server-only";
-import type { CacheInvalidator } from "@/server/adapters/cache/types";
+import type { CacheInvalidator, ResultCache } from "@/server/adapters/cache/types";
 import type { Clock } from "@/server/adapters/clock";
 import type { EmailAdapter } from "@/server/adapters/email/types";
 import type { HumanVerifier } from "@/server/adapters/human-check/types";
@@ -16,11 +16,14 @@ import type { Logger } from "@/server/lib/logger";
 import type { Outbox } from "@/server/lib/outbox/outbox";
 import type { PublicAssetUrls } from "@/server/lib/public-asset-url";
 import type { SecretBox } from "@/server/lib/secret-box";
+import type { AuditServices } from "@/server/modules/audit";
 import type { AuthServices } from "@/server/modules/auth";
 import type { CatalogServices } from "@/server/modules/catalog";
 import type { CheckoutServices } from "@/server/modules/checkout";
 import type { CustomersServices } from "@/server/modules/customers";
+import type { DashboardServices } from "@/server/modules/dashboard";
 import type { HealthService } from "@/server/modules/health";
+import type { SeoServices } from "@/server/modules/seo";
 import type { JobsServices } from "@/server/modules/jobs";
 import type { PasswordHasher } from "@/server/modules/identity-shared";
 import type { NotificationsServices } from "@/server/modules/notifications";
@@ -58,6 +61,8 @@ export interface Ports {
   readonly human: HumanVerifier;
   /** Purges cached public pages after catalogue writes (Next.js revalidation). */
   readonly cache: CacheInvalidator;
+  /** Read-through cache for the dashboard (Next.js data cache, 60 s). */
+  readonly resultCache: ResultCache;
   /** Public URLs for catalogue images. */
   readonly assets: PublicAssetUrls;
   /** First segment of every storage key: the environment, so environments can share a bucket safely. */
@@ -73,6 +78,8 @@ export interface Services {
   readonly health: HealthService;
   readonly auth: AuthServices;
   readonly customers: CustomersServices;
+  readonly dashboard: DashboardServices;
+  readonly audit: AuditServices;
   readonly orders: OrdersServices;
   readonly catalog: CatalogServices;
   readonly settings: SettingsServices;
@@ -83,4 +90,5 @@ export interface Services {
   readonly proofs: ProofsServices;
   readonly notifications: NotificationsServices;
   readonly jobs: JobsServices;
+  readonly seo: SeoServices;
 }

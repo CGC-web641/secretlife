@@ -9,19 +9,25 @@ import { extendDeps } from "@/server/lib/lazy-deps";
 import { DrizzleAddOnRepository, DrizzleFrameColourRepository, DrizzleFrameSizeRepository } from "./infra/drizzle-option.repositories";
 import { DrizzleStoreSettingsRepository } from "./infra/drizzle-store-settings.repository";
 import type { OptionUsage } from "./ports";
-import { StoreOptionsService, type StaffGuard } from "./store-options.service";
+import { StoreOptionsService } from "./store-options.service";
 import { CheckoutSettingsReader } from "./checkout-settings";
 import { UploadSettingsReader } from "./upload-settings";
 import { OrderSettingsReader, ProofSettingsReader } from "./order-settings";
-import { NotificationSettingsReader, NotificationSettingsService } from "./notification-settings";
+import { NotificationSettingsReader } from "./notification-settings";
+import { StoreSettingsService, type RoleGuard } from "./store-settings.service";
+import { SeoSettingsReader } from "./seo-settings";
 
 // Public surface of the settings module (prompt 04: store options and delivery settings).
 export { DELIVERY_DEFAULTS, OPTIONS_CHANGED, StoreOptionsService, type StaffGuard } from "./store-options.service";
 export type { OptionUsage } from "./ports";
 export { BANK_DETAILS_DEFAULT, CHECKOUT_DEFAULTS } from "./checkout-settings";
-export { NOTIFICATION_DEFAULTS, NotificationSettingsReader, NotificationSettingsService } from "./notification-settings";
+export { NOTIFICATION_DEFAULTS, NotificationSettingsReader } from "./notification-settings";
 export { COURIERS_DEFAULT, FREE_REVISIONS_DEFAULT, PHOTO_RETENTION_DAYS_DEFAULT } from "./order-settings";
 export type * from "./types";
+export { SETTING_DEFAULTS, SHOP_NAME_DEFAULT } from "./setting-registry";
+export { maskAccountNumber, StoreSettingsService, type RoleGuard } from "./store-settings.service";
+export { UNPAID_EXPIRY_DEFAULTS } from "./checkout-settings";
+export { SeoSettingsReader, type SeoSettingsDto } from "./seo-settings";
 
 export interface SettingsServices {
   readonly options: StoreOptionsService;
@@ -33,10 +39,12 @@ export interface SettingsServices {
   readonly forOrders: OrderSettingsReader;
   /** The proofs module's `ProofSettings` port (free revisions). */
   readonly forProofs: ProofSettingsReader;
-  /** The owner's message settings page. */
-  readonly notifications: NotificationSettingsService;
   /** The notifications module's `NotificationSettingsSource` port. */
   readonly forNotifications: NotificationSettingsReader;
+  /** The seo module's `SeoSettingsSource` port (shop name, contact, social profiles; prompt 14). */
+  readonly forSeo: SeoSettingsReader;
+  /** The owner's consolidated Settings area (prompt 13). */
+  readonly store: StoreSettingsService;
 }
 
 export interface SettingsModuleDeps {
@@ -46,7 +54,9 @@ export interface SettingsModuleDeps {
   readonly random: Random;
   readonly audit: AuditLog;
   readonly cache: CacheInvalidator;
-  readonly guard: StaffGuard;
+  readonly guard: RoleGuard;
+  /** ADMIN_ALERT_EMAIL (shown as configured or not on the settings page). */
+  readonly alertEmail: string | null;
   /** From the catalog module (it owns the product tables). */
   readonly optionUsage: OptionUsage;
 }
@@ -70,7 +80,8 @@ export function createSettingsModule(deps: SettingsModuleDeps): SettingsServices
   const forNotifications = new NotificationSettingsReader({ settings, checkout: forCheckout, proofs: forProofs });
   return {
     options, uploads: new UploadSettingsReader(settings), forCheckout, forOrders: new OrderSettingsReader(settings), forProofs,
-    notifications: new NotificationSettingsService(extendDeps(deps, { settings, reader: forNotifications })),
     forNotifications,
+    forSeo: new SeoSettingsReader(settings),
+    store: new StoreSettingsService(extendDeps(deps, { settings })),
   };
 }

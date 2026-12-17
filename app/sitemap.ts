@@ -1,18 +1,14 @@
 import type { MetadataRoute } from "next";
+import { indexableInfoPages } from "@/features/info-pages";
 import { SITE_URL } from "@/lib/site";
-import { catalogPages } from "@/server/http/catalog-pages";
-import { SPECIAL_COLLECTIONS } from "@/shared/catalog";
+import { seoPages } from "@/server/http/seo-pages";
+import { buildSitemap } from "@/server/modules/seo";
 
-/** Purged with the `catalog` tag on every admin catalogue write (revalidatePath("/sitemap.xml")). */
+// Real lastModified dates from updated_at, product images, only published content (prompt 14).
+// One file holds 50 000 URLs; switch to generateSitemaps only past 5 000 (SEO guide §9).
+export const revalidate = 3600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
-  const { products, categories } = await catalogPages.slugs();
-  return [
-    { url: SITE_URL, lastModified: now, changeFrequency: "daily", priority: 1 },
-    ...[...new Set([...SPECIAL_COLLECTIONS, ...categories])].map((s) => ({
-      url: `${SITE_URL}/collections/${s}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.8,
-    })),
-    ...products.map((s) => ({ url: `${SITE_URL}/products/${s}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.7 })),
-    ...["how-it-works", "size-guide", "photo-tips", "shipping", "contact"].map((s) => ({ url: `${SITE_URL}/pages/${s}`, lastModified: now, priority: 0.4 })),
-  ];
+  const { products, categories } = await seoPages.sitemap();
+  return buildSitemap({ origin: SITE_URL, products, categories, infoPages: indexableInfoPages() }).map((e) => ({ ...e }));
 }

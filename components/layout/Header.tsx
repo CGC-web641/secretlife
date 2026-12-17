@@ -7,15 +7,23 @@ import { Logo } from "@/components/ui/Logo";
 import { useCart } from "@/features/cart";
 import { AccountMenu } from "@/features/customer-auth";
 
-export const NAV = [
-  { label: "New Arrivals", href: "/collections/new-arrivals" },
-  { label: "Birthday", href: "/collections/birthday" },
-  { label: "Anniversary", href: "/collections/anniversary" },
-  { label: "Graduation", href: "/collections/graduation" },
-  { label: "Wedding", href: "/collections/wedding" },
-  { label: "Wall Art", href: "/collections/wall-art" },
-  { label: "Special Offers", href: "/collections/special-offers" },
-];
+export interface NavLink {
+  readonly label: string;
+  readonly href: string;
+}
+
+/**
+ * The main menu: New Arrivals, then the categories the owner made visible (in their order), then
+ * Special Offers. Built from the same visible-category list as the home page, so hiding an occasion
+ * in the admin takes it out of the header too.
+ */
+export function storeNav(categories: readonly { readonly name: string; readonly slug: string }[]): NavLink[] {
+  return [
+    { label: "New Arrivals", href: "/collections/new-arrivals" },
+    ...categories.map((c) => ({ label: c.name, href: `/collections/${c.slug}` })),
+    { label: "Special Offers", href: "/collections/special-offers" },
+  ];
+}
 
 const iconBtn = "grid h-10 w-10 place-items-center";
 
@@ -24,7 +32,12 @@ const iconBtn = "grid h-10 w-10 place-items-center";
  * the header is solid white from the very top, so it is always visible. This avoids the
  * Yarn & Darn issue where the nav disappears over the white product panel.
  */
-export function Header({ logoutAction }: { logoutAction?: () => Promise<void> } = {}) {
+interface HeaderProps {
+  readonly nav?: readonly NavLink[];
+  readonly logoutAction?: () => Promise<void>;
+}
+
+export function Header({ nav = storeNav([]), logoutAction }: HeaderProps = {}) {
   const pathname = usePathname();
   const overlayCapable = pathname === "/";
   const [scrolled, setScrolled] = useState(false);
@@ -71,7 +84,7 @@ export function Header({ logoutAction }: { logoutAction?: () => Promise<void> } 
       </div>
       <nav aria-label="Main" className={`hidden md:block ${tone}`}>
         <ul className="flex flex-wrap justify-center gap-x-8 pb-4 text-[12px] uppercase tracking-[0.2em]">
-          {NAV.map((n) => (
+          {nav.map((n) => (
             <li key={n.href}>
               <Link href={n.href} aria-current={pathname === n.href ? "page" : undefined} className={`border-b pb-1 hover:border-current ${pathname === n.href ? "border-current" : "border-transparent"}`}>{n.label}</Link>
             </li>
@@ -81,7 +94,7 @@ export function Header({ logoutAction }: { logoutAction?: () => Promise<void> } 
       {open && (
         <nav id="mobile-nav" aria-label="Mobile" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-neutral-200 bg-white md:hidden">
           <ul className="flex flex-col px-6 py-4">
-            {NAV.map((n) => (
+            {nav.map((n) => (
               <li key={n.href}><Link onClick={() => setOpen(false)} href={n.href} aria-current={pathname === n.href ? "page" : undefined} className="block py-3 text-sm uppercase tracking-[0.2em]">{n.label}</Link></li>
             ))}
             <li className="mt-2 border-t border-neutral-200 pt-2"><Link onClick={() => setOpen(false)} href="/account" className="block py-3 text-sm uppercase tracking-[0.2em]">My account</Link></li>

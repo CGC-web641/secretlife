@@ -13,3 +13,6 @@ The source prompt is `16_E2E_TESTS_CI_AND_DEPLOYMENT.md` in the prompt pack (`Se
 ## Overlap with work already done
 - Prompt 15 adds gitleaks, the npm audit gate and Dependabot to CI, so prompt 16's `ci.yml` should extend that workflow rather than duplicate it.
 - Prompt 18's release checks C-5 (e2e) and D-6 (migration in CI) stay **MANUAL / FAIL** until this prompt is done.
+- **`next build` must run in CI.** `npm run check` doesn't build, which is how a broken production build reached `dev` in PR #16 (a `"use client"` export called from a server layout; fixed in prompt 15). `ci.yml` should run `npm run build` (or the OpenNext build) on every pull request.
+- **Sentry release:** the deploy job must pass the commit as `--var SENTRY_RELEASE:$GITHUB_SHA`, so errors map to the exact commit (prompt 15). Source-map upload is optional and must stay private.
+- **Deep health check:** point the uptime monitor at `/api/health/deep` with `Authorization: Bearer <CRON_SECRET>`, and add it to the post-deploy smoke test.

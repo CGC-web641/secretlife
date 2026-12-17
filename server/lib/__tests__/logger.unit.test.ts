@@ -26,6 +26,29 @@ describe("redactValue", () => {
     expect(redactValue("failed for nethmi@example.lk today")).toBe("failed for [redacted-email] today");
   });
 
+  it.each(["0771234567", "+94771234567", "+94 77 123 4567", "0094-77-1234567", "077 123 4567"])(
+    "masks the Sri Lankan mobile number %s inside free text",
+    (phone) => {
+      expect(redactValue(`could not reach ${phone} today`)).toBe("could not reach [redacted-phone] today");
+    },
+  );
+
+  it("leaves order numbers, amounts and timestamps that are not phone numbers alone", () => {
+    const text = "order SL-260214-0042 for 419000 cents at 1771037200000";
+    expect(redactValue(text)).toBe(text);
+  });
+
+  it("drops the bound values Drizzle echoes into a failed query's message", () => {
+    const message = 'Failed query: insert into "orders" ("contact_name", "address") values ($1, $2)\nparams: Nimali Perera,45/2, Temple Road';
+    const out = redactValue(new Error(message)) as Record<string, unknown>;
+    expect(out.message).toBe('Failed query: insert into "orders" ("contact_name", "address") values ($1, $2)\nparams: [redacted]');
+    expect(JSON.stringify(out)).not.toContain("Temple Road");
+  });
+
+  it("drops the row Postgres echoes in a constraint violation", () => {
+    expect(redactValue("Failing row contains (o-1, Nimali Perera, 45/2, Temple Road).")).toBe("Failing row contains ([redacted]).");
+  });
+
   it("masks signatures in signed URLs", () => {
     const url = "https://acc.r2.cloudflarestorage.com/b/k?X-Amz-Expires=600&X-Amz-Signature=abcdef";
     expect(redactValue(url)).not.toContain("abcdef");

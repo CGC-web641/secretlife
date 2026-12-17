@@ -43,6 +43,8 @@ const EnvShape = z.object({
   /** Where security alerts go (breach handling, PDPA). Staff address, not a secret. */
   ADMIN_ALERT_EMAIL: optionalString.pipe(z.email().optional()),
   SENTRY_DSN: optionalString.pipe(z.url().optional()),
+  /** The deployed git SHA, set by the deploy job (`--var SENTRY_RELEASE:<sha>`); tags Sentry events. */
+  SENTRY_RELEASE: optionalString,
   /** Cloudflare Turnstile (prompt 17). The secret is server-only; the site key is public but read here too (SEC-2.6: no NEXT_PUBLIC_). */
   TURNSTILE_SECRET_KEY: optionalString,
   TURNSTILE_SITE_KEY: optionalString,

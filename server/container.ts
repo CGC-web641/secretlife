@@ -6,6 +6,7 @@ import { MemoryEmailAdapter } from "@/server/adapters/email/memory";
 import { ResendEmailAdapter } from "@/server/adapters/email/resend";
 import type { EmailAdapter } from "@/server/adapters/email/types";
 import { CloudflareEdgeLimiter } from "@/server/adapters/edge-limit/cloudflare";
+import { buildSentryOptions, SentryErrorReporter } from "@/server/adapters/error-tracking/sentry";
 import { DisabledHumanVerifier, type HumanVerifier } from "@/server/adapters/human-check/types";
 import { CloudflareTurnstile } from "@/server/adapters/human-check/turnstile";
 import { isolateSecurityCounters } from "@/server/adapters/security-counters/buffer";
@@ -25,6 +26,7 @@ import { createNeonDb, type DbHandle } from "@/server/db/client";
 import { DrizzleTransactionManager } from "@/server/db/transaction";
 import { ANONYMOUS, type Actor, type RequestContext } from "@/server/domain/request-context";
 import { DrizzleAuditLog } from "@/server/lib/audit/infra/drizzle-audit-log.repository";
+import { ReportingLogger } from "@/server/lib/error-reporting";
 import { InternalError } from "@/server/lib/errors";
 import { HmacSha256, type Hmac } from "@/server/lib/hmac";
 import { clientIp, type HasHeaders } from "@/server/lib/http";
@@ -138,10 +140,16 @@ function botProtection(env: Env, log: Logger, clock: Clock): Pick<Ports, "human"
   };
 }
 
+/** The redacting JSON logger; error-level entries also go to Sentry when a DSN is configured. */
+function createLogger(level: Env["LOG_LEVEL"], reportErrors: boolean, clock: Clock): Logger {
+  const log = new JsonLogger({ level, now: () => clock.now() });
+  return reportErrors ? new ReportingLogger(log, new SentryErrorReporter()) : log;
+}
+
 function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
   const clock = new SystemClock();
   const random = new CryptoRandom();
-  const log = new JsonLogger({ level: env.LOG_LEVEL, now: () => clock.now() }).child({ requestId: rc.requestId });
+  const log = createLogger(env.LOG_LEVEL, env.SENTRY_DSN !== undefined, clock).child({ requestId: rc.requestId });
   const db = lazy(() => {
     if (!env.DATABASE_URL) throw new InternalError("DATABASE_URL is not set");
     const handle = createNeonDb(env.DATABASE_URL);
@@ -244,6 +252,24 @@ export function createScheduledContainer(bindings: Readonly<Record<string, unkno
 
 /** Logger for failures that happen before a container exists (e.g. invalid configuration). */
 export function createFallbackLogger(): Logger {
-  const clock = new SystemClock();
-  return new JsonLogger({ level: "info", now: () => clock.now() });
+  // Reports too: a broken configuration is exactly what should page someone. Without a Sentry
+  // client (no DSN) the reporter is a no-op.
+  return createLogger("info", true, new SystemClock());
+}
+
+function bindingString(bindings: Readonly<Record<string, unknown>>, name: string): string | undefined {
+  const value = bindings[name];
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
+}
+
+/**
+ * Sentry options for `withSentry` in worker/index.ts, read from the Worker's bindings (SENTRY_DSN
+ * secret, SENTRY_RELEASE var set to the git SHA at deploy, APP_ENV). Undefined disables Sentry.
+ */
+export function sentryOptions(bindings: Readonly<Record<string, unknown>>): ReturnType<typeof buildSentryOptions> {
+  return buildSentryOptions({
+    dsn: bindingString(bindings, "SENTRY_DSN"),
+    release: bindingString(bindings, "SENTRY_RELEASE"),
+    environment: bindingString(bindings, "APP_ENV") ?? "development",
+  });
 }

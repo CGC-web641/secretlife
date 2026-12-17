@@ -1,8 +1,7 @@
 import "server-only";
-import type { Container } from "@/server/container";
-import { timingSafeEqual } from "@/server/lib/crypto";
-import { NotFoundError, UnauthorizedError } from "@/server/lib/errors";
+import { NotFoundError } from "@/server/lib/errors";
 import { JOB_NAMES, type JobName } from "@/shared/schemas/jobs";
+import { requireCronSecret } from "./cron-secret";
 import { handleRoute, type RouteOptions } from "./handle-route";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -10,15 +9,6 @@ const NO_STORE = { "Cache-Control": "no-store" };
 type CronContext = { readonly params: Promise<{ readonly job: string }> };
 
 const isJobName = (value: string): value is JobName => (JOB_NAMES as readonly string[]).includes(value);
-
-/** `Authorization: Bearer <CRON_SECRET>`, compared in constant time. No secret configured: nobody passes. */
-function requireCronSecret(request: Request, c: Container): void {
-  const header = request.headers.get("authorization") ?? "";
-  const provided = header.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";
-  const secret = c.env.CRON_SECRET;
-  const ok = timingSafeEqual(provided, secret ?? "");
-  if (!ok || secret === undefined || provided === "") throw new UnauthorizedError("Not allowed.");
-}
 
 /**
  * `POST /api/cron/[job]`: the VPS fallback for Cloudflare cron triggers (prompt 12). Off (404) unless

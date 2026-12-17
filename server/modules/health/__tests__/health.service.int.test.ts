@@ -36,3 +36,27 @@ describe("HealthService.check", () => {
     expect(log.entries.map((entry) => entry.event)).toEqual(["health.database_unavailable"]);
   });
 });
+
+describe("HealthService.deepCheck", () => {
+  it("checks the database and storage, writing the R2 sentinel the first time", async () => {
+    const c = createTestContainer(testDb.db);
+    await expect(c.health.deepCheck()).resolves.toEqual({ status: "ok", checks: { database: "ok", storage: "ok" }, time: c.ports.clock.now().toISOString() });
+    expect([...c.ports.storage.objects.keys()].some((k) => k.includes("test/health/sentinel.txt"))).toBe(true);
+    await expect(c.health.deepCheck()).resolves.toMatchObject({ status: "ok" });
+  });
+
+  it("reports storage as unavailable without the error, and logs it", async () => {
+    const log = new MemoryLogger();
+    const db = { ping: () => Promise.resolve() };
+    const storage = { ping: () => Promise.reject(new Error("R2 403 SignatureDoesNotMatch key=abc")) };
+    const report = await new HealthService(db, new FakeClock(), log, storage).deepCheck();
+    expect(report).toMatchObject({ status: "degraded", checks: { database: "ok", storage: "unavailable" } });
+    expect(JSON.stringify(report)).not.toContain("SignatureDoesNotMatch");
+    expect(log.entries.map((entry) => entry.event)).toEqual(["health.storage_unavailable"]);
+  });
+
+  it("counts storage as unavailable when no probe is wired", async () => {
+    const report = await new HealthService({ ping: () => Promise.resolve() }, new FakeClock(), new MemoryLogger()).deepCheck();
+    expect(report.checks.storage).toBe("unavailable");
+  });
+});

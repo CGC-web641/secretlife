@@ -29,6 +29,8 @@ export const SETTING_DEFAULTS: { readonly [K in SettingKey]: SettingValue<K> } =
   couriers: [...COURIERS_DEFAULT],
   courier_tracking_urls: {},
   quiet_hours_enabled: NOTIFICATION_DEFAULTS.quietHoursEnabled,
+  // Report-only until a week of clean CSP reports (SEC-3.1); the owner switches it on.
+  csp_enforce: false,
 };
 
 /** `settings.value` is NOT NULL: an optional link that is switched off is stored as "". */

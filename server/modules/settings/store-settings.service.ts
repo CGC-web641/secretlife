@@ -35,7 +35,7 @@ export interface StoreSettingsDeps {
 
 /** What designers may read: the studio rules they work by. */
 const DESIGNER_SECTIONS: readonly SettingsSection[] = ["studio"];
-const OWNER_SECTIONS: readonly SettingsSection[] = ["store", "checkout", "studio", "notifications"];
+const OWNER_SECTIONS: readonly SettingsSection[] = ["store", "checkout", "studio", "notifications", "security"];
 
 /** "•••• 6789": the last four digits only. */
 export function maskAccountNumber(value: string): string {

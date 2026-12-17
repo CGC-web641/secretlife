@@ -133,6 +133,29 @@ export function loadAppEnv(): AppEnv {
   return parsed.success ? parsed.data.APP_ENV : "development";
 }
 
+/** What proxy.ts needs on every request: the CSP origins and the database for the CSP mode. */
+export interface EdgeConfig {
+  readonly appEnv: AppEnv;
+  readonly payhereMode: Env["PAYHERE_MODE"];
+  readonly r2AccountId: string | null;
+  readonly publicAssetsUrl: string | null;
+  readonly databaseUrl: string | null;
+}
+
+const EdgeShape = EnvShape.pick({ APP_ENV: true, PAYHERE_MODE: true, R2_ACCOUNT_ID: true, PUBLIC_ASSETS_URL: true, DATABASE_URL: true });
+
+/**
+ * The proxy's subset of the configuration (prompt 15). It runs on every request, so it never
+ * throws: an unreadable value falls back to the restrictive answer (development robots, sandbox
+ * PayHere, no extra CSP hosts, no database → CSP stays report-only).
+ */
+export function loadEdgeConfig(): EdgeConfig {
+  const parsed = EdgeShape.safeParse(platformSource());
+  if (!parsed.success) return { appEnv: "development", payhereMode: "sandbox", r2AccountId: null, publicAssetsUrl: null, databaseUrl: null };
+  const e = parsed.data;
+  return { appEnv: e.APP_ENV, payhereMode: e.PAYHERE_MODE, r2AccountId: e.R2_ACCOUNT_ID ?? null, publicAssetsUrl: e.PUBLIC_ASSETS_URL ?? null, databaseUrl: e.DATABASE_URL ?? null };
+}
+
 /**
  * Loads config from Worker bindings passed in directly: the `scheduled()` handler runs outside
  * OpenNext's request context, where `getCloudflareContext()` isn't available.

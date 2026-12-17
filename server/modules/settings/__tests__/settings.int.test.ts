@@ -55,6 +55,7 @@ const CASES: Record<SettingKey, readonly [valid: unknown, invalid: unknown]> = {
   couriers: [["Koombiyo", "Domex"], []],
   courier_tracking_urls: [{ Koombiyo: "https://koombiyo.lk/track?no={tracking}" }, { Koombiyo: "https://koombiyo.lk/track" }],
   quiet_hours_enabled: [false, "off"],
+  csp_enforce: [true, "on"],
 };
 
 describe("each key's schema", () => {

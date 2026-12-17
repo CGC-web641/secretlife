@@ -4,7 +4,7 @@ import { PhoneInput } from "./checkout";
 // The owner's Settings area (prompt 13): one Zod schema per settings key. Client-safe, so the
 // forms validate with the same rules the server enforces.
 
-export const SETTINGS_SECTIONS = ["store", "checkout", "studio", "notifications"] as const;
+export const SETTINGS_SECTIONS = ["store", "checkout", "studio", "notifications", "security"] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 const HTTPS = /^https:\/\/[^\s"'<>]+$/;
@@ -64,6 +64,9 @@ export const SETTING_SCHEMAS = {
   courier_tracking_urls: z.record(text(60), TrackingTemplate),
   // Notifications
   quiet_hours_enabled: z.boolean(),
+  // Security
+  /** Off: the CSP is sent as Report-Only (prompt 15, SEC-3.1). On: the browser enforces it. No deploy needed. */
+  csp_enforce: z.boolean(),
 } as const;
 
 export type SettingKey = keyof typeof SETTING_SCHEMAS;
@@ -79,6 +82,7 @@ export const SECTION_KEYS: Readonly<Record<SettingsSection, readonly SettingKey[
   ],
   studio: ["free_revisions", "retention_days_photos", "couriers", "courier_tracking_urls"],
   notifications: ["quiet_hours_enabled"],
+  security: ["csp_enforce"],
 };
 
 export const UpdateSettingInput = z.strictObject({ key: z.enum(SETTING_KEYS as [SettingKey, ...SettingKey[]]), value: z.unknown() });

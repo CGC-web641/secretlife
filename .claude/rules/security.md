@@ -17,6 +17,7 @@ paths:
   - shared rate limiter
   - DTO response with `Cache-Control: private, no-store` for personal data
   - generic errors with a `requestId`
+- **Bots and floods (guide §10):** every route and action calls the Workers rate-limit binding (`edgeLimit`) **before** touching the DB. The Postgres limiter is only for exact security counters. Signup, login, OTP send/resend, password reset and the contact form verify **Turnstile** server-side before any DB lookup. Catalogue reads are cached (`s-maxage`), and bad slugs 404 without a query. Never challenge or rate-limit `/api/payhere/notify` or `/api/cron/*`.
 - **Server actions are public endpoints.** Validate and authorize inside each one, even if the button is hidden in the UI.
 - **Object-level access:** look records up through the actor. Never trust an id from the client without checking ownership. Customer data is always scoped by `customer_id` from the session, so another customer's order number gives 404. Proof tokens are hashed 32-byte values compared in constant time, **and** need the owning customer's session.
 - **Customer auth:** OTPs are HMAC-stored and expire after 10 minutes, with 5 attempts and resend limits. Responses are identical for existing and new emails. `returnTo` is validated against an allowlist. Session ids rotate on login and on password or email change. Never log OTP codes.

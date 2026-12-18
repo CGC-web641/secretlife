@@ -4,6 +4,7 @@ import { z } from "zod";
 
 export const JOB_NAMES = [
   "outbox", "expire-orders", "reconcile-payments", "retention", "proof-reminders", "review-requests", "deadline-alerts", "settlement-check",
+  "security-alerts",
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];
 

@@ -29,19 +29,34 @@ const DENY_KEY_FRAGMENTS = [
 
 const EMAIL_PATTERN = /[^\s@"'<>]+@[^\s@"'<>]+\.[A-Za-z]{2,}/g;
 const SIGNED_QUERY_PATTERN = /([?&](?:X-Amz-[A-Za-z-]+|signature|sig|token|hash)=)[^&\s"']+/gi;
+/**
+ * Database errors that echo row values: Drizzle's "Failed query: … \nparams: <every bound value>"
+ * and Postgres's "Failing row contains (…)". Names and street addresses can't be pattern-matched,
+ * so the whole value list goes.
+ */
+const QUERY_PARAMS_PATTERN = /(\bparams: )[^\n]*/g;
+const FAILING_ROW_PATTERN = /(Failing row contains )\([^\n]*\)/g;
+/** Sri Lankan mobile numbers in the shapes customers type them: 0771234567, +94 77 123 4567, 0094-77-1234567. */
+const LK_PHONE_PATTERN = /(?<!\d)(?:\+94|0094|0)[\s-]?7\d(?:[\s-]?\d){7}(?!\d)/g;
 
 function isDeniedKey(key: string): boolean {
   const normalised = key.toLowerCase().replace(/[_-]/g, "");
   return DENY_KEY_FRAGMENTS.some((fragment) => normalised.includes(fragment));
 }
 
-function redactString(value: string): string {
-  return value.replace(EMAIL_PATTERN, "[redacted-email]").replace(SIGNED_QUERY_PATTERN, `$1${REDACTED}`);
+/** Redacts query parameters, emails, Sri Lankan phone numbers and signed-URL query values inside free text. */
+export function redactText(value: string): string {
+  return value
+    .replace(QUERY_PARAMS_PATTERN, `$1${REDACTED}`)
+    .replace(FAILING_ROW_PATTERN, `$1(${REDACTED})`)
+    .replace(EMAIL_PATTERN, "[redacted-email]")
+    .replace(LK_PHONE_PATTERN, "[redacted-phone]")
+    .replace(SIGNED_QUERY_PATTERN, `$1${REDACTED}`);
 }
 
 function serialiseError(error: Error, depth: number): Record<string, unknown> {
-  const out: Record<string, unknown> = { name: error.name, message: redactString(error.message) };
-  if (error.stack) out.stack = redactString(error.stack.split("\n").slice(0, 6).join("\n"));
+  const out: Record<string, unknown> = { name: error.name, message: redactText(error.message) };
+  if (error.stack) out.stack = redactText(error.stack.split("\n").slice(0, 6).join("\n"));
   if (error.cause !== undefined) out.cause = redactValue(error.cause, depth + 1);
   return out;
 }
@@ -57,7 +72,7 @@ function redactObject(value: object, depth: number): Record<string, unknown> {
 /** Returns a copy of `value` with denied keys and personal-looking strings redacted. */
 export function redactValue(value: unknown, depth = 0): unknown {
   if (depth > MAX_DEPTH) return "[truncated]";
-  if (typeof value === "string") return redactString(value);
+  if (typeof value === "string") return redactText(value);
   if (value === null || typeof value !== "object") return value;
   if (value instanceof Error) return serialiseError(value, depth);
   if (value instanceof Date) return value.toISOString();

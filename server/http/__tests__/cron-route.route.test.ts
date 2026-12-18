@@ -76,12 +76,13 @@ describe("POST /api/cron/[job]", () => {
     expect((await post("drop-everything", bearer())).status).toBe(404);
   });
 
-  it("rate limits callers per IP before checking the secret", async () => {
-    const headers = { ...bearer("wrong-wrong-wrong-wrong-wrong-wrong-00"), "x-forwarded-for": "203.0.113.9" };
+  it("is never rate limited: the bearer secret guards it and cron callers must not be throttled (guide §10.1)", async () => {
+    c.ports.edgeLimiter.denyAll();
+    const headers = { ...bearer("wrong-wrong-wrong-wrong-wrong-wrong-00"), "cf-connecting-ip": "203.0.113.9" };
     const statuses: number[] = [];
-    for (let i = 0; i < 31; i++) statuses.push((await post("outbox", headers)).status);
-    expect(statuses.slice(0, 30).every((s) => s === 401)).toBe(true);
-    expect(statuses[30]).toBe(429);
+    for (let i = 0; i < 40; i++) statuses.push((await post("outbox", headers)).status);
+    expect(statuses.every((s) => s === 401)).toBe(true);
+    expect(c.ports.edgeLimiter.calls).toHaveLength(0);
   });
 
   it.each(["GET", "PUT", "PATCH", "DELETE"] as const)("answers 405 to %s", (method) => {

@@ -20,7 +20,7 @@ const okCart: ValidateCart = vi.fn(async (input: Parameters<ValidateCart>[0]) =>
 const placed = (): CreateOrder => vi.fn(async () => ({ ok: true as const, data: { orderNumber: "SL2052", method: "bank" as const, next: { type: "redirect" as const, url: "/checkout/success?order=SL2052" } } }));
 
 function renderCheckout(props: Partial<CheckoutFlowProps> = {}, seed: CartLine[] = []) {
-  const all: CheckoutFlowProps = { options: checkoutOptions(), getQuote: pendingQuote(), validateCart: okCart, createOrder: placed(), prefill: PREFILL, allowSample: true, ...props };
+  const all: CheckoutFlowProps = { options: checkoutOptions(), getQuote: pendingQuote(), validateCart: okCart, createOrder: placed(), prefill: PREFILL, allowSample: true, paymentMethods: ["card", "bank"], ...props };
   renderWithCart(<CheckoutFlow {...all} />, seed);
   return { user: userEvent.setup(), props: all };
 }
@@ -154,6 +154,22 @@ describe("Checkout page", () => {
     const keys = vi.mocked(createOrder).mock.calls.map(([input]) => input.idempotencyKey);
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBe(keys[1]);
+  });
+
+  it("offers only bank transfer while card payments are off, and places the order with it", async () => {
+    const { user, props } = await atPaymentStep({ paymentMethods: ["bank"] });
+    expect(screen.queryByLabelText("Credit / Debit card", { exact: false })).toBeNull();
+    expect(screen.getByLabelText("Bank transfer", { exact: false })).toBeTruthy();
+    await user.click(screen.getByLabelText(CURRENT_TERMS.text));
+    await user.click(screen.getByRole("button", { name: /^Place order/ }));
+    expect(props.createOrder).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: "bank" }));
+  });
+
+  it("explains and blocks the order when no payment method is available", async () => {
+    const { user } = await atPaymentStep({ paymentMethods: [] });
+    expect(screen.getByRole("alert").textContent).toContain("can't take payments online");
+    await user.click(screen.getByLabelText(CURRENT_TERMS.text));
+    expect((screen.getByRole("button", { name: /^Place order/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("posts PayHere's form for a card payment", async () => {

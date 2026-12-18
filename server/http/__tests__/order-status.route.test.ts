@@ -63,12 +63,13 @@ describe("GET /api/account/orders/[number]/status", () => {
     expect(JSON.stringify(await response.json())).not.toContain(order.number);
   });
 
-  it("is limited to 60 requests a minute per IP", async () => {
+  it("answers 429 from the edge api budget before reading the session", async () => {
     const { order, cookie } = await signedInWithOrder();
-    for (let i = 0; i < 60; i++) expect((await get(order.number, cookie)).status).toBe(200);
+    current.ports.edgeLimiter.denyAll();
     const limited = await get(order.number, cookie);
     expect(limited.status).toBe(429);
-    expect(limited.headers.get("retry-after")).not.toBeNull();
+    expect(limited.headers.get("retry-after")).toBe("60");
+    expect(current.ports.edgeLimiter.calls).toEqual([{ group: "api", key: "203.0.113.10" }]);
   });
 
   it("allows only GET", () => {

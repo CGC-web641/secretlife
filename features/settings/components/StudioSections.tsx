@@ -68,13 +68,17 @@ const SECURITY_LINKS = [
   ["/admin/messages", "Message log"],
 ] as const;
 
-export function SecurityLinks() {
+/** Site security switches, then links to the sign-in, staff and audit pages. */
+export function SecuritySection({ values, save }: { values: SettingsValues; save: SaveSettingsSection }) {
+  const { busy, notice, submit } = useSectionSave("security", save);
+  const [enforce, setEnforce] = useState(values.csp_enforce);
   return (
-    <section id="security" aria-labelledby="security-title" className="card scroll-mt-20 p-5">
-      <h2 id="security-title" className="text-lg font-semibold">Security</h2>
-      <ul className="mt-3 space-y-1 text-sm">
+    <SectionCard id="security" title="Security" busy={busy} notice={notice} onSubmit={() => void submit({ csp_enforce: enforce })}
+      description="The Content Security Policy blocks scripts and connections the site doesn't use. Leave it in report-only mode until a week of reports shows nothing unexpected, then enforce it.">
+      <CheckField label="Enforce the Content Security Policy" hint="Off: violations are only reported. On: the browser blocks them." checked={enforce} onChange={setEnforce} />
+      <ul className="space-y-1 text-sm">
         {SECURITY_LINKS.map(([href, label]) => <li key={href}><Link href={href} className="inline-flex min-h-10 items-center underline">{label}</Link></li>)}
       </ul>
-    </section>
+    </SectionCard>
   );
 }

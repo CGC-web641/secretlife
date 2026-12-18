@@ -5,23 +5,28 @@ import { withDevConsole } from "@/server/adapters/email/dev-console";
 import { MemoryEmailAdapter } from "@/server/adapters/email/memory";
 import { ResendEmailAdapter } from "@/server/adapters/email/resend";
 import type { EmailAdapter } from "@/server/adapters/email/types";
-import { DisabledHumanVerifier } from "@/server/adapters/human-check/types";
+import { CloudflareEdgeLimiter } from "@/server/adapters/edge-limit/cloudflare";
+import { buildSentryOptions, SentryErrorReporter } from "@/server/adapters/error-tracking/sentry";
+import { DisabledHumanVerifier, type HumanVerifier } from "@/server/adapters/human-check/types";
+import { CloudflareTurnstile } from "@/server/adapters/human-check/turnstile";
+import { isolateSecurityCounters } from "@/server/adapters/security-counters/buffer";
 import { JsquashImageProcessor } from "@/server/adapters/image/jsquash";
 import { nodeJsquashWasm } from "@/server/adapters/image/jsquash-node-loader";
 import { FakePayHereClient } from "@/server/adapters/payhere/fake";
 import { HttpPayHereClient } from "@/server/adapters/payhere/http";
-import type { PayHereClient } from "@/server/adapters/payhere/types";
+import { DisabledPayHereClient, type PayHereClient } from "@/server/adapters/payhere/types";
 import { CryptoRandom, type Random } from "@/server/adapters/random";
 import { PostgresRateLimiter } from "@/server/adapters/rate-limit/postgres";
 import { enforceRateLimit, type RateLimitRule } from "@/server/adapters/rate-limit/types";
 import { MemoryStorageAdapter } from "@/server/adapters/storage/memory";
 import { R2StorageAdapter } from "@/server/adapters/storage/r2";
 import type { StorageAdapter } from "@/server/adapters/storage/types";
-import { loadEnv, loadEnvFromBindings, type Env } from "@/server/config/env";
+import { isTurnstileTestKey, loadEnv, loadEnvFromBindings, platformBinding, type Env } from "@/server/config/env";
 import { createNeonDb, type DbHandle } from "@/server/db/client";
 import { DrizzleTransactionManager } from "@/server/db/transaction";
 import { ANONYMOUS, type Actor, type RequestContext } from "@/server/domain/request-context";
 import { DrizzleAuditLog } from "@/server/lib/audit/infra/drizzle-audit-log.repository";
+import { ReportingLogger } from "@/server/lib/error-reporting";
 import { InternalError } from "@/server/lib/errors";
 import { HmacSha256, type Hmac } from "@/server/lib/hmac";
 import { clientIp, type HasHeaders } from "@/server/lib/http";
@@ -78,13 +83,15 @@ export function createEmail(env: Env, print: (line: string) => void = (line) => 
 }
 
 function createPayHere(env: Env, clock: Clock): PayHereClient {
+  if (env.PAYHERE_MODE === "disabled") return new DisabledPayHereClient();
   if (env.PAYHERE_DRIVER === "fake") return new FakePayHereClient();
   if (!env.PAYHERE_APP_ID || !env.PAYHERE_APP_SECRET) throw new InternalError("PayHere API credentials are not set");
   return new HttpPayHereClient({ mode: env.PAYHERE_MODE, appId: env.PAYHERE_APP_ID, appSecret: env.PAYHERE_APP_SECRET }, clock);
 }
 
-/** Merchant settings for the checkout form and notify check; null until both are set. */
+/** Merchant settings for the checkout form and notify check; null until both are set, or when PayHere is disabled. */
 export function payhereConfig(env: Env): PayHereConfig | null {
+  if (env.PAYHERE_MODE === "disabled") return null;
   if (!env.PAYHERE_MERCHANT_ID || !env.PAYHERE_MERCHANT_SECRET) return null;
   return {
     merchantId: env.PAYHERE_MERCHANT_ID,
@@ -112,10 +119,39 @@ function keyedPorts(env: Env, random: Random): { readonly secretBox: () => Secre
   };
 }
 
+/** Cloudflare's test secrets answer for this hostname, whatever the site's. */
+const TURNSTILE_TEST_HOST = "example.com";
+
+/**
+ * Turnstile once both keys are set (env.ts requires them in deployed environments); off otherwise,
+ * so local development works without keys. Answers are accepted only for our own hostname.
+ */
+function createHumanVerifier(env: Env): HumanVerifier {
+  if (!env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_SITE_KEY) return new DisabledHumanVerifier();
+  const host = new URL(env.APP_URL).hostname;
+  const allowedHosts = isTurnstileTestKey(env.TURNSTILE_SECRET_KEY) ? [host, TURNSTILE_TEST_HOST] : [host];
+  return new CloudflareTurnstile({ secret: env.TURNSTILE_SECRET_KEY, allowedHosts, fetch: (input, init) => fetch(input, init) });
+}
+
+/** Bot and flood protection (guide §10): Turnstile, the edge limiter and the isolate's counters. */
+function botProtection(env: Env, log: Logger, clock: Clock): Pick<Ports, "human" | "edgeLimiter" | "securityCounters"> {
+  return {
+    human: createHumanVerifier(env),
+    edgeLimiter: new CloudflareEdgeLimiter({ binding: platformBinding, log, now: () => clock.now().getTime() }),
+    securityCounters: isolateSecurityCounters,
+  };
+}
+
+/** The redacting JSON logger; error-level entries also go to Sentry when a DSN is configured. */
+function createLogger(level: Env["LOG_LEVEL"], reportErrors: boolean, clock: Clock): Logger {
+  const log = new JsonLogger({ level, now: () => clock.now() });
+  return reportErrors ? new ReportingLogger(log, new SentryErrorReporter()) : log;
+}
+
 function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
   const clock = new SystemClock();
   const random = new CryptoRandom();
-  const log = new JsonLogger({ level: env.LOG_LEVEL, now: () => clock.now() }).child({ requestId: rc.requestId });
+  const log = createLogger(env.LOG_LEVEL, env.SENTRY_DSN !== undefined, clock).child({ requestId: rc.requestId });
   const db = lazy(() => {
     if (!env.DATABASE_URL) throw new InternalError("DATABASE_URL is not set");
     const handle = createNeonDb(env.DATABASE_URL);
@@ -133,8 +169,6 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
   const outbox = new DrizzleOutbox(clock, random);
   const { secretBox, hmac } = keyedPorts(env, random);
   const hasher = createPasswordHasher(random);
-  const human = new DisabledHumanVerifier();
-  const assets = new StaticPublicAssetUrls(env.PUBLIC_ASSETS_URL);
   return {
     get db() { return db(); },
     get tx() { return tx(); },
@@ -143,10 +177,12 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
     get rateLimiter() { return rateLimiter(); },
     get image() { return image(); },
     get payhere() { return payhere(); },
-    payhereConfig: payhereConfig(env),
+    payhereConfig: payhereConfig(env), cardPaymentsEnabled: env.PAYHERE_MODE !== "disabled",
     get secretBox() { return secretBox(); },
     get hmac() { return hmac(); },
-    clock, random, log, audit, outbox, hasher, human, assets,
+    clock, random, log, audit, outbox, hasher,
+    assets: new StaticPublicAssetUrls(env.PUBLIC_ASSETS_URL),
+    ...botProtection(env, log, clock),
     cache: new NextCacheInvalidator(), resultCache: new NextResultCache(),
     storagePrefix: env.APP_ENV,
     appUrl: env.APP_URL.replace(/\/+$/, ""),
@@ -194,6 +230,15 @@ export function createPublicContainer(): Container {
   return createContainer(loadEnv(), { actor: ANONYMOUS, requestId: new CryptoRandom().uuid() });
 }
 
+/**
+ * The public Turnstile site key for the forms, or undefined when Turnstile is off (the server then
+ * skips the check too). Only the site key: the secret never leaves the server.
+ */
+export function turnstileSiteKey(): string | undefined {
+  const env = loadEnv();
+  return env.TURNSTILE_SECRET_KEY && env.TURNSTILE_SITE_KEY ? env.TURNSTILE_SITE_KEY : undefined;
+}
+
 /** Container for background work with no request (outbox delivery, scheduled jobs): a system actor. */
 export function createSystemContainer(job: string): Container {
   return createContainer(loadEnv(), { actor: { type: "system", job }, requestId: new CryptoRandom().uuid() });
@@ -209,6 +254,24 @@ export function createScheduledContainer(bindings: Readonly<Record<string, unkno
 
 /** Logger for failures that happen before a container exists (e.g. invalid configuration). */
 export function createFallbackLogger(): Logger {
-  const clock = new SystemClock();
-  return new JsonLogger({ level: "info", now: () => clock.now() });
+  // Reports too: a broken configuration is exactly what should page someone. Without a Sentry
+  // client (no DSN) the reporter is a no-op.
+  return createLogger("info", true, new SystemClock());
+}
+
+function bindingString(bindings: Readonly<Record<string, unknown>>, name: string): string | undefined {
+  const value = bindings[name];
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
+}
+
+/**
+ * Sentry options for `withSentry` in worker/index.ts, read from the Worker's bindings (SENTRY_DSN
+ * secret, SENTRY_RELEASE var set to the git SHA at deploy, APP_ENV). Undefined disables Sentry.
+ */
+export function sentryOptions(bindings: Readonly<Record<string, unknown>>): ReturnType<typeof buildSentryOptions> {
+  return buildSentryOptions({
+    dsn: bindingString(bindings, "SENTRY_DSN"),
+    release: bindingString(bindings, "SENTRY_RELEASE"),
+    environment: bindingString(bindings, "APP_ENV") ?? "development",
+  });
 }

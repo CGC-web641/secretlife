@@ -32,9 +32,13 @@ describe("GET /api/health", () => {
     await expect(response.json()).resolves.toMatchObject({ status: "ok", checks: { database: "ok" } });
   });
 
-  it("is rate limited per client", async () => {
-    let last = 200;
-    for (let i = 0; i < 61; i++) last = (await GET(new Request("https://secretlife.lk/api/health"), {})).status;
-    expect(last).toBe(429);
+  it("is rate limited at the edge (api) before the database check, counted rather than logged", async () => {
+    container.ports.edgeLimiter.denyAll();
+    const response = await GET(new Request("https://secretlife.lk/api/health"), {});
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("60");
+    expect(container.ports.edgeLimiter.calls).toEqual([{ group: "api", key: "203.0.113.10" }]);
+    expect(container.ports.log.entries).toHaveLength(0);
+    expect(container.ports.securityCounters.takeDue(Number.MAX_SAFE_INTEGER)).toEqual({ rate_limited: 1 });
   });
 });

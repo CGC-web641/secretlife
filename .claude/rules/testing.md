@@ -3,7 +3,7 @@ paths:
   - "**/*.test.ts"
   - "**/*.test.tsx"
   - "tests/**"
-  - "vitest.config.mts"
+  - "vitest.config.ts"
   - "playwright.config.ts"
 ---
 

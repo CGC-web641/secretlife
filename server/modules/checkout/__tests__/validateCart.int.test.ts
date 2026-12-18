@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { frameColours, frameSizes, products, productSizes } from "@/server/db/schema";
-import { RateLimitedError, UnauthorizedError } from "@/server/lib/errors";
+import { UnauthorizedError } from "@/server/lib/errors";
 import { createTestDb, type TestDb } from "@/tests/setup/test-db";
 import { testRequestContext } from "@/tests/setup/test-container";
 import { createCheckoutHarness, type CheckoutHarness } from "./checkout-harness";
@@ -68,10 +68,14 @@ describe("validateCart", () => {
     expect(result.lines.map((l) => l.problems.length)).toEqual([0, 1]);
   });
 
-  it("needs a signed-in customer and is rate-limited", async () => {
+  it("needs a signed-in customer", async () => {
     const line = await cartLine();
     await expect(h.c.checkout.cart.validateCart(testRequestContext(), { items: [line] })).rejects.toBeInstanceOf(UnauthorizedError);
-    for (let i = 0; i < 30; i++) await validate([line]);
-    await expect(validate([line])).rejects.toBeInstanceOf(RateLimitedError);
+  });
+
+  it("keeps no database counter per call: flood control is the edge limiter's (guide §10.6)", async () => {
+    const line = await cartLine();
+    for (let i = 0; i < 35; i++) await validate([line]);
+    await expect(validate([line])).resolves.toBeDefined();
   });
 });

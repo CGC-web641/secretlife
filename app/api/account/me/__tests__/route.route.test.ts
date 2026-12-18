@@ -52,9 +52,9 @@ describe("GET /api/account/me", () => {
     await expect((await GET(request(`${CUSTOMER_SESSION_COOKIE}=not-a-token`), {})).json()).resolves.toEqual({ signedIn: false });
   });
 
-  it("is rate limited per client", async () => {
-    let last = 200;
-    for (let i = 0; i < 121; i++) last = (await GET(request(), {})).status;
-    expect(last).toBe(429);
+  it("is rate limited at the edge (api) before the session lookup", async () => {
+    h.c.ports.edgeLimiter.denyAll();
+    expect((await GET(request(), {})).status).toBe(429);
+    expect(h.c.ports.edgeLimiter.calls.map((call) => call.group)).toEqual(["api"]);
   });
 });

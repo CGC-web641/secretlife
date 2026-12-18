@@ -13,7 +13,7 @@ type Context = { readonly params: Promise<{ readonly number: string }> };
  * learns whether the number exists. 60 a minute per IP.
  */
 export function orderStatusRoute(options: Partial<RouteOptions> = {}): (request: Request, context: Context) => Promise<Response> {
-  return handleRoute<Context>({ name: "orders.status", ...options }, async (request, c, context) => {
+  return handleRoute<Context>({ name: "orders.status", edge: "api", ...options }, async (request, c, context) => {
     const raw = readCookie(request.headers.get("cookie"), CUSTOMER_SESSION_COOKIE);
     const actor = raw ? (await c.customers.sessions.resolve(raw)).actor : ANONYMOUS;
     const { number } = await context.params;

@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { notFound, permanentRedirect } from "next/navigation";
 import { createPublicContainer, type Container } from "@/server/container";
 import { NotFoundError } from "@/server/lib/errors";
+import { SlugSchema } from "@/shared/schemas/catalog";
 import { SPECIAL_COLLECTION_COPY, type CategoryDto, type ProductCardDto, type ProductDto, type SpecialCollection, type StoreOptionsDto } from "@/shared/catalog";
 
 // Storefront catalogue reads (prompt 04). Every read is anonymous, cached with `unstable_cache`
@@ -33,6 +34,14 @@ export function settle<T>(result: PageResult<T>): T {
   return result.value;
 }
 
+const NOT_FOUND = { kind: "not_found" } as const;
+
+/**
+ * A slug that can't exist (wrong characters or length) is a 404 without a database query or a cache
+ * entry, so a bot trying random URLs never reaches Neon (security guide §10.4).
+ */
+export const isWellFormedSlug = (slug: string): boolean => SlugSchema.safeParse(slug).success;
+
 async function orNotFound<T>(read: () => Promise<PageResult<T>>): Promise<PageResult<T>> {
   try {
     return await read();
@@ -44,6 +53,7 @@ async function orNotFound<T>(read: () => Promise<PageResult<T>>): Promise<PageRe
 
 /** The product page's data: the product (active), or where it moved (renamed or archived). */
 export function lookupProduct(catalog: Catalog, slug: string): Promise<PageResult<ProductDto>> {
+  if (!isWellFormedSlug(slug)) return Promise.resolve(NOT_FOUND);
   return orNotFound(async () => {
     const found = await catalog.getProductBySlug(slug);
     return "redirect" in found ? { kind: "redirect", location: found.redirect } : { kind: "found", value: found.product };
@@ -60,6 +70,7 @@ async function specialView(catalog: Catalog, special: SpecialCollection): Promis
  * visible category (or its renamed slug), then the built-in wall-art filter if no category has it.
  */
 export function lookupCollection(catalog: Catalog, slug: string): Promise<PageResult<CollectionView>> {
+  if (!isWellFormedSlug(slug)) return Promise.resolve(NOT_FOUND);
   return orNotFound(async () => {
     if (slug === "personalised" || slug === "new-arrivals" || slug === "special-offers") return specialView(catalog, slug);
     try {
@@ -115,12 +126,12 @@ export const catalogPages = {
       ]);
       return { categories, newArrivals: arrivals.items, specialOffers: offers.items, wallArt: wallArt.items };
     }),
-  product: (slug: string): Promise<PageResult<ProductDto>> =>
-    cached(["catalog", "product", slug], ["catalog", `product:${slug}`], (catalog) => lookupProduct(catalog, slug)),
+  product: async (slug: string): Promise<PageResult<ProductDto>> =>
+    !isWellFormedSlug(slug) ? NOT_FOUND : cached(["catalog", "product", slug], ["catalog", `product:${slug}`], (catalog) => lookupProduct(catalog, slug)),
   related: (productId: string): Promise<ProductCardDto[]> =>
     cached(["catalog", "related", productId], ["catalog"], (catalog) => catalog.relatedProducts(productId, 4)),
-  collection: (slug: string): Promise<PageResult<CollectionView>> =>
-    cached(["catalog", "collection", slug], ["catalog", `category:${slug}`], (catalog) => lookupCollection(catalog, slug)),
+  collection: async (slug: string): Promise<PageResult<CollectionView>> =>
+    !isWellFormedSlug(slug) ? NOT_FOUND : cached(["catalog", "collection", slug], ["catalog", `category:${slug}`], (catalog) => lookupCollection(catalog, slug)),
   /** Visible categories in the owner's order (the header menu); purged with the `catalog` tag. */
   categories: (): Promise<CategoryDto[]> => cached(["catalog", "categories"], ["catalog"], (catalog) => catalog.listCategories()),
   /** Active product and visible category slugs (prerendering and the sitemap). */

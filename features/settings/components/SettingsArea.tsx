@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { SettingsValues, SettingsViewDto } from "@/shared/schemas/settings";
 import type { SaveSettingsSection } from "./parts";
 import { CheckoutSection, StoreSection } from "./SettingsSections";
-import { NotificationsSection, SecurityLinks, StudioSection } from "./StudioSections";
+import { NotificationsSection, SecuritySection, StudioSection } from "./StudioSections";
 
 const JUMP = [["store", "Store"], ["checkout", "Checkout"], ["studio", "Studio"], ["notifications", "Notifications"], ["security", "Security"]] as const;
 
@@ -20,7 +20,7 @@ export function SettingsArea({ view, save }: { view: SettingsViewDto; save: Save
       <CheckoutSection values={values} save={save} />
       <StudioSection values={values} save={save} />
       <NotificationsSection values={values} save={save} alertEmailConfigured={view.info.alertEmailConfigured} />
-      <SecurityLinks />
+      <SecuritySection values={values} save={save} />
     </div>
   );
 }

@@ -49,12 +49,12 @@ const CASES: Record<SettingKey, readonly [valid: unknown, invalid: unknown]> = {
   free_delivery_threshold_cents: [1_500_000, 1.5],
   unpaid_expiry_hours_card: [12, 0],
   unpaid_expiry_hours_bank: [48, 500],
-  turnstile_enabled: [true, 1],
   free_revisions: [3, 21],
   retention_days_photos: [60, 120],
   couriers: [["Koombiyo", "Domex"], []],
   courier_tracking_urls: [{ Koombiyo: "https://koombiyo.lk/track?no={tracking}" }, { Koombiyo: "https://koombiyo.lk/track" }],
   quiet_hours_enabled: [false, "off"],
+  csp_enforce: [true, "on"],
 };
 
 describe("each key's schema", () => {

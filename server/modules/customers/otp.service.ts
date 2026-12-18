@@ -3,6 +3,7 @@ import type { Clock } from "@/server/adapters/clock";
 import type { EmailAdapter } from "@/server/adapters/email/types";
 import type { Random } from "@/server/adapters/random";
 import { enforceRateLimit, type RateLimiter } from "@/server/adapters/rate-limit/types";
+import type { SecurityCounters } from "@/server/adapters/security-counters/buffer";
 import type { DbOrTx, Tx } from "@/server/db/client";
 import type { TransactionManager } from "@/server/db/transaction";
 import type { CustomerId } from "@/server/domain/ids";
@@ -58,6 +59,8 @@ export interface OtpDeps {
   readonly email: EmailAdapter;
   readonly hmac: Hmac;
   readonly otps: OtpRepository;
+  /** Counts codes sent, for the OTP-spike alert (guide §10.5). */
+  readonly securityCounters: SecurityCounters;
 }
 
 /**
@@ -89,6 +92,7 @@ export class OtpService {
       }),
     );
     await this.d.email.send({ to: request.email, ...otpEmail(request.purpose, code) });
+    this.d.securityCounters.record("otp_sent");
   }
 
   /**

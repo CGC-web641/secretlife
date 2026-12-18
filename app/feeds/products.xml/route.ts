@@ -6,6 +6,8 @@ import { FEED_CONTENT_TYPE, productFeedXml } from "@/server/modules/seo";
 // cached catalogue (1 h, purged by catalogue writes) and served with a 1-hour shared cache.
 export const revalidate = 3600;
 
+// @public: the product feed for Google Merchant Center and Meta
+// @edge-exempt: served from the CDN cache (revalidate 3600); the database is read at most hourly, never per request
 export async function GET(): Promise<Response> {
   const { generatedAt, ...data } = await seoPages.feed();
   const xml = productFeedXml({ origin: SITE_URL, ...data, now: new Date(generatedAt) });

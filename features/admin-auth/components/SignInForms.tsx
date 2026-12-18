@@ -2,9 +2,11 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Field, FormAlert, FormNotice, SubmitButton, type FormAction } from "@/components/ui/form-parts";
+import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
+import type { HumanCheckConfig } from "@/shared/human-check";
 
 /** Step 1: email and password. */
-export function LoginForm({ action, notice }: { action: FormAction; notice?: string }) {
+export function LoginForm({ action, notice, humanCheck }: { action: FormAction; notice?: string; humanCheck?: HumanCheckConfig | null }) {
   const [state, formAction, pending] = useActionState(action, null);
   return (
     <form action={formAction} className="space-y-4" noValidate>
@@ -12,6 +14,7 @@ export function LoginForm({ action, notice }: { action: FormAction; notice?: str
       <FormAlert state={state} />
       <Field name="email" label="Email" type="email" autoComplete="username" state={state} autoFocus />
       <Field name="password" label="Password" type="password" autoComplete="current-password" state={state} />
+      <TurnstileWidget config={humanCheck} resetKey={state} />
       <SubmitButton pending={pending}>Sign in</SubmitButton>
       <p className="text-center text-sm"><Link href="/admin/forgot-password" className="underline">Forgot your password?</Link></p>
     </form>
@@ -43,7 +46,7 @@ export function SecondStepForm({ totpAction, recoveryAction }: { totpAction: For
 }
 
 /** Asks for a reset link; the answer is the same whether or not the account exists. */
-export function ForgotPasswordForm({ action }: { action: FormAction }) {
+export function ForgotPasswordForm({ action, humanCheck }: { action: FormAction; humanCheck?: HumanCheckConfig | null }) {
   const [state, formAction, pending] = useActionState(action, null);
   if (state?.ok) {
     return <FormNotice>If that email belongs to an active staff account, we&apos;ve sent a reset link. It works for 30 minutes.</FormNotice>;
@@ -52,6 +55,7 @@ export function ForgotPasswordForm({ action }: { action: FormAction }) {
     <form action={formAction} className="space-y-4" noValidate>
       <FormAlert state={state} />
       <Field name="email" label="Email" type="email" autoComplete="username" state={state} autoFocus />
+      <TurnstileWidget config={humanCheck} resetKey={state} />
       <SubmitButton pending={pending}>Send reset link</SubmitButton>
       <p className="text-center text-sm"><Link href="/admin/login" className="underline">Back to sign in</Link></p>
     </form>

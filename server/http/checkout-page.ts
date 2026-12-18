@@ -1,6 +1,6 @@
 import "server-only";
 import { NotFoundError } from "@/server/lib/errors";
-import type { CustomerOrderStatusDto } from "@/shared/schemas/checkout";
+import type { CustomerOrderStatusDto, PaymentMethod } from "@/shared/schemas/checkout";
 import { loadAsCustomer, requireCustomerPage } from "./next-customer";
 
 export interface CheckoutPageData {
@@ -12,6 +12,8 @@ export interface CheckoutPageData {
   };
   /** The demo cart is for development only. */
   readonly allowSample: boolean;
+  /** What the shop accepts right now (card is off while PAYHERE_MODE=disabled). */
+  readonly paymentMethods: readonly PaymentMethod[];
 }
 
 /**
@@ -21,10 +23,11 @@ export interface CheckoutPageData {
 export async function loadCheckoutPage(): Promise<CheckoutPageData> {
   await requireCustomerPage("/checkout", { verified: true });
   return loadAsCustomer("/checkout", async (c, rc) => {
-    const [profile, addresses, phone] = await Promise.all([
+    const [profile, addresses, phone, paymentMethods] = await Promise.all([
       c.customers.account.getProfile(rc),
       c.customers.addresses.listAddresses(rc),
       c.checkout.status.lastPhone(rc),
+      c.checkout.orders.paymentMethods(rc),
     ]);
     const address = addresses.find((a) => a.isDefault) ?? addresses[0] ?? null;
     return {
@@ -35,6 +38,7 @@ export async function loadCheckoutPage(): Promise<CheckoutPageData> {
         address: address && { line1: address.line1, line2: address.line2, city: address.city, district: address.district, postalCode: address.postalCode },
       },
       allowSample: c.env.APP_ENV !== "production",
+      paymentMethods,
     };
   });
 }

@@ -4,7 +4,7 @@ import { PhoneInput } from "./checkout";
 // The owner's Settings area (prompt 13): one Zod schema per settings key. Client-safe, so the
 // forms validate with the same rules the server enforces.
 
-export const SETTINGS_SECTIONS = ["store", "checkout", "studio", "notifications"] as const;
+export const SETTINGS_SECTIONS = ["store", "checkout", "studio", "notifications", "security"] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 const HTTPS = /^https:\/\/[^\s"'<>]+$/;
@@ -55,7 +55,6 @@ export const SETTING_SCHEMAS = {
   free_delivery_threshold_cents: money(10_000_000_00),
   unpaid_expiry_hours_card: whole(1, 72),
   unpaid_expiry_hours_bank: whole(12, 168),
-  turnstile_enabled: z.boolean(),
   // Studio
   free_revisions: whole(0, 20),
   /** Photos and proofs are deleted this long after shipping: never longer than the 90-day schedule. */
@@ -64,6 +63,9 @@ export const SETTING_SCHEMAS = {
   courier_tracking_urls: z.record(text(60), TrackingTemplate),
   // Notifications
   quiet_hours_enabled: z.boolean(),
+  // Security
+  /** Off: the CSP is sent as Report-Only (prompt 15, SEC-3.1). On: the browser enforces it. No deploy needed. */
+  csp_enforce: z.boolean(),
 } as const;
 
 export type SettingKey = keyof typeof SETTING_SCHEMAS;
@@ -75,10 +77,11 @@ export const SECTION_KEYS: Readonly<Record<SettingsSection, readonly SettingKey[
   store: ["shop_name", "support_email", "whatsapp_number", "google_review_url", "social_links"],
   checkout: [
     "bank_transfer_enabled", "bank_transfer_details", "delivery_fee_cents", "free_delivery_threshold_cents",
-    "unpaid_expiry_hours_card", "unpaid_expiry_hours_bank", "turnstile_enabled",
+    "unpaid_expiry_hours_card", "unpaid_expiry_hours_bank",
   ],
   studio: ["free_revisions", "retention_days_photos", "couriers", "courier_tracking_urls"],
   notifications: ["quiet_hours_enabled"],
+  security: ["csp_enforce"],
 };
 
 export const UpdateSettingInput = z.strictObject({ key: z.enum(SETTING_KEYS as [SettingKey, ...SettingKey[]]), value: z.unknown() });

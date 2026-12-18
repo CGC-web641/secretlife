@@ -51,8 +51,8 @@ let keyCounter = 0;
 /** A distinct, valid v4 UUID per call (idempotency keys). */
 export const newKey = (): string => `00000000-0000-4000-8000-${String(++keyCounter).padStart(12, "0")}`;
 
-export async function createCheckoutHarness(db: Db, options: { readonly human?: HumanVerifier; readonly seed?: number } = {}): Promise<CheckoutHarness> {
-  const c = createTestContainer(db, { ...(options.human ? { human: options.human } : {}), ...(options.seed ? { seed: options.seed } : {}) });
+export async function createCheckoutHarness(db: Db, options: { readonly human?: HumanVerifier; readonly seed?: number; readonly cardPaymentsEnabled?: boolean } = {}): Promise<CheckoutHarness> {
+  const c = createTestContainer(db, { ...(options.human ? { human: options.human } : {}), ...(options.seed ? { seed: options.seed } : {}), ...(options.cardPaymentsEnabled === undefined ? {} : { cardPaymentsEnabled: options.cardPaymentsEnabled }) });
   const f = createFactories({ db, random: c.ports.random, clock: c.ports.clock });
   const customer = await f.makeCustomer();
   const rc = testRequestContext({ type: "customer", id: customer.id as CustomerId, verified: true });

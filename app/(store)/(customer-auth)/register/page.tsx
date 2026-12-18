@@ -5,6 +5,7 @@ import { currentCustomer } from "@/server/http/next-customer";
 import { CURRENT_MARKETING_CONSENT } from "@/shared/legal/terms-versions";
 import { safeReturnTo } from "@/shared/return-to";
 import { registerAction } from "../actions";
+import { humanCheckConfig } from "@/server/http/human-check-config";
 
 export const metadata: Metadata = { title: "Create an account" };
 
@@ -17,7 +18,7 @@ export default async function RegisterPage({ searchParams }: Props) {
     <>
       <h1 className="h-display mb-8 text-center text-2xl">Create an account</h1>
       <AuthTabs active="register" returnTo={returnTo} />
-      <RegisterForm action={registerAction} returnTo={returnTo} marketingText={CURRENT_MARKETING_CONSENT.text} />
+      <RegisterForm action={registerAction} returnTo={returnTo} marketingText={CURRENT_MARKETING_CONSENT.text} humanCheck={await humanCheckConfig()} />
     </>
   );
 }

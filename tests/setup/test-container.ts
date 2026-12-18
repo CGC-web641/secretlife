@@ -1,7 +1,9 @@
 import { PassThroughResultCache, RecordingCacheInvalidator } from "@/server/adapters/cache/types";
 import { FakeClock } from "@/server/adapters/clock";
 import { MemoryEmailAdapter } from "@/server/adapters/email/memory";
+import { FakeEdgeLimiter } from "@/server/adapters/edge-limit/fake";
 import { DisabledHumanVerifier, type HumanVerifier } from "@/server/adapters/human-check/types";
+import { SecurityCounterBuffer } from "@/server/adapters/security-counters/buffer";
 import { FakeImageProcessor } from "@/server/adapters/image/fake";
 import { FakePayHereClient } from "@/server/adapters/payhere/fake";
 import { SeededRandom } from "@/server/adapters/random";
@@ -39,8 +41,12 @@ export interface TestPortOptions {
   readonly now?: string;
   /** Bot check; disabled (like production until Turnstile is configured) by default. */
   readonly human?: HumanVerifier;
+  /** Edge limiter; allows everything by default (tests of the guard pass their own). */
+  readonly edgeLimiter?: FakeEdgeLimiter;
   /** PayHere merchant settings; the test merchant by default, null for "not configured". */
   readonly payhereConfig?: Ports["payhereConfig"];
+  /** PAYHERE_MODE=disabled when false. Default true. */
+  readonly cardPaymentsEnabled?: boolean;
 }
 
 /** Ports with their concrete fake types, so tests can inspect them (`email.sent`, `clock.advance`). */
@@ -54,6 +60,8 @@ export interface TestPorts extends Ports {
   readonly payhere: FakePayHereClient;
   readonly cache: RecordingCacheInvalidator;
   readonly resultCache: PassThroughResultCache;
+  readonly edgeLimiter: FakeEdgeLimiter;
+  readonly securityCounters: SecurityCounterBuffer;
 }
 
 export type TestContainer = Container & { readonly ports: TestPorts };
@@ -72,7 +80,10 @@ export function createTestPorts(db: Db, options: TestPortOptions = {}): TestPort
     email: new MemoryEmailAdapter(),
     payhere: new FakePayHereClient(),
     payhereConfig: options.payhereConfig === undefined ? TEST_PAYHERE_CONFIG : options.payhereConfig,
+    cardPaymentsEnabled: options.cardPaymentsEnabled ?? true,
     rateLimiter: new PostgresRateLimiter(db, clock),
+    edgeLimiter: options.edgeLimiter ?? new FakeEdgeLimiter().allowAll(),
+    securityCounters: new SecurityCounterBuffer(),
     audit: new DrizzleAuditLog(clock, random),
     outbox: new DrizzleOutbox(clock, random),
     secretBox: new AesGcmSecretBox(TEST_AUTH_ENCRYPTION_KEY, random),

@@ -37,7 +37,7 @@ async function cartFor(realm: UploadRealm, c: Container, cookies: string | null)
  * cart cookie when a photo upload created the cart.
  */
 export function uploadRoute(realm: UploadRealm, operation: UploadOperation, options: Partial<RouteOptions> = {}): (request: Request, context: unknown) => Promise<Response> {
-  return handleRoute({ name: `uploads.${realm}.${operation}`, ...options }, async (request, c) => {
+  return handleRoute({ name: `uploads.${realm}.${operation}`, edge: operation === "sign" ? "write" : "api", ...options }, async (request, c) => {
     assertSameOrigin(request, c.env.APP_URL);
     const body = await readJsonBody(request, UPLOAD_BODY_LIMIT);
     const cookies = request.headers.get("cookie");

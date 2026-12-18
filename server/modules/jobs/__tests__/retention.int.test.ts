@@ -1,6 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { auditLog, cspReports, orders, rateLimits, shipments, uploads } from "@/server/db/schema";
+import { auditLog, cspReports, orders, rateLimits, securityCounters, shipments, uploads } from "@/server/db/schema";
 import { ForbiddenError } from "@/server/lib/errors";
 import { DAY_MS, HOUR_MS } from "@/server/lib/time";
 import { createFactories, type Factories } from "@/tests/setup/factories";
@@ -116,5 +116,16 @@ describe("system rows", () => {
     expect(await run()).toMatchObject({ stats: { rateLimitRows: 2, cspReports: 1, partial: false } });
     expect((await testDb.db.select().from(rateLimits).orderBy(asc(rateLimits.key))).map((r) => r.key)).toEqual(["fresh"]);
     expect(await testDb.db.select().from(cspReports)).toHaveLength(1);
+  });
+
+  it("deletes security counter windows older than 30 days", async () => {
+    const at = (ms: number) => new Date(now() - ms);
+    await testDb.db.insert(securityCounters).values([
+      { event: "rate_limited", windowStart: at(31 * DAY_MS), count: 9 },
+      { event: "otp_sent", windowStart: at(31 * DAY_MS), count: 3 },
+      { event: "rate_limited", windowStart: at(DAY_MS), count: 1 },
+    ]);
+    expect(await run()).toMatchObject({ stats: { securityCounters: 2, partial: false } });
+    expect(await testDb.db.select().from(securityCounters)).toHaveLength(1);
   });
 });

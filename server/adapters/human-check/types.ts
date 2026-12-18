@@ -11,9 +11,8 @@ export interface HumanVerifier {
 }
 
 /**
- * Turnstile off: the default until the client provides keys.
- * TODO(client): Turnstile site and secret keys; then add the Turnstile adapter, the widget and
- * the CSP entries for challenges.cloudflare.com.
+ * Turnstile off: local development and tests without TURNSTILE_* keys. Staging and production
+ * always use CloudflareTurnstile (the env validation requires the keys there).
  */
 export class DisabledHumanVerifier implements HumanVerifier {
   readonly enabled = false;
@@ -23,13 +22,15 @@ export class DisabledHumanVerifier implements HumanVerifier {
   }
 }
 
-/** Test double: enabled, and accepts only the token it was given. */
+/** Test double: enabled, and accepts only the token it was given (`test-pass` by default). */
 export class FakeHumanVerifier implements HumanVerifier {
   readonly enabled = true;
+  readonly calls: { readonly token: string | undefined; readonly ip: string | undefined }[] = [];
 
-  constructor(private readonly validToken = "human-ok") {}
+  constructor(private readonly validToken = "test-pass") {}
 
-  async verify(token: string | undefined): Promise<boolean> {
+  async verify(token: string | undefined, ip?: string): Promise<boolean> {
+    this.calls.push({ token, ip });
     return token === this.validToken;
   }
 }

@@ -14,6 +14,7 @@ import { createOrdersModule, type OrdersServices } from "@/server/modules/orders
 import { createPaymentsModule, type PaymentsServices } from "@/server/modules/payments";
 import { createPricingModule, type PricingServices } from "@/server/modules/pricing";
 import { createProofsModule, type ProofsServices } from "@/server/modules/proofs";
+import { createSecurityModule, type SecurityServices } from "@/server/modules/security";
 import { createSeoModule, type SeoServices } from "@/server/modules/seo";
 import { createSettingsModule, type SettingsServices } from "@/server/modules/settings";
 import { createUploadsModule, type UploadsServices } from "@/server/modules/uploads";
@@ -117,6 +118,7 @@ function wireJobs(
   m: {
     readonly auth: () => AuthServices; readonly notifications: () => NotificationsServices; readonly payments: () => PaymentsServices;
     readonly uploads: () => UploadsServices; readonly orders: () => OrdersServices; readonly proofs: () => ProofsServices;
+    readonly security: () => SecurityServices;
   },
 ): JobsServices {
   return createJobsModule(extendDeps(ports, {
@@ -132,6 +134,7 @@ function wireJobs(
       get addresses() { return m.orders().addressRetention; },
       get followUp() { return m.orders().followUp; },
       get reminders() { return m.proofs().reminders; },
+      get securityAlerts() { return m.security().alerts; },
     },
   }));
 }
@@ -172,7 +175,8 @@ export function wireServices(ports: Ports): Services {
   const checkout = lazy(() => wireCheckout(ports, { customers, orders, catalog, settings, pricing, uploads, payments }));
   const notifications = lazy(() => wireNotifications(ports, { auth, orders, customers, proofs, settings }));
   const { dashboard, audit, seo } = wireViews(ports, { auth, uploads, catalog, settings });
-  const jobs = lazy(() => wireJobs(ports, { auth, notifications, payments, uploads, orders, proofs }));
+  const security = lazy(() => createSecurityModule(ports));
+  const jobs = lazy(() => wireJobs(ports, { auth, notifications, payments, uploads, orders, proofs, security }));
   return {
     get health() { return health(); },
     get auth() { return auth(); },
@@ -190,5 +194,6 @@ export function wireServices(ports: Ports): Services {
     get notifications() { return notifications(); },
     get jobs() { return jobs(); },
     get seo() { return seo(); },
+    get security() { return security(); },
   };
 }

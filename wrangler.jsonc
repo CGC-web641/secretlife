@@ -1,14 +1,22 @@
 // Cloudflare Workers config for the OpenNext build.
 // Secrets (DATABASE_URL, R2 keys, RESEND_API_KEY, PAYHERE_*, CRON_SECRET, AUTH_ENCRYPTION_KEY)
 // are set with `wrangler secret put`, never here.
-// Non-secret per-environment vars to add with the env blocks: APP_URL, ADMIN_ALERT_EMAIL.
-// TODO: add `env.staging` / `env.production` blocks when deploying.
+// Secrets for bot protection (prompt 17): TURNSTILE_SECRET_KEY and TURNSTILE_SITE_KEY (both required
+// in staging and production; Cloudflare's test keys are refused in production).
+// Deploy with an explicit environment: `npx wrangler deploy --env production` (or `--env staging`).
+// The top-level config is local development only (memory drivers); its name is "secretlife-dev" so a
+// bare `wrangler deploy` can never replace the live Worker ("secretlife", the dashboard project).
+// Non-secret settings live in each env's `vars` (a deploy replaces dashboard-edited vars; secrets
+// persist). ADMIN_ALERT_EMAIL is set as a secret so the owner's address isn't in the repository.
+// `ratelimits` (the edge limiter, security guide §10.2) is NOT inherited by env blocks, so every
+// environment repeats all four bindings with its own namespace_id (a unit test checks they match
+// server/adapters/edge-limit/types.ts). Neither are `vars` and `services`.
 // `main` is the custom entry (worker/index.ts): OpenNext's handler for requests plus `scheduled()`
 // for the cron triggers below. The crons must match server/modules/jobs/domain/schedule.ts (a unit
 // test checks it). Times are UTC; Colombo is UTC+05:30.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "secretlife",
+  "name": "secretlife-dev",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -17,7 +25,7 @@
     "binding": "ASSETS"
   },
   "services": [
-    { "binding": "WORKER_SELF_REFERENCE", "service": "secretlife" }
+    { "binding": "WORKER_SELF_REFERENCE", "service": "secretlife-dev" }
   ],
   "observability": { "enabled": true },
   // Next.js resolves "server-only" to an empty module; wrangler's bundler needs to be told.
@@ -28,11 +36,75 @@
   // `npm run preview` serves on :3000 like `next dev`, so the Origin matches APP_URL and
   // server actions pass the same-origin check.
   "dev": { "port": 3000 },
+  "ratelimits": [
+    { "name": "RL_AUTH", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_WRITE", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RL_API", "namespace_id": "1003", "simple": { "limit": 100, "period": 60 } },
+    { "name": "RL_REPORT", "namespace_id": "1004", "simple": { "limit": 30, "period": 60 } }
+  ],
   "vars": {
     "APP_ENV": "development",
     "STORAGE_DRIVER": "memory",
     "EMAIL_DRIVER": "memory",
     "PAYHERE_DRIVER": "fake",
     "PAYHERE_MODE": "sandbox"
+  },
+  "env": {
+    "staging": {
+      "name": "secretlife-staging",
+      "routes": [{ "pattern": "staging.secretlife.lk", "custom_domain": true }],
+      "services": [
+        { "binding": "WORKER_SELF_REFERENCE", "service": "secretlife-staging" }
+      ],
+      "ratelimits": [
+        { "name": "RL_AUTH", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RL_WRITE", "namespace_id": "2002", "simple": { "limit": 20, "period": 60 } },
+        { "name": "RL_API", "namespace_id": "2003", "simple": { "limit": 100, "period": 60 } },
+        { "name": "RL_REPORT", "namespace_id": "2004", "simple": { "limit": 30, "period": 60 } }
+      ],
+      "vars": {
+        "APP_ENV": "staging",
+        "APP_URL": "https://staging.secretlife.lk",
+        "EMAIL_FROM": "Secret Life (staging) <orders@mail.secretlife.lk>",
+        "R2_PRIVATE_BUCKET": "secretlife-staging-private",
+        "R2_PUBLIC_BUCKET": "secretlife-staging-public",
+        "STORAGE_DRIVER": "r2",
+        "EMAIL_DRIVER": "resend",
+        "PAYHERE_DRIVER": "http",
+        // No PayHere account yet (owner, 2026-12-17): card payments off, bank transfer only.
+        // Switch to "sandbox" here and "live" in production once PayHere approves the domain.
+        "PAYHERE_MODE": "disabled"
+      }
+    },
+    "production": {
+      // Matches the Workers & Pages project "secretlife". The apex is attached too; the app answers
+      // it with a 308 to https://www.secretlife.lk (server/http/seo-proxy.ts).
+      "name": "secretlife",
+      "routes": [
+        { "pattern": "www.secretlife.lk", "custom_domain": true },
+        { "pattern": "secretlife.lk", "custom_domain": true }
+      ],
+      "services": [
+        { "binding": "WORKER_SELF_REFERENCE", "service": "secretlife" }
+      ],
+      "ratelimits": [
+        { "name": "RL_AUTH", "namespace_id": "3001", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RL_WRITE", "namespace_id": "3002", "simple": { "limit": 20, "period": 60 } },
+        { "name": "RL_API", "namespace_id": "3003", "simple": { "limit": 100, "period": 60 } },
+        { "name": "RL_REPORT", "namespace_id": "3004", "simple": { "limit": 30, "period": 60 } }
+      ],
+      "vars": {
+        "APP_ENV": "production",
+        "APP_URL": "https://www.secretlife.lk",
+        "EMAIL_FROM": "Secret Life <orders@mail.secretlife.lk>",
+        "R2_PRIVATE_BUCKET": "secretlife-private",
+        "R2_PUBLIC_BUCKET": "secretlife-public",
+        "STORAGE_DRIVER": "r2",
+        "EMAIL_DRIVER": "resend",
+        "PAYHERE_DRIVER": "http",
+        // Card payments off until PayHere approves the domain; then "live" plus the PAYHERE_* secrets.
+        "PAYHERE_MODE": "disabled"
+      }
+    }
   }
 }

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { ConflictError, GoneError, NotFoundError, RateLimitedError, UnauthorizedError, ValidationError } from "@/server/lib/errors";
+import { ConflictError, GoneError, NotFoundError, UnauthorizedError, ValidationError } from "@/server/lib/errors";
 import { testRequestContext } from "@/tests/setup/test-container";
 import { createTestDb, type TestDb } from "@/tests/setup/test-db";
 import { createProofsHarness, type ProofsHarness } from "./proofs-harness";
@@ -97,10 +97,9 @@ describe("decideByToken", () => {
     expect((await h.c.proofs.decisions.currentForOrder(h.customer, order.number))?.revisionsUsed).toBe(3);
   });
 
-  it("allows 20 decisions per IP in 10 minutes, then 429", async () => {
+  it("keeps no per-IP database counter: flood control is the edge limiter's (guide §10.6)", async () => {
     const rc = testRequestContext(h.customer.actor, { ip: "198.51.100.7" });
-    for (let i = 0; i < 20; i++) await expect(decide("A".repeat(43), "approved", undefined, rc)).rejects.toThrow(NotFoundError);
-    await expect(decide("A".repeat(43), "approved", undefined, rc)).rejects.toThrow(RateLimitedError);
+    for (let i = 0; i < 25; i++) await expect(decide("A".repeat(43), "approved", undefined, rc)).rejects.toThrow(NotFoundError);
   });
 });
 

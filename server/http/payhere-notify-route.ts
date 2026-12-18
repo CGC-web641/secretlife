@@ -28,7 +28,7 @@ async function readForm(request: Request): Promise<URLSearchParams | null | "too
  * 500, so PayHere retries and the event is processed once the database is back.
  */
 export function payhereNotifyRoute(options: Partial<RouteOptions> = {}): (request: Request, context: unknown) => Promise<Response> {
-  return handleRoute({ name: "payhere.notify", ...options }, async (request, c) => {
+  return handleRoute({ name: "payhere.notify", edge: "exempt", ...options }, async (request, c) => {
     const form = await readForm(request);
     if (form === "too_large") return reply(413, "Too large");
     if (form === null) {

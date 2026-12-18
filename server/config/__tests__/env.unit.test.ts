@@ -23,6 +23,8 @@ const PRODUCTION = {
   AUTH_ENCRYPTION_KEY: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
   AUTH_SECRET: "c2VjcmV0LWxpZmUtb3RwLWhtYWMta2V5LWZvci10ZXN0cy0wMQ==",
   ADMIN_ALERT_EMAIL: "owner@secretlife.lk",
+  TURNSTILE_SITE_KEY: "0x4AAAAAAAsitekey",
+  TURNSTILE_SECRET_KEY: "0x4AAAAAAAsecretkey",
 } as const;
 
 function problems(source: Record<string, unknown>): string {
@@ -59,6 +61,27 @@ describe("parseEnv", () => {
   it("refuses PayHere sandbox in production but allows it in staging", () => {
     expect(problems({ ...PRODUCTION, PAYHERE_MODE: "sandbox" })).toContain("PAYHERE_MODE");
     expect(problems({ ...PRODUCTION, APP_ENV: "staging", PAYHERE_MODE: "sandbox" })).toBe("");
+  });
+
+  it("accepts PAYHERE_MODE=disabled in production without any PayHere settings", () => {
+    const { PAYHERE_MERCHANT_ID: _m, PAYHERE_MERCHANT_SECRET: _s, PAYHERE_APP_ID: _a, PAYHERE_APP_SECRET: _as, ...withoutPayHere } = PRODUCTION;
+    expect(problems({ ...withoutPayHere, PAYHERE_MODE: "disabled", PAYHERE_DRIVER: "fake" })).toBe("");
+    expect(problems({ ...withoutPayHere, PAYHERE_MODE: "disabled" })).toBe("");
+    expect(problems({ ...withoutPayHere, PAYHERE_MODE: "live" })).toContain("PAYHERE_MERCHANT_SECRET is required");
+  });
+
+  it("requires the Turnstile keys when deployed, and both together everywhere", () => {
+    const { TURNSTILE_SITE_KEY: _site, TURNSTILE_SECRET_KEY: _secret, ...withoutKeys } = PRODUCTION;
+    expect(problems(withoutKeys)).toContain("TURNSTILE_SECRET_KEY is required");
+    expect(problems({ ...withoutKeys, APP_ENV: "staging" })).toContain("TURNSTILE_SITE_KEY is required");
+    expect(problems({ TURNSTILE_SITE_KEY: "0x4AAAAAAAsitekey" })).toContain("must be set together");
+    expect(parseEnv({}).TURNSTILE_SECRET_KEY).toBeUndefined();
+  });
+
+  it("refuses Cloudflare's Turnstile test keys in production but allows them in staging", () => {
+    const testKeys = { TURNSTILE_SITE_KEY: "1x00000000000000000000AA", TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA" };
+    expect(problems({ ...PRODUCTION, ...testKeys })).toContain("test keys");
+    expect(problems({ ...PRODUCTION, ...testKeys, APP_ENV: "staging" })).toBe("");
   });
 
   it("refuses a non-https APP_URL when deployed", () => {

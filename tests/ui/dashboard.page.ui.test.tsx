@@ -72,6 +72,13 @@ describe("Admin dashboard", () => {
     expect(within(rows[0] as HTMLElement).getByRole("rowheader").textContent).toBe("Dec 10");
   });
 
+  it("shows the Security tiles when the counters are passed", () => {
+    render(<DashboardView data={BASE} security={{ rateLimited24h: 1234, otpSentLastHour: 7 }} />);
+    const section = screen.getByRole("region", { name: "Security" });
+    expect(section.textContent).toContain("Requests rate-limited1234");
+    expect(section.textContent).toContain("Codes emailed7");
+  });
+
   it("marks the selected period in the range picker", () => {
     render(<DashboardView data={OWNER} />);
     const nav = screen.getByRole("navigation", { name: "Reporting period" });

@@ -12,8 +12,6 @@ paths:
   - "app/(checkout)/**"
   - "app/order/**"
   - "app/proof/**"
-  - "features/checkout/**"
-  - "features/uploads/**"
 ---
 
 # Legal and Standards Compliance (Sri Lanka)

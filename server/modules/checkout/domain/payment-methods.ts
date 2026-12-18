@@ -25,12 +25,15 @@ export interface PaymentMethodHandler {
 
 const successPage = (order: PlacedOrder): CheckoutNext => ({ type: "redirect", url: `/checkout/success?order=${order.number}` });
 
-/** Card: PayHere's hosted page (the payments module builds the form). Always available. */
+/** Card: PayHere's hosted page (the payments module builds the form). Off when PAYHERE_MODE=disabled. */
 export class CardPaymentHandler implements PaymentMethodHandler {
   readonly method = "card";
-  constructor(private readonly payments: CardPaymentStarter) {}
+  constructor(
+    private readonly payments: CardPaymentStarter,
+    private readonly available: boolean,
+  ) {}
   isEnabled(): boolean {
-    return true;
+    return this.available;
   }
   expiresAt(now: Date, settings: CheckoutSettings): Date {
     return new Date(now.getTime() + settings.unpaidExpiryHours.card * HOUR_MS);
@@ -70,6 +73,11 @@ export class PaymentMethodRegistry {
       throw new ValidationError(undefined, { paymentMethod: ["This payment method isn't available right now. Please choose another."] });
     }
     return handler;
+  }
+
+  /** The methods the shop offers right now, in display order. */
+  available(settings: CheckoutSettings): PaymentMethod[] {
+    return this.handlers.filter((h) => h.isEnabled(settings)).map((h) => h.method);
   }
 
   get(method: PaymentMethod): PaymentMethodHandler {

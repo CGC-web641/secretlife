@@ -44,6 +44,11 @@ describe("register", () => {
     expect(await h.auditActions()).toContain("customer.registered");
   });
 
+  it("counts each code sent for the OTP-spike alert, in memory (no database write per send)", async () => {
+    await h.c.customers.registration.register(h.rc(), h.registerInput());
+    expect(h.c.ports.securityCounters.takeDue(Number.MAX_SAFE_INTEGER)).toEqual({ otp_sent: 1 });
+  });
+
   it("leaves marketing off unless the box is ticked", async () => {
     await h.c.customers.registration.register(h.rc(), h.registerInput());
     const [customer] = await db().select().from(customers);
@@ -87,10 +92,10 @@ describe("register", () => {
     await expect(h.c.customers.registration.register(h.rc(undefined, { ip: "198.51.100.7" }), h.registerInput({ email: "n9@example.test" }))).resolves.toBeDefined();
   });
 
-  it("requires a valid Turnstile token when the bot check is enabled", async () => {
-    const guarded = createCustomerHarness(testDb.db, { human: new FakeHumanVerifier("good-token") });
-    await expect(guarded.c.customers.registration.register(guarded.rc(), guarded.registerInput())).rejects.toBeInstanceOf(ValidationError);
-    await expect(guarded.c.customers.registration.register(guarded.rc(), guarded.registerInput({ turnstileToken: "forged" }))).rejects.toBeInstanceOf(ValidationError);
-    await expect(guarded.c.customers.registration.register(guarded.rc(), guarded.registerInput({ turnstileToken: "good-token" }))).resolves.toBeDefined();
+  it("does no bot check itself: Turnstile runs in runAction before any database work", async () => {
+    const human = new FakeHumanVerifier("good-token");
+    const guarded = createCustomerHarness(testDb.db, { human });
+    await expect(guarded.c.customers.registration.register(guarded.rc(), guarded.registerInput())).resolves.toBeDefined();
+    expect(human.calls).toHaveLength(0);
   });
 });

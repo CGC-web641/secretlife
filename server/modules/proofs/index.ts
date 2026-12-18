@@ -15,7 +15,7 @@ import { ProofNotesReader } from "./proof-notes";
 import { ProofReminderService } from "./proof-reminder.service";
 
 // Public surface of the proofs module (prompt 10). Other code imports only from here.
-export { PROOF_DECISION_RATE_LIMIT, ProofDecisionService } from "./proof-decision.service";
+export { ProofDecisionService } from "./proof-decision.service";
 export { PROOF_LINK_TTL_MS, proofLink, ProofSendingService } from "./proof-sending.service";
 export { ProofStaffRecorder } from "./proof-staff-recorder";
 export { ProofNotesReader } from "./proof-notes";

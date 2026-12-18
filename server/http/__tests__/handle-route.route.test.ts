@@ -23,7 +23,7 @@ const request = (): Request => new Request("https://secretlife.lk/api/order/secr
 
 describe("handleRoute", () => {
   it("returns the handler's response with the request id", async () => {
-    const GET = handleRoute({ name: "test", createContainer: () => c }, async () => jsonResponse({ hello: "world" }));
+    const GET = handleRoute({ name: "test", edge: "api", createContainer: () => c }, async () => jsonResponse({ hello: "world" }));
     const response = await GET(request(), {});
     expect(response.status).toBe(200);
     expect(response.headers.get("X-Request-Id")).toBe(c.rc.requestId);
@@ -31,14 +31,14 @@ describe("handleRoute", () => {
   });
 
   it("works with responses whose headers are immutable", async () => {
-    const GET = handleRoute({ name: "test", createContainer: () => c }, async () => Response.redirect("https://secretlife.lk/", 303));
+    const GET = handleRoute({ name: "test", edge: "api", createContainer: () => c }, async () => Response.redirect("https://secretlife.lk/", 303));
     const response = await GET(request(), {});
     expect(response.status).toBe(303);
     expect(response.headers.get("X-Request-Id")).toBe(c.rc.requestId);
   });
 
   it("maps expected errors and logs them at info without the path", async () => {
-    const GET = handleRoute({ name: "order-status", createContainer: () => c }, async () => {
+    const GET = handleRoute({ name: "order-status", edge: "api", createContainer: () => c }, async () => {
       throw new NotFoundError();
     });
     const response = await GET(request(), {});
@@ -51,7 +51,7 @@ describe("handleRoute", () => {
   });
 
   it("hides unexpected errors behind a 500 and logs them at error", async () => {
-    const GET = handleRoute({ name: "test", createContainer: () => c }, async () => {
+    const GET = handleRoute({ name: "test", edge: "api", createContainer: () => c }, async () => {
       throw new Error("db password wrong");
     });
     const response = await GET(request(), {});
@@ -62,7 +62,7 @@ describe("handleRoute", () => {
 
   it("returns 500 with a fallback request id when the container can't be built", async () => {
     const lines = vi.spyOn(console, "log").mockImplementation(() => {});
-    const GET = handleRoute({ name: "test", createContainer: () => {
+    const GET = handleRoute({ name: "test", edge: "api", createContainer: () => {
       throw new Error("Invalid configuration: DATABASE_URL is required");
     } }, async () => jsonResponse({}));
     const response = await GET(request(), {});
@@ -74,15 +74,15 @@ describe("handleRoute", () => {
   it("disposes the container after the response is built, even on errors", async () => {
     const dispose = vi.fn(async () => {});
     const container = { ...c, dispose };
-    await handleRoute({ name: "ok", createContainer: () => container }, async () => jsonResponse({}))(request(), {});
-    await handleRoute({ name: "fail", createContainer: () => container }, async () => {
+    await handleRoute({ name: "ok", edge: "api", createContainer: () => container }, async () => jsonResponse({}))(request(), {});
+    await handleRoute({ name: "fail", edge: "api", createContainer: () => container }, async () => {
       throw new NotFoundError();
     })(request(), {});
     expect(dispose).toHaveBeenCalledTimes(2);
   });
 
   it("rate limits through the shared limiter", async () => {
-    const GET = handleRoute({ name: "limited", createContainer: () => c }, async (_req, container) => {
+    const GET = handleRoute({ name: "limited", edge: "api", createContainer: () => c }, async (_req, container) => {
       await container.enforceRateLimit("test:ip", { limit: 1, windowSeconds: 60 });
       return jsonResponse({});
     });

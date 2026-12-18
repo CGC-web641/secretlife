@@ -2,9 +2,29 @@
 
 Every endpoint follows the API contract in `APP_SECURITY_GUIDELINES.md` (API-1…API-12). Add a row whenever you add a route or server action.
 
+## Edge budgets and Turnstile (prompt 17, ADR 0023)
+
+Before anything else, every server action and route handler passes the **edge limiter** (Workers Rate Limiting bindings, keyed by `CF-Connecting-IP`; guide §10.2). A rejection is `429` with `Retry-After: 60`, and is counted rather than logged.
+
+| Group | Budget | Used by |
+|---|---|---|
+| `auth` | 10 / min per IP | sign-up, login, code checks and resends, password reset and change, email change, all staff sign-in steps |
+| `write` | 20 / min per IP | create order, payment retry, bank slip, upload sign |
+| `api` | 100 / min per IP | **default** for every other action and route |
+| `report` | 30 / min per IP | `POST /api/csp-report` |
+| `exempt` | none | only `POST /api/payhere/notify` (md5sig) and `POST /api/cron/[job]` (bearer secret) |
+
+**Turnstile** (`human: true`, verified in `runAction` before the session lookup and any query; failure → `HUMAN_CHECK_FAILED`): customer `registerAction`, `loginAction`, `resendVerifyCodeAction`, `resendResetCodeAction`, `requestPasswordResetAction`; staff `loginAction`, `requestPasswordResetAction`. Never on checkout.
+
+The per-route "Rate limit" columns below list the **extra** Postgres counters that run after the edge budget.
+
+| Method | Path | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
+|---|---|---|---|---|---|---|---|
+| POST | `/api/csp-report` | public (browsers report anonymously) | no (browsers send no usable origin) | edge `report` | 8 KiB (413) | `no-store` | `application/reports+json`, `application/csp-report` or `application/json`; other types 415, bad JSON 400. Stores cleaned, deduplicated directive/URL pairs (no query strings or tokens) and alerts the owner once per new directive. 204. GET, PUT, PATCH and DELETE answer 405. |
+
 | Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
 |---|---|---|---|---|---|---|---|
-| GET | `/api/health` | public | n/a (read) | 60/min per IP | none | `private, no-store` | `{ status, checks: { database }, time }`; 200 ok, 503 degraded. Built with `handleRoute`. |
+| GET | `/api/health` | public | n/a (read) | edge `api` (100/min per IP) | none | `private, no-store` | `{ status, checks: { database }, time }`; 200 ok, 503 degraded. Built with `handleRoute`. |
 
 ## Staff auth (prompt 03)
 
@@ -34,8 +54,8 @@ Storefront actions go through `performCustomerAction` (`server/http/next-custome
 
 | Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
 |---|---|---|---|---|---|---|---|
-| GET | `/api/account/me` | public (customer cookie) | n/a (read) | 120/min per IP | none | `private, no-store` | `{ signedIn:false }` or `{ signedIn:true, firstName }` for the header menu, so storefront pages stay static. Built with `handleRoute`. |
-| ACTION | `registerAction` (`/register`) | public | yes | 5 / h per IP; codes: 5 / h per email, 20 / h per IP; optional Turnstile (off, `TODO(client)`) | 16 KiB | no-store | Same answer for new and existing emails (the existing address gets an "already have an account" email). Sets the pending cookie. |
+| GET | `/api/account/me` | public (customer cookie) | n/a (read) | edge `api` | none | `private, no-store` | `{ signedIn:false }` or `{ signedIn:true, firstName }` for the header menu, so storefront pages stay static. Built with `handleRoute`. |
+| ACTION | `registerAction` (`/register`) | public | yes | edge `auth` + **Turnstile**; 5 / h per IP; codes: 5 / h per email, 20 / h per IP | 16 KiB | no-store | Same answer for new and existing emails (the existing address gets an "already have an account" email). Sets the pending cookie. |
 | ACTION | `verifyEmailAction` (`/verify-email`) | pending ticket + code | yes | 5 wrong codes per code; 50 checks / h per IP | 16 KiB | no-store | Creates the session (new id), clears the pending cookie, redirects to `returnTo`. |
 | ACTION | `resendVerifyCodeAction` / `resendResetCodeAction` | pending ticket | yes | 60 s cooldown from the ticket; 5 / h per email; 20 / h per IP | 16 KiB | no-store | Returns when the next resend unlocks (countdown). Same behaviour with or without an account. |
 | ACTION | `loginAction` (`/login`) | public (password) | yes | 5 / 15 min per email+IP; 30 / h per IP | 16 KiB | no-store | Same message for every failure. Unverified accounts get a fresh code and go to `/verify-email`. |
@@ -63,7 +83,7 @@ Storefront actions go through `performCustomerAction` (`server/http/next-custome
 
 | Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
 |---|---|---|---|---|---|---|---|
-| ACTION | `getQuote` (`/checkout`) | public | yes | 60 / min per IP | 16 KiB | no-store | Strict `QuoteInput` (`productId`, `sizeId`, `colourId`, `qty` 1–10 per item; up to 50 items and 10 extra codes). It never accepts prices. Returns the engine's breakdown plus the prices it used. An unavailable product, size, colour or extra gives `VALIDATION` with `items.<i>.<field>` / `addOnCodes.<i>` paths. |
+| ACTION | `getQuote` (`/checkout`) | public | yes | edge `api` | 16 KiB | no-store | Strict `QuoteInput` (`productId`, `sizeId`, `colourId`, `qty` 1–10 per item; up to 50 items and 10 extra codes). It never accepts prices. Returns the engine's breakdown plus the prices it used. An unavailable product, size, colour or extra gives `VALIDATION` with `items.<i>.<field>` / `addOnCodes.<i>` paths. |
 
 ## Catalogue and store options (prompt 04)
 
@@ -104,9 +124,9 @@ Checkout needs a **verified customer session** (no guest checkout). The actions 
 
 | Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
 |---|---|---|---|---|---|---|---|
-| ACTION | `validateCart` (`/checkout`, step 1) | customer | yes | 30 / min per customer | 64 KiB | no-store | Per line: `unavailable` (product, size, colour), `missing_photos`, `price_changed { oldUnit, newUnit }` (a warning only; the browser's price is never charged). |
-| ACTION | `createOrder` (`/checkout`, step 3) | verified customer | yes | 10 / h per IP, 10 / h per customer, 5 / h per phone; Turnstile when `turnstile_enabled` | 64 KiB | no-store | Strict `CreateOrderInput` (`shared/schemas/checkout.ts`): no price or total anywhere. One transaction: quote, snapshots, photos moved from the `__Host-sl_cart` cart, order + items + photos + add-ons, `order.created` event and audit row, `order.received` outbox message, then the payment method's next step. The same `idempotencyKey` returns the same order (another customer's key: 409). Clears the cart cookie on success. Returns `{ orderNumber, method, next }`. |
-| GET | `/api/account/orders/[number]/status` | customer (owner only; another customer's order or an unknown number: 404; no session: 401) | n/a (read) | 60 / min per IP | none | `private, no-store` | `{ data: { paymentStatus, stage } }` for the return page's polling. POST, PUT, PATCH and DELETE answer 405 (`Allow: GET`). |
+| ACTION | `validateCart` (`/checkout`, step 1) | customer | yes | edge `api` | 64 KiB | no-store | Per line: `unavailable` (product, size, colour), `missing_photos`, `price_changed { oldUnit, newUnit }` (a warning only; the browser's price is never charged). |
+| ACTION | `createOrder` (`/checkout`, step 3) | verified customer | yes | edge `write`; 10 / h per IP, 10 / h per customer, 5 / h per phone (no Turnstile: guide §10.3) | 64 KiB | no-store | Strict `CreateOrderInput` (`shared/schemas/checkout.ts`): no price or total anywhere. One transaction: quote, snapshots, photos moved from the `__Host-sl_cart` cart, order + items + photos + add-ons, `order.created` event and audit row, `order.received` outbox message, then the payment method's next step. The same `idempotencyKey` returns the same order (another customer's key: 409). Clears the cart cookie on success. Returns `{ orderNumber, method, next }`. |
+| GET | `/api/account/orders/[number]/status` | customer (owner only; another customer's order or an unknown number: 404; no session: 401) | n/a (read) | edge `api` | none | `private, no-store` | `{ data: { paymentStatus, stage } }` for the return page's polling. POST, PUT, PATCH and DELETE answer 405 (`Allow: GET`). |
 
 **Pages:** `/checkout` (verified customer; pre-fills the account name, email, default address and the last order's phone; "Load sample cart" only outside production) and `/checkout/success?order=<number>` (owner only, 404 otherwise; `noindex`, `no-referrer`; bank details and the slip link for bank transfers).
 
@@ -138,8 +158,8 @@ Staff actions live in `app/admin/(panel)/orders/actions.ts` (`performAction`). C
 |---|---|---|---|---|---|---|---|
 | ACTION | `sendProofAction` | staff (designer, owner) | yes | none | 16 KiB | no-store | The order must be in `designing` (409 otherwise). The `uploadId` must be a verified proof upload owned by the order. The message is 10–1000 chars, and the channel is `whatsapp` or `email`. Images get a watermarked WebP preview (max 1600 px); PDFs get no preview. Creates version n+1 with a new token valid 30 days, moves the order `designing → proof_sent` and queues `proof.sent` (with the token encrypted). Returns `{ proofId, version, expiresAt, whatsappUrl }`. |
 | ACTION | `listProofsAction` | staff | yes | none | 16 KiB | no-store | Every version for an order, newest first: message, decision, who decided, the note, `replaced`, and a 10-minute preview link. |
-| ACTION | `decideProofAction(token, input)` | customer (the order's owner) | yes | 20 / 10 min per IP | 16 KiB | no-store | `{ decision: "approved" }`, or `{ decision: "changes_requested", note }` with a note of 10–1000 chars. Only the latest pending version of an order in `proof_sent`. Replaced or already decided → 409, expired → 410, someone else's or an unknown link → 404. Records the time and IP. Approved → `production`, changes → `designing`. Queues `proof.approved` / `proof.changes_requested`, plus `alert.proof_extra_revision` once the free revisions are used up. |
-| ACTION | `decideOrderProofAction(number, input)` | customer (the order's owner) | yes | 20 / 10 min per IP | 16 KiB | no-store | The same decision on the order's latest proof, from the account area. No proof yet → 409. |
+| ACTION | `decideProofAction(token, input)` | customer (the order's owner) | yes | edge `api` | 16 KiB | no-store | `{ decision: "approved" }`, or `{ decision: "changes_requested", note }` with a note of 10–1000 chars. Only the latest pending version of an order in `proof_sent`. Replaced or already decided → 409, expired → 410, someone else's or an unknown link → 404. Records the time and IP. Approved → `production`, changes → `designing`. Queues `proof.approved` / `proof.changes_requested`, plus `alert.proof_extra_revision` once the free revisions are used up. |
+| ACTION | `decideOrderProofAction(number, input)` | customer (the order's owner) | yes | edge `api` | 16 KiB | no-store | The same decision on the order's latest proof, from the account area. No proof yet → 409. |
 
 `recordChangesAction` and `recordApprovalAction` (prompt 09) now also mark the latest pending proof as decided by staff, in the same transaction, with the staff note as evidence.
 
@@ -186,7 +206,7 @@ Jobs run from Cloudflare cron triggers (`worker/index.ts` → `scheduled()` → 
 
 | Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
 |---|---|---|---|---|---|---|---|
-| POST | `/api/cron/[job]` | `Authorization: Bearer <CRON_SECRET>`, compared in constant time | **no** (server-to-server; bearer instead) | 30 / min per IP, counted before the secret check | no body read | `no-store` | **404 unless `CRON_HTTP_ENABLED=true`.** Missing or wrong bearer (or no secret configured) → 401. Unknown job → 404. Runs the job as the system actor exactly like a cron trigger; answers `{ job, status, stats, error }` (500 when the job failed, 200 for succeeded or skipped). GET, PUT, PATCH and DELETE answer 405 (`Allow: POST`). |
+| POST | `/api/cron/[job]` | `Authorization: Bearer <CRON_SECRET>`, compared in constant time | **no** (server-to-server; bearer instead) | **none** (edge `exempt`: cron callers are never throttled, guide §10.1) | no body read | `no-store` | **404 unless `CRON_HTTP_ENABLED=true`.** Missing or wrong bearer (or no secret configured) → 401. Unknown job → 404. Runs the job as the system actor exactly like a cron trigger; answers `{ job, status, stats, error }` (500 when the job failed, 200 for succeeded or skipped). GET, PUT, PATCH and DELETE answer 405 (`Allow: POST`). |
 | ACTION | `runJobAction` (`/admin/settings/jobs`) | owner | yes | none | 16 KiB | no-store | Strict `RunJobInput` `{ job }` (one of the 8 names). Audited `job.run_requested` before the run, then the job runs as the system (the lock applies: a run already going → `skipped`). `notifies: true`. |
 
 **Pages:** `/admin/settings/jobs` (`requireAdminPage(["owner"])`) lists each job with its schedule in Colombo time and UTC cron, its last run (status, start, counters, error) and "Run now". The owner's header menu links to it.
@@ -225,3 +245,111 @@ Public, anonymous, read-only. No same-origin check (GET only), no rate limit bey
 | PROXY | every path except `_next/static`, `_next/image`, `favicon.ico` (`proxy.ts`) | n/a | n/a | none | none | n/a | Production only: a request not on the canonical origin (apex, `*.workers.dev`, plain http) → **one** 308 to `https://www.secretlife.lk` + path + query (`/api/*` excluded so webhooks keep their URL). `X-Robots-Tag: noindex, nofollow` on every response outside production, and in production on `/admin`, `/checkout`, `/cart`, `/account`, `/proof`, `/order`, `/api` and the sign-in pages. Not an authorization layer. |
 
 Slug redirects (renamed or archived products and categories) stay in the pages: `settle()` answers a permanent **308** in one hop.
+
+## Generated inventory
+
+<!-- route-inventory:start (generated by `npm run routes:write`; do not edit) -->
+
+### Route handlers (12)
+
+| Path | Methods | Guard | Edge | Schema |
+|---|---|---|---|---|
+| `/api/account/me` | GET | public: says only whether a customer is signed in (and the first name), from the customer cookie | `api` | n/a (no body) |
+| `/api/account/orders/[number]/status` | GET | customer session; the order must be the caller's (OrderStatusService.getStatus) | `api` | n/a (no body) |
+| `/api/admin/uploads/complete` | POST | staff session (staff cookie only); UploadCompletionService authorizes by purpose | `operation === "sign" ? "write" : "api"` | CompleteUploadInput |
+| `/api/admin/uploads/sign` | POST | staff session (staff cookie only); UploadRequestService authorizes by purpose | `operation === "sign" ? "write" : "api"` | RequestUploadInput |
+| `/api/cron/[job]` | POST | Authorization: Bearer CRON_SECRET (constant-time); 404 unless CRON_HTTP_ENABLED | `exempt` | none (no body is read; the job name is checked against JOB_NAMES) |
+| `/api/csp-report` | POST | public: browsers send CSP violation reports anonymously | `report` | ReportingApi / LegacyReport (lenient on purpose: browsers add fields; only three are kept, cleaned) |
+| `/api/health/deep` | GET | Authorization: Bearer CRON_SECRET (constant-time), for the external uptime monitor | `api` | n/a (no body) |
+| `/api/health` | GET | public: uptime check; answers only ok/degraded | `api` | n/a (no body) |
+| `/api/payhere/notify` | POST | PayHere md5sig, verified before any work (payments module) | `exempt` | NotifySchema |
+| `/api/uploads/complete` | POST | customer session or the signed cart cookie; UploadCompletionService checks ownership | `operation === "sign" ? "write" : "api"` | CompleteUploadInput |
+| `/api/uploads/sign` | POST | customer session or the signed cart cookie; UploadRequestService checks ownership | `operation === "sign" ? "write" : "api"` | RequestUploadInput |
+| `/feeds/products.xml` | GET | public: the product feed for Google Merchant Center and Meta | `none (cached)` | n/a (no body) |
+
+### Server actions (80)
+
+| Action | Auth | Edge | Schema | Turnstile | File |
+|---|---|---|---|---|---|
+| `payments.retry` | customer | `write` | `RetryPaymentInput` |  | `app/(checkout)/checkout/actions.ts` |
+| `customer.register` | public | `auth` | `RegisterInput` | yes | `app/(store)/(customer-auth)/actions.ts` |
+| `customer.verify_email` | public | `auth` | `OtpCodeInput` |  | `app/(store)/(customer-auth)/actions.ts` |
+| `customer.verify_email.resend` | public | `auth` | `EmptyInput` | yes | `app/(store)/(customer-auth)/actions.ts` |
+| `customer.password.resend` | public | `auth` | `EmptyInput` | yes | `app/(store)/(customer-auth)/actions.ts` |
+| `customer.login` | public | `auth` | `LoginInput` | yes | `app/(store)/(customer-auth)/actions.ts` |
+| `customer.password.reset_request` | public | `auth` | `EmailInput` | yes | `app/(store)/(customer-auth)/actions.ts` |
+| `customer.password.reset` | public | `auth` | `ResetPasswordInput` |  | `app/(store)/(customer-auth)/actions.ts` |
+| `customer.logout` | public | `api` | `EmptyInput` |  | `app/(store)/(customer-auth)/actions.ts` |
+| `customer.profile.name` | customer | `api` | `UpdateNameInput` |  | `app/(store)/account/actions.ts` |
+| `customer.email.change_request` | customer | `auth` | `EmailChangeInput` |  | `app/(store)/account/actions.ts` |
+| `customer.email.change_confirm` | customer | `auth` | `ConfirmEmailChangeInput` |  | `app/(store)/account/actions.ts` |
+| `customer.password.change` | customer | `auth` | `ChangePasswordInput` |  | `app/(store)/account/actions.ts` |
+| `customer.address.add` | customer | `api` | `AddressInput` |  | `app/(store)/account/actions.ts` |
+| `customer.address.update` | customer | `api` | `UpdateAddressInput` |  | `app/(store)/account/actions.ts` |
+| `customer.address.remove` | customer | `api` | `AddressIdInput` |  | `app/(store)/account/actions.ts` |
+| `customer.address.default` | customer | `api` | `AddressIdInput` |  | `app/(store)/account/actions.ts` |
+| `customer.session.revoke` | customer | `api` | `SessionIdInput` |  | `app/(store)/account/actions.ts` |
+| `customer.logout_all` | customer | `api` | `EmptyInput` |  | `app/(store)/account/actions.ts` |
+| `customer.consent.marketing` | customer | `api` | `MarketingConsentInput` |  | `app/(store)/account/actions.ts` |
+| `customer.privacy.export` | customer | `api` | `EmptyInput` |  | `app/(store)/account/actions.ts` |
+| `customer.privacy.delete` | customer | `api` | `DeleteAccountInput` |  | `app/(store)/account/actions.ts` |
+| `payments.submit_slip` | customer | `write` | `SubmitBankSlipInput` |  | `app/(store)/account/actions.ts` |
+| `proofs.decide` | customer | `api` | `ProofTokenDecisionInput` |  | `app/(store)/proof/actions.ts` |
+| `proofs.decide_for_order` | customer | `api` | `ProofOrderDecisionInput` |  | `app/(store)/proof/actions.ts` |
+| `admin.login` | public | `auth` | `LoginInput` | yes | `app/admin/(auth)/actions.ts` |
+| `admin.mfa.totp` | public | `auth` | `TotpCodeInput` |  | `app/admin/(auth)/actions.ts` |
+| `admin.mfa.recovery` | public | `auth` | `RecoveryCodeInput` |  | `app/admin/(auth)/actions.ts` |
+| `admin.mfa.enrol` | public | `auth` | `TotpCodeInput` |  | `app/admin/(auth)/actions.ts` |
+| `admin.invite.accept` | public | `auth` | `AcceptInviteInput` |  | `app/admin/(auth)/actions.ts` |
+| `admin.password.reset_request` | public | `auth` | `PasswordResetRequestInput` | yes | `app/admin/(auth)/actions.ts` |
+| `admin.password.reset` | public | `auth` | `ResetPasswordInput` |  | `app/admin/(auth)/actions.ts` |
+| `admin.logout` | public | `api` | `EmptyInput` |  | `app/admin/(auth)/actions.ts` |
+| `catalog.category.create` | staff | `api` | `CreateCategoryInput` |  | `app/admin/(panel)/categories/actions.ts` |
+| `catalog.category.update` | staff | `api` | `UpdateCategoryInput` |  | `app/admin/(panel)/categories/actions.ts` |
+| `catalog.category.reorder` | staff | `api` | `ReorderInput` |  | `app/admin/(panel)/categories/actions.ts` |
+| `catalog.category.set_visibility` | staff | `api` | `SetVisibilityInput` |  | `app/admin/(panel)/categories/actions.ts` |
+| `catalog.category.set_featured` | staff | `api` | `SetFeaturedInput` |  | `app/admin/(panel)/categories/actions.ts` |
+| `catalog.category.delete` | staff | `api` | `IdInput` |  | `app/admin/(panel)/categories/actions.ts` |
+| `customers.set_disabled` | staff | `api` | `SetCustomerDisabledInput` |  | `app/admin/(panel)/customers/actions.ts` |
+| `customers.export_data` | staff | `api` | `AdminCustomerIdInput` |  | `app/admin/(panel)/customers/actions.ts` |
+| `customers.delete` | staff | `api` | `AdminDeleteCustomerInput` |  | `app/admin/(panel)/customers/actions.ts` |
+| `messages.list` | staff | `api` | `MessageListInput` |  | `app/admin/(panel)/messages/actions.ts` |
+| `messages.retry` | staff | `api` | `RetryMessageInput` |  | `app/admin/(panel)/messages/actions.ts` |
+| `settings.size.save` | staff | `api` | `SaveFrameSizeInput` |  | `app/admin/(panel)/options/actions.ts` |
+| `settings.colour.save` | staff | `api` | `SaveFrameColourInput` |  | `app/admin/(panel)/options/actions.ts` |
+| `settings.add_on.save` | staff | `api` | `SaveAddOnInput` |  | `app/admin/(panel)/options/actions.ts` |
+| `settings.option.delete` | staff | `api` | `DeleteOptionInput` |  | `app/admin/(panel)/options/actions.ts` |
+| `uploads.download_url` | staff | `api` | `DownloadUrlInput` |  | `app/admin/(panel)/orders/actions.ts` |
+| `payments.verify_bank` | staff | `api` | `VerifyBankPaymentInput` |  | `app/admin/(panel)/orders/actions.ts` |
+| `payments.refund` | staff | `api` | `RefundInput` |  | `app/admin/(panel)/orders/actions.ts` |
+| `payments.retry_retrieval` | staff | `api` | `StaffOrderInput` |  | `app/admin/(panel)/orders/actions.ts` |
+| `orders.list` | staff | `api` | `ListOrdersInput` |  | `app/admin/(panel)/orders/actions.ts` |
+| `orders.get` | staff | `api` | `OrderIdInput` |  | `app/admin/(panel)/orders/actions.ts` |
+| `orders.start_design` | staff | `api` | `OrderIdInput` |  | `app/admin/(panel)/orders/actions.ts` |
+| `orders.record_changes` | staff | `api` | `RecordChangesInput` |  | `app/admin/(panel)/orders/actions.ts` |
+| `orders.record_approval` | staff | `api` | `RecordApprovalInput` |  | `app/admin/(panel)/orders/actions.ts` |
+| `orders.toggle_check` | staff | `api` | `ProductionCheckInput` |  | `app/admin/(panel)/orders/actions.ts` |
+| `orders.ship` | staff | `api` | `ShipInput` |  | `app/admin/(panel)/orders/actions.ts` |
+| `orders.cancel` | staff | `api` | `CancelOrderInput` |  | `app/admin/(panel)/orders/actions.ts` |
+| `orders.add_note` | staff | `api` | `InternalNoteInput` |  | `app/admin/(panel)/orders/actions.ts` |
+| `orders.photo_zip` | staff | `api` | `OrderIdInput` |  | `app/admin/(panel)/orders/actions.ts` |
+| `orders.export_csv` | staff | `api` | `ExportOrdersInput` |  | `app/admin/(panel)/orders/actions.ts` |
+| `proofs.send` | staff | `api` | `SendProofInput` |  | `app/admin/(panel)/orders/actions.ts` |
+| `proofs.list` | staff | `api` | `ProofListInput` |  | `app/admin/(panel)/orders/actions.ts` |
+| `catalog.product.save` | staff | `api` | `SaveProductInput` |  | `app/admin/(panel)/products/actions.ts` |
+| `catalog.product.set_status` | staff | `api` | `SetStatusInput` |  | `app/admin/(panel)/products/actions.ts` |
+| `catalog.product.archive` | staff | `api` | `IdInput` |  | `app/admin/(panel)/products/actions.ts` |
+| `catalog.product.duplicate` | staff | `api` | `IdInput` |  | `app/admin/(panel)/products/actions.ts` |
+| `admin.session.revoke` | staff | `api` | `SessionIdInput` |  | `app/admin/(panel)/settings/actions.ts` |
+| `admin.logout_all` | staff | `api` | `EmptyInput` |  | `app/admin/(panel)/settings/actions.ts` |
+| `admin.user.invite` | staff | `api` | `InviteInput` |  | `app/admin/(panel)/settings/actions.ts` |
+| `admin.user.change_role` | staff | `api` | `ChangeRoleInput` |  | `app/admin/(panel)/settings/actions.ts` |
+| `admin.user.disable` | staff | `api` | `UserIdInput` |  | `app/admin/(panel)/settings/actions.ts` |
+| `settings.update_section` | staff | `api` | `UpdateSettingsSectionInput` |  | `app/admin/(panel)/settings/actions.ts` |
+| `audit.export` | staff | `api` | `AuditExportInput` |  | `app/admin/(panel)/settings/actions.ts` |
+| `jobs.run_now` | staff | `api` | `RunJobInput` |  | `app/admin/(panel)/settings/actions.ts` |
+| `checkout.createOrder` | customer | `write` | `CreateOrderInput` |  | `server/http/checkout-actions.ts` |
+| `checkout.validateCart` | customer | `api` | `ValidateCartInput` |  | `server/http/checkout-actions.ts` |
+| `pricing.getQuote` | public | `api` | `QuoteInput` |  | `server/http/quote-action.ts` |
+
+<!-- route-inventory:end -->

@@ -20,7 +20,7 @@ export interface CartCookieAccess {
  */
 export function createOrderAction(cart: CartCookieAccess): ActionDefinition<typeof CreateOrderInput, CreateOrderResultDto> {
   return {
-    name: "checkout.createOrder", invalidates: INVALIDATES_DASHBOARD, notifies: true,
+    name: "checkout.createOrder", edge: "write", invalidates: INVALIDATES_DASHBOARD, notifies: true,
     schema: CreateOrderInput,
     auth: "customer",
     maxBytes: CREATE_ORDER_MAX_BYTES,

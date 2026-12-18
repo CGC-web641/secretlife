@@ -106,6 +106,27 @@ export const outboxDeadAlert = alertMessage("alert.outbox_dead", z.object({ mess
   path: "/admin/messages?status=dead",
 }));
 
+/** A CSP violation type seen for the first time (prompt 15, SEC-3.3). Directive and blocked host only. */
+export const cspNewDirectiveAlert = alertMessage("alert.csp_new_directive", z.object({ directive: z.string().min(1).max(80), blockedHost: z.string().max(120) }), (p) => ({
+  title: "New kind of Content Security Policy report",
+  facts: `Browsers reported a "${p.directive}" violation for the first time${p.blockedHost ? ` (blocked: ${p.blockedHost})` : ""}. If the site still works, this is likely a browser extension; if not, the policy may need a new source before it is enforced.`,
+  path: "/admin/settings#security",
+}));
+
+/** Rate-limit rejections above the flood threshold (prompt 17 step 5). Counts only. */
+export const floodAlert = alertMessage("security.flood", z.object({ rejected: z.number().int().positive(), minutes: z.number().int().positive() }), (p) => ({
+  title: "Possible bot flood",
+  facts: `${p.rejected} requests were rate-limited in the last ${p.minutes} minutes. Check Cloudflare → Security → Events and add a WAF rule for the pattern you see.`,
+  path: "/admin",
+}));
+
+/** Unusually many sign-in code emails (prompt 17 step 5): OTP abuse burns the email quota. */
+export const otpSpikeAlert = alertMessage("security.otp_spike", z.object({ sent: z.number().int().positive(), minutes: z.number().int().positive() }), (p) => ({
+  title: "Spike in sign-in code emails",
+  facts: `${p.sent} verification and reset codes were emailed in the last ${p.minutes} minutes. Check the email provider's sending graph and Cloudflare → Security → Events.`,
+  path: "/admin",
+}));
+
 /** The daily list of orders close to their occasion date (the deadline job). Order numbers only. */
 export const deadlineDigest = defineMessage({
   type: "alert.deadline_digest", audience: "alert",
@@ -131,4 +152,5 @@ export const settlementSummary = defineMessage({
 export const OTHER_MESSAGES = [
   slipSubmitted, proofApproved, proofChangesRequested, adminInvite, adminPasswordReset, accountEmailChanged, accountPasswordChanged,
   loginFailuresAlert, paymentReviewAlert, extraRevisionAlert, outboxDeadAlert, deadlineDigest, settlementSummary,
+  cspNewDirectiveAlert, floodAlert, otpSpikeAlert,
 ] as const;

@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { CheckboxField, Field, FormAlert, FormNotice, SelectField, SubmitButton, type FormAction } from "@/components/ui/form-parts";
+import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 import { SRI_LANKA_DISTRICTS } from "@/shared/districts";
+import type { HumanCheckConfig } from "@/shared/human-check";
 
 const PRIMARY = "btn-primary w-full";
 const PASSWORD_HINT = "At least 12 characters. A short phrase is easy to remember. Common passwords and your email aren't allowed.";
@@ -32,7 +34,7 @@ export function AuthTabs({ active, returnTo }: { active: "login" | "register"; r
   );
 }
 
-export function LoginForm({ action, returnTo, notice }: { action: FormAction; returnTo: string; notice?: string }) {
+export function LoginForm({ action, returnTo, notice, humanCheck }: { action: FormAction; returnTo: string; notice?: string; humanCheck?: HumanCheckConfig | null }) {
   const [state, formAction, pending] = useActionState(action, null);
   return (
     <form action={formAction} className="space-y-4" noValidate>
@@ -41,13 +43,14 @@ export function LoginForm({ action, returnTo, notice }: { action: FormAction; re
       <input type="hidden" name="returnTo" value={returnTo} />
       <Field name="email" label="Email" type="email" autoComplete="email" state={state} autoFocus />
       <Field name="password" label="Password" type="password" autoComplete="current-password" state={state} />
+      <TurnstileWidget config={humanCheck} resetKey={state} />
       <SubmitButton pending={pending} className={PRIMARY}>Sign in</SubmitButton>
       <p className="text-center text-sm"><Link href="/forgot-password" className="link-underline">Forgot your password?</Link></p>
     </form>
   );
 }
 
-export function RegisterForm({ action, returnTo, marketingText }: { action: FormAction; returnTo: string; marketingText: string }) {
+export function RegisterForm({ action, returnTo, marketingText, humanCheck }: { action: FormAction; returnTo: string; marketingText: string; humanCheck?: HumanCheckConfig | null }) {
   const [state, formAction, pending] = useActionState(action, null);
   return (
     <form action={formAction} className="space-y-4" noValidate>
@@ -69,6 +72,7 @@ export function RegisterForm({ action, returnTo, marketingText }: { action: Form
         <Link href="/pages/privacy" className="link-underline" target="_blank">Privacy Policy</Link>.
       </CheckboxField>
       <CheckboxField name="marketing" state={state}>{marketingText}</CheckboxField>
+      <TurnstileWidget config={humanCheck} resetKey={state} />
       <SubmitButton pending={pending} className={PRIMARY}>Create account</SubmitButton>
     </form>
   );
@@ -87,12 +91,13 @@ export function VerifyEmailForm({ action, returnTo }: { action: FormAction; retu
 }
 
 /** Always moves on to the code screen: the answer never says whether the account exists. */
-export function ForgotPasswordForm({ action }: { action: FormAction }) {
+export function ForgotPasswordForm({ action, humanCheck }: { action: FormAction; humanCheck?: HumanCheckConfig | null }) {
   const [state, formAction, pending] = useActionState(action, null);
   return (
     <form action={formAction} className="space-y-4" noValidate>
       <FormAlert state={state} />
       <Field name="email" label="Email" type="email" autoComplete="email" state={state} autoFocus />
+      <TurnstileWidget config={humanCheck} resetKey={state} />
       <SubmitButton pending={pending} className={PRIMARY}>Send a code</SubmitButton>
       <p className="text-center text-sm"><Link href="/login" className="link-underline">Back to sign in</Link></p>
     </form>

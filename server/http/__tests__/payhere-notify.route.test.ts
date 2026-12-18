@@ -44,6 +44,15 @@ describe("POST /api/payhere/notify", () => {
     expect(h.c.ports.cache.all().tags).toContain("dashboard"); // revenue changed: the overview is purged
   });
 
+  it("is never rate limited or human-checked: PayHere's server must always get through (guide §10.1)", async () => {
+    const { order, attempt } = await h.cardOrder();
+    h.c.ports.edgeLimiter.denyAll();
+    const response = await post(signedNotify({ orderId: attempt.payhereOrderId, amount: attempt.amountStr, statusCode: "2" }).toString());
+    expect(response.status).toBe(200);
+    expect((await h.orderRow(order.id)).paymentStatus).toBe("paid");
+    expect(h.c.ports.edgeLimiter.calls).toHaveLength(0);
+  });
+
   it("needs no origin, cookie or same-site header (the signature authenticates it)", async () => {
     const { order, attempt } = await h.cardOrder();
     const body = signedNotify({ orderId: attempt.payhereOrderId, amount: attempt.amountStr, statusCode: "2" }).toString();

@@ -1,6 +1,5 @@
 import "server-only";
 import type { Clock } from "@/server/adapters/clock";
-import type { HumanVerifier } from "@/server/adapters/human-check/types";
 import type { Random } from "@/server/adapters/random";
 import { enforceRateLimit, type RateLimiter } from "@/server/adapters/rate-limit/types";
 import type { DbOrTx, Tx } from "@/server/db/client";
@@ -15,7 +14,7 @@ import type { Outbox } from "@/server/lib/outbox/outbox";
 import { isUniqueViolation } from "@/server/lib/pg-errors";
 import { parseInput } from "@/server/lib/validation";
 import { CURRENT_TERMS } from "@/shared/legal/terms-versions";
-import { createOrderSchemaAt, type CreateOrderData, type CreateOrderResultDto } from "@/shared/schemas/checkout";
+import { createOrderSchemaAt, type CreateOrderData, type CreateOrderResultDto, type PaymentMethod } from "@/shared/schemas/checkout";
 import { buildOrderItems, itemsSummary, orderTotals } from "./domain/order-builder";
 import type { PaymentMethodHandler, PaymentMethodRegistry } from "./domain/payment-methods";
 import type {
@@ -50,7 +49,6 @@ export interface CreateOrderDeps {
   readonly audit: AuditLog;
   readonly outbox: Outbox;
   readonly rateLimiter: RateLimiter;
-  readonly human: HumanVerifier;
   readonly guard: CustomerGuardPort;
   readonly orders: CheckoutOrderStore;
   readonly catalog: CheckoutCatalog;
@@ -101,7 +99,6 @@ export class CreateOrderService {
     }
     const settings = await this.d.settings.checkoutSettings(this.d.db);
     const handler = this.d.methods.enabled(input.paymentMethod, settings);
-    await this.checkHuman(settings, input, rc);
     const { email } = await this.d.customers.getProfile(rc);
     const placement: Placement = { rc, customerId, input: { ...input, phone: phone.e164 }, handler, settings, email, cart, now };
     let result: CreateOrderResultDto;
@@ -117,6 +114,16 @@ export class CreateOrderService {
     return result;
   }
 
+  /**
+   * The payment methods the checkout page should offer right now (card is off when
+   * PAYHERE_MODE=disabled; bank transfer follows the owner's setting). Verified customers only.
+   * @throws UnauthorizedError / ForbiddenError.
+   */
+  async paymentMethods(rc: RequestContext): Promise<PaymentMethod[]> {
+    this.d.guard.requireVerifiedCustomer(rc);
+    return this.d.methods.available(await this.d.settings.checkoutSettings(this.d.db));
+  }
+
   private async replay(customerId: string, key: string): Promise<CreateOrderResultDto | null> {
     const existing = await this.d.orders.findByIdempotencyKey(this.d.db, key);
     if (!existing) return null;
@@ -129,12 +136,6 @@ export class CreateOrderService {
     await enforceRateLimit(this.d.rateLimiter, `checkout:ip:${rc.ip ?? "unknown"}`, CHECKOUT_RATE_LIMITS.ip);
     await enforceRateLimit(this.d.rateLimiter, `checkout:customer:${customerId}`, CHECKOUT_RATE_LIMITS.customer);
     await enforceRateLimit(this.d.rateLimiter, `checkout:phone:${phone.e164}`, CHECKOUT_RATE_LIMITS.phone);
-  }
-
-  private async checkHuman(settings: CheckoutSettings, input: CreateOrderData, rc: RequestContext): Promise<void> {
-    if (!settings.turnstileEnabled) return;
-    if (await this.d.human.verify(input.turnstileToken, rc.ip)) return;
-    throw new ValidationError(undefined, { turnstileToken: ["Please complete the security check and try again."] });
   }
 
   private async place(tx: Tx, p: Placement): Promise<CreateOrderResultDto> {

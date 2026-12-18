@@ -54,7 +54,6 @@ export const RegisterInput = z
     postalCode: AddressInput.shape.postalCode,
     acceptTerms: z.literal("on", "Please agree to the Terms and Privacy Policy to create an account."),
     marketing: checkbox,
-    turnstileToken: z.string().max(2048).optional(),
   })
   .strict();
 

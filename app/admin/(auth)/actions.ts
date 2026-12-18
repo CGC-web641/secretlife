@@ -18,7 +18,8 @@ const STEP_PATH = { totp: "/admin/2fa", enrol_totp: "/admin/2fa/setup" } as cons
 
 export async function loginAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await performAction({
-    name: "admin.login", notifies: true, schema: LoginInput, auth: "public",
+    // @public: staff sign-in step 1 (Turnstile; same message for every failure)
+    name: "admin.login", edge: "auth", human: true, notifies: true, schema: LoginInput, auth: "public",
     handler: async ({ container, rc, cookie }, input) => {
       const { sessionToken, next } = await container.auth.login.login(rc, input);
       cookie.set(sessionToken);
@@ -30,7 +31,8 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
 
 export async function verifyTotpAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await performAction({
-    name: "admin.mfa.totp", schema: TotpCodeInput, auth: "public",
+    // @public: needs the password-only session cookie
+    name: "admin.mfa.totp", edge: "auth", schema: TotpCodeInput, auth: "public",
     handler: async ({ container, rc, cookie }, input) => {
       cookie.set(await container.auth.mfa.verifyTotp(rc, cookie.get(), input.code));
     },
@@ -40,7 +42,8 @@ export async function verifyTotpAction(_prev: ActionState, formData: FormData): 
 
 export async function verifyRecoveryCodeAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await performAction({
-    name: "admin.mfa.recovery", schema: RecoveryCodeInput, auth: "public",
+    // @public: needs the password-only session cookie
+    name: "admin.mfa.recovery", edge: "auth", schema: RecoveryCodeInput, auth: "public",
     handler: async ({ container, rc, cookie }, input) => {
       cookie.set(await container.auth.mfa.verifyRecoveryCode(rc, cookie.get(), input.code));
     },
@@ -54,7 +57,8 @@ export async function confirmEnrolmentAction(
   formData: FormData,
 ): Promise<ActionState<{ recoveryCodes: readonly string[] }>> {
   return performAction({
-    name: "admin.mfa.enrol", schema: TotpCodeInput, auth: "public",
+    // @public: needs the password-only session cookie
+    name: "admin.mfa.enrol", edge: "auth", schema: TotpCodeInput, auth: "public",
     handler: async ({ container, rc, cookie }, input) => {
       const { sessionToken, recoveryCodes } = await container.auth.mfa.confirmTotpEnrolment(rc, cookie.get(), input.code);
       cookie.set(sessionToken);
@@ -65,7 +69,8 @@ export async function confirmEnrolmentAction(
 
 export async function acceptInviteAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await performAction({
-    name: "admin.invite.accept", schema: AcceptInviteInput, auth: "public",
+    // @public: needs the 256-bit invite token
+    name: "admin.invite.accept", edge: "auth", schema: AcceptInviteInput, auth: "public",
     handler: async ({ container, rc, cookie }, input) => {
       const { sessionToken } = await container.auth.onboarding.acceptInvite(rc, input);
       cookie.set(sessionToken);
@@ -76,14 +81,16 @@ export async function acceptInviteAction(_prev: ActionState, formData: FormData)
 
 export async function requestPasswordResetAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return performAction({
-    name: "admin.password.reset_request", notifies: true, schema: PasswordResetRequestInput, auth: "public",
+    // @public: forgot password (Turnstile; same answer whether or not the account exists)
+    name: "admin.password.reset_request", edge: "auth", human: true, notifies: true, schema: PasswordResetRequestInput, auth: "public",
     handler: ({ container, rc }, input) => container.auth.onboarding.requestPasswordReset(rc, input.email),
   }, formData);
 }
 
 export async function resetPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await performAction({
-    name: "admin.password.reset", schema: ResetPasswordInput, auth: "public",
+    // @public: needs the 256-bit reset token
+    name: "admin.password.reset", edge: "auth", schema: ResetPasswordInput, auth: "public",
     handler: ({ container, rc }, input) => container.auth.onboarding.resetPassword(rc, input),
   }, formData);
   return redirectOnSuccess(result, `${ADMIN_LOGIN_PATH}?reset=1`);
@@ -92,6 +99,7 @@ export async function resetPasswordAction(_prev: ActionState, formData: FormData
 /** Ends this browser's session (full or password-only) and clears the cookie. */
 export async function logoutAction(): Promise<void> {
   const result = await performAction({
+    // @public: ends the current browser session only (idempotent)
     name: "admin.logout", schema: EmptyInput, auth: "public",
     handler: async ({ container, rc, cookie }) => {
       await container.auth.sessions.logout(rc, cookie.get());

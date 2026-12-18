@@ -1,6 +1,5 @@
 import "server-only";
 import type { Clock } from "@/server/adapters/clock";
-import { enforceRateLimit, type RateLimiter, type RateLimitRule } from "@/server/adapters/rate-limit/types";
 import type { DbOrTx } from "@/server/db/client";
 import type { TransactionManager } from "@/server/db/transaction";
 import type { CustomerId } from "@/server/domain/ids";
@@ -19,14 +18,10 @@ import {
 } from "@/shared/schemas/proofs";
 import type { ProofFiles, ProofOrders, ProofRecord, ProofRepository, ProofSettings } from "./ports";
 
-/** Decisions per IP: 20 in 10 minutes. */
-export const PROOF_DECISION_RATE_LIMIT: RateLimitRule = { limit: 20, windowSeconds: 10 * 60 };
-
 export interface ProofDecisionDeps {
   readonly db: DbOrTx;
   readonly tx: TransactionManager;
   readonly clock: Clock;
-  readonly rateLimiter: RateLimiter;
   readonly proofs: ProofRepository;
   readonly orders: ProofOrders;
   readonly files: ProofFiles;
@@ -75,12 +70,11 @@ export class ProofDecisionService {
   /**
    * Approve (the order goes to production) or ask for changes (back to design, with a note of
    * 10–1000 characters) on the proof a link points to. Only the latest pending version of an order
-   * still in proof_sent. Records the IP; 20 decisions per IP in 10 minutes.
+   * still in proof_sent. Records the IP (flood control is the edge limiter's).
    * @throws UnauthorizedError, RateLimitedError, ValidationError, NotFoundError, GoneError, ConflictError.
    */
   async decideByToken(rc: RequestContext, raw: unknown): Promise<ProofDecisionResultDto> {
     customerOf(rc);
-    await enforceRateLimit(this.d.rateLimiter, `proof-decision:ip:${rc.ip ?? "unknown"}`, PROOF_DECISION_RATE_LIMIT);
     const input = parseInput(ProofTokenDecisionInput, raw);
     return this.decide(rc, await this.byToken(rc, input.token), input);
   }
@@ -88,7 +82,6 @@ export class ProofDecisionService {
   /** The same decision on the order's latest proof, from the account area. @throws as `decideByToken`. */
   async decideForOrder(rc: RequestContext, raw: unknown): Promise<ProofDecisionResultDto> {
     customerOf(rc);
-    await enforceRateLimit(this.d.rateLimiter, `proof-decision:ip:${rc.ip ?? "unknown"}`, PROOF_DECISION_RATE_LIMIT);
     const input = parseInput(ProofOrderDecisionInput, raw);
     const located = await this.byOrder(rc, input.number);
     if (!located) throw new ConflictError("There's no proof waiting for your answer.");

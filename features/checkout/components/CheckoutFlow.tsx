@@ -59,6 +59,8 @@ export interface CheckoutFlowProps {
   readonly prefill: CheckoutPrefill;
   /** Shows "Load sample cart" on an empty cart (never in production). */
   readonly allowSample?: boolean;
+  /** The methods the shop accepts right now, from the server (card is off while PayHere is disabled). */
+  readonly paymentMethods: readonly PayMethod[];
 }
 
 const initialForm = (p: CheckoutPrefill): DeliveryForm => ({
@@ -66,7 +68,7 @@ const initialForm = (p: CheckoutPrefill): DeliveryForm => ({
   district: p.address?.district ?? "Colombo", postalCode: p.address?.postalCode ?? "", occasion: "Birthday", neededBy: "", giftMessage: "", saveAddress: false,
 });
 
-export function CheckoutFlow({ options, getQuote, validateCart, createOrder, prefill, allowSample = false }: CheckoutFlowProps) {
+export function CheckoutFlow({ options, getQuote, validateCart, createOrder, prefill, allowSample = false, paymentMethods }: CheckoutFlowProps) {
   const { addOns, delivery } = options;
   const router = useRouter();
   const { lines, update, replaceAll, clear } = useCart();
@@ -76,7 +78,8 @@ export function CheckoutFlow({ options, getQuote, validateCart, createOrder, pre
   const [form, setForm] = useState<DeliveryForm>(() => initialForm(prefill));
   const [serverFields, setServerFields] = useState<Partial<Record<DeliveryField, string>>>({});
   const [extras, setExtras] = useState<string[]>([]);
-  const [payment, setPayment] = useState<PayMethod>("card");
+  const [payment, setPayment] = useState<PayMethod>(paymentMethods[0] ?? "bank");
+  const canPay = paymentMethods.length > 0;
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [lineProblems, setLineProblems] = useState<Record<string, string[]>>({});
@@ -226,12 +229,17 @@ export function CheckoutFlow({ options, getQuote, validateCart, createOrder, pre
               <h2 className="text-lg">Payment</h2>
               <p className="mt-1 text-sm text-neutral-700">All transactions are secure and encrypted.</p>
               <div className="mt-4 divide-y border">
-                <PayOption id="card" current={payment} set={setPayment} icon={CreditCard} title="Credit / Debit card" note="Visa, Mastercard, Amex via PayHere">
-                  <p className="text-sm text-neutral-600">You&apos;ll be redirected to PayHere to complete your payment securely. We never see your card details.</p>
-                </PayOption>
-                <PayOption id="bank" current={payment} set={setPayment} icon={Building2} title="Bank transfer" note="Transfer, then upload your payment slip">
-                  <p className="text-sm text-neutral-600">After you place the order we&apos;ll show our bank details. Transfer <b>{formatLkr(total)}</b> within 72 hours and upload the slip on your order page.</p>
-                </PayOption>
+                {paymentMethods.includes("card") && (
+                  <PayOption id="card" current={payment} set={setPayment} icon={CreditCard} title="Credit / Debit card" note="Visa, Mastercard, Amex via PayHere">
+                    <p className="text-sm text-neutral-600">You&apos;ll be redirected to PayHere to complete your payment securely. We never see your card details.</p>
+                  </PayOption>
+                )}
+                {paymentMethods.includes("bank") && (
+                  <PayOption id="bank" current={payment} set={setPayment} icon={Building2} title="Bank transfer" note="Transfer, then upload your payment slip">
+                    <p className="text-sm text-neutral-600">After you place the order we&apos;ll show our bank details. Transfer <b>{formatLkr(total)}</b> within 72 hours and upload the slip on your order page.</p>
+                  </PayOption>
+                )}
+                {!canPay && <p role="alert" className="p-4 text-sm text-neutral-700">We can&apos;t take payments online right now. Please message us on WhatsApp to place your order.</p>}
               </div>
             </div>
             <p className="text-sm text-neutral-700">Your frame is printed only after you approve the digital proof. Personalised items can&apos;t be returned for a change of mind; anything that arrives damaged or defective will be put right.</p>
@@ -248,7 +256,7 @@ export function CheckoutFlow({ options, getQuote, validateCart, createOrder, pre
             ? <button type="button" onClick={() => void next()} disabled={busy} className="btn-primary">Continue to {STEPS[step + 1]?.toLowerCase()}</button>
             : (
               <div className="flex flex-col items-end gap-2">
-                <button type="button" onClick={() => void placeOrder()} disabled={!agree || busy} aria-describedby={agree ? undefined : "agree-hint"} className="btn-primary">{busy ? "Placing your order…" : `${payment === "card" ? "Pay now" : "Place order"} · ${formatLkr(total)}`}</button>
+                <button type="button" onClick={() => void placeOrder()} disabled={!agree || busy || !canPay} aria-describedby={agree ? undefined : "agree-hint"} className="btn-primary">{busy ? "Placing your order…" : `${payment === "card" ? "Pay now" : "Place order"} · ${formatLkr(total)}`}</button>
                 {!agree && <p id="agree-hint" className="text-xs text-neutral-600">Tick the box above to place your order.</p>}
               </div>
             )}

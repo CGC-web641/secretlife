@@ -6,26 +6,88 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:int": "vitest run --project int",
+    "test:route": "vitest run --project route",
+    "test:ui": "vitest run --project ui",
+    "test:e2e": "playwright test",
+    "test:coverage": "vitest run --coverage",
+    "routes:check": "tsx --conditions=react-server server/tools/route-inventory-cli.ts",
+    "routes:write": "tsx --conditions=react-server server/tools/route-inventory-cli.ts --write",
+    "circular": "madge --circular --extensions ts,tsx --ts-config tsconfig.json server shared app features components lib",
+    "check": "npm run typecheck && npm run lint && npm run circular && npm run test:coverage",
+    "db:generate": "node --conditions=react-server node_modules/drizzle-kit/bin.cjs generate",
+    "db:migrate": "node --conditions=react-server node_modules/drizzle-kit/bin.cjs migrate",
+    "db:seed": "tsx --env-file-if-exists=.env --conditions=react-server server/db/seed/cli.ts",
+    "db:smoke": "tsx --env-file-if-exists=.env --conditions=react-server server/db/seed/smoke-cli.ts",
+    "admin:create-owner": "tsx --env-file-if-exists=.env --conditions=react-server server/db/seed/create-owner-cli.ts",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "engines": {
     "node": ">=20.9.0"
   },
   "dependencies": {
+    "@jsquash/jpeg": "^1.6.0",
+    "@jsquash/png": "^3.1.1",
+    "@jsquash/resize": "^2.1.1",
+    "@jsquash/webp": "^1.5.0",
+    "@neondatabase/serverless": "^1.2.2",
+    "@sentry/cloudflare": "11.21.0",
+    "aws4fetch": "^1.0.20",
+    "drizzle-orm": "^0.45.4",
+    "hash-wasm": "^4.13.0",
     "lucide-react": "^0.468.0",
     "next": "16.5.0",
+    "otpauth": "^9.6.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "uqr": "^0.1.3",
+    "zod": "^4.6.7"
+  },
+  "overrides": {
+    "terser": "^5.51.3",
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.12"
+    }
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@opennextjs/cloudflare": "1.20.20",
+    "@playwright/test": "^1.65.2",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
     "@types/node": "^22.0.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "autoprefixer": "^10.4.20",
+    "drizzle-kit": "^0.31.11",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.0",
+    "eslint-plugin-boundaries": "^7.4.5",
+    "exifr": "^7.1.3",
+    "fast-check": "^4.11.0",
+    "jsdom": "^29.1.1",
+    "madge": "^8.0.0",
+    "msw": "^3.0.10",
     "postcss": "^8.4.49",
+    "schema-dts": "^2.1.0",
     "tailwindcss": "^3.4.17",
-    "typescript": "^5.7.0"
+    "tsx": "^4.23.15",
+    "typescript": "^5.7.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.172.1"
+  },
+  "imports": {
+    "#open-next-worker": {
+      "types": "./worker/open-next-worker.d.ts",
+      "default": "./.open-next/worker.js"
+    }
   }
 }

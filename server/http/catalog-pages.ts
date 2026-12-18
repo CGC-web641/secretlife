@@ -1,0 +1,141 @@
+import "server-only";
+import { unstable_cache } from "next/cache";
+import { notFound, permanentRedirect } from "next/navigation";
+import { createPublicContainer, type Container } from "@/server/container";
+import { NotFoundError } from "@/server/lib/errors";
+import { SlugSchema } from "@/shared/schemas/catalog";
+import { SPECIAL_COLLECTION_COPY, type CategoryDto, type ProductCardDto, type ProductDto, type SpecialCollection, type StoreOptionsDto } from "@/shared/catalog";
+
+// Storefront catalogue reads (prompt 04). Every read is anonymous, cached with `unstable_cache`
+// under the `catalog` tag (plus `product:<slug>` / `category:<slug>`), and purged by the admin
+// writes. The hour-long revalidate also bounds how long an expired discount can still show.
+
+type Catalog = Container["catalog"]["public"];
+const REVALIDATE_SECONDS = 3600;
+
+/** A cacheable answer for a slug: found, moved (308) or gone (404). */
+export type PageResult<T> =
+  | { readonly kind: "found"; readonly value: T }
+  | { readonly kind: "redirect"; readonly location: string }
+  | { readonly kind: "not_found" };
+
+export interface CollectionView {
+  readonly slug: string;
+  readonly name: string;
+  readonly description: string;
+  readonly category: CategoryDto | null;
+  readonly products: readonly ProductCardDto[];
+}
+
+/** Turns a page result into the response: 404, a permanent (308) redirect, or the value to render. */
+export function settle<T>(result: PageResult<T>): T {
+  if (result.kind === "redirect") permanentRedirect(result.location);
+  if (result.kind === "not_found") notFound();
+  return result.value;
+}
+
+const NOT_FOUND = { kind: "not_found" } as const;
+
+/**
+ * A slug that can't exist (wrong characters or length) is a 404 without a database query or a cache
+ * entry, so a bot trying random URLs never reaches Neon (security guide §10.4).
+ */
+export const isWellFormedSlug = (slug: string): boolean => SlugSchema.safeParse(slug).success;
+
+async function orNotFound<T>(read: () => Promise<PageResult<T>>): Promise<PageResult<T>> {
+  try {
+    return await read();
+  } catch (error) {
+    if (error instanceof NotFoundError) return { kind: "not_found" };
+    throw error;
+  }
+}
+
+/** The product page's data: the product (active), or where it moved (renamed or archived). */
+export function lookupProduct(catalog: Catalog, slug: string): Promise<PageResult<ProductDto>> {
+  if (!isWellFormedSlug(slug)) return Promise.resolve(NOT_FOUND);
+  return orNotFound(async () => {
+    const found = await catalog.getProductBySlug(slug);
+    return "redirect" in found ? { kind: "redirect", location: found.redirect } : { kind: "found", value: found.product };
+  });
+}
+
+async function specialView(catalog: Catalog, special: SpecialCollection): Promise<PageResult<CollectionView>> {
+  const { items } = await catalog.listProducts({ special, limit: 48 });
+  return { kind: "found", value: { slug: special, ...SPECIAL_COLLECTION_COPY[special], category: null, products: items } };
+}
+
+/**
+ * A collection page: the built-in filters (personalised, new arrivals, special offers), then a
+ * visible category (or its renamed slug), then the built-in wall-art filter if no category has it.
+ */
+export function lookupCollection(catalog: Catalog, slug: string): Promise<PageResult<CollectionView>> {
+  if (!isWellFormedSlug(slug)) return Promise.resolve(NOT_FOUND);
+  return orNotFound(async () => {
+    if (slug === "personalised" || slug === "new-arrivals" || slug === "special-offers") return specialView(catalog, slug);
+    try {
+      const found = await catalog.getCategoryBySlug(slug);
+      if ("redirect" in found) return { kind: "redirect", location: found.redirect };
+      const { category, products } = found;
+      return { kind: "found", value: { slug, name: category.name, description: category.description, category, products } };
+    } catch (error) {
+      if (error instanceof NotFoundError && slug === "wall-art") return specialView(catalog, "wall-art");
+      throw error;
+    }
+  });
+}
+
+async function withCatalog<T>(read: (catalog: Catalog) => Promise<T>): Promise<T> {
+  const container = createPublicContainer();
+  try {
+    return await read(container.catalog.public);
+  } finally {
+    await container.dispose();
+  }
+}
+
+/**
+ * Bump when a cached DTO changes shape (fields added, renamed or removed). The data cache outlives
+ * a deployment (`.next/cache` locally, OpenNext's incremental cache in production), so without a
+ * new key the new code would read entries the old code wrote. 2: card `fromSaleCents` and product
+ * `priceRange` (prompt 05).
+ */
+export const CATALOG_CACHE_VERSION = "2";
+
+/** The data-cache key for a catalogue read: the version first, then the read's own parts. */
+export const catalogCacheKey = (key: readonly string[]): string[] => [`v${CATALOG_CACHE_VERSION}`, ...key];
+
+const cached = <T>(key: readonly string[], tags: readonly string[], read: (catalog: Catalog) => Promise<T>): Promise<T> =>
+  unstable_cache(() => withCatalog(read), catalogCacheKey(key), { tags: [...tags], revalidate: REVALIDATE_SECONDS })();
+
+export interface HomeView {
+  readonly categories: readonly CategoryDto[];
+  readonly newArrivals: readonly ProductCardDto[];
+  readonly specialOffers: readonly ProductCardDto[];
+  readonly wallArt: readonly ProductCardDto[];
+}
+
+export const catalogPages = {
+  home: (): Promise<HomeView> =>
+    cached(["catalog", "home"], ["catalog"], async (catalog) => {
+      const [categories, arrivals, offers, wallArt] = await Promise.all([
+        catalog.listCategories(),
+        catalog.listProducts({ special: "new-arrivals", limit: 4 }),
+        catalog.listProducts({ special: "special-offers", limit: 4 }),
+        catalog.listProducts({ special: "wall-art", limit: 3 }),
+      ]);
+      return { categories, newArrivals: arrivals.items, specialOffers: offers.items, wallArt: wallArt.items };
+    }),
+  product: async (slug: string): Promise<PageResult<ProductDto>> =>
+    !isWellFormedSlug(slug) ? NOT_FOUND : cached(["catalog", "product", slug], ["catalog", `product:${slug}`], (catalog) => lookupProduct(catalog, slug)),
+  related: (productId: string): Promise<ProductCardDto[]> =>
+    cached(["catalog", "related", productId], ["catalog"], (catalog) => catalog.relatedProducts(productId, 4)),
+  collection: async (slug: string): Promise<PageResult<CollectionView>> =>
+    !isWellFormedSlug(slug) ? NOT_FOUND : cached(["catalog", "collection", slug], ["catalog", `category:${slug}`], (catalog) => lookupCollection(catalog, slug)),
+  /** Visible categories in the owner's order (the header menu); purged with the `catalog` tag. */
+  categories: (): Promise<CategoryDto[]> => cached(["catalog", "categories"], ["catalog"], (catalog) => catalog.listCategories()),
+  /** Active product and visible category slugs (prerendering and the sitemap). */
+  slugs: (): Promise<{ readonly products: string[]; readonly categories: string[] }> =>
+    cached(["catalog", "slugs"], ["catalog"], (catalog) => catalog.listPublicSlugs()),
+  storeOptions: (): Promise<StoreOptionsDto> => cached(["catalog", "store-options"], ["catalog", "store-options"], (catalog) => catalog.getStoreOptions()),
+};

@@ -1,0 +1,22 @@
+# Weekly dependency updates (prompt 15 task 5). Each PR still goes through review and `npm run check`;
+# never merge a major upgrade without reading its changelog (CLAUDE.md: dependency changes need approval).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Colombo
+    open-pull-requests-limit: 5
+    target-branch: dev
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Colombo
+    target-branch: dev

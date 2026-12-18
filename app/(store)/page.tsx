@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Upload, Wand2, MessageCircleHeart, Truck } from "lucide-react";
-import { activeProducts, categories, newArrivals, specialOffers } from "@/lib/data";
-import { ProductCard } from "@/components/store/ProductCard";
-import { SectionHeading } from "@/components/store/SectionHeading";
-import { Heart } from "@/components/store/Logo";
+import { ProductCard } from "@/features/catalog";
+import { catalogPages } from "@/server/http/catalog-pages";
+import { homeMeta } from "@/server/modules/seo";
+import { SectionHeading } from "@/components/ui/SectionHeading";
+import { Heart } from "@/components/ui/Logo";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = homeMeta();
+/** Rebuilt in the background at most hourly; admin catalogue writes purge it at once (`catalog` tag). */
+export const revalidate = 3600;
 
 const STEPS = [
   { icon: Upload, title: "Upload your photos", text: "Choose a frame, pick the size and colour, and upload your favourite moments." },
@@ -16,19 +19,26 @@ const STEPS = [
   { icon: Truck, title: "Framed & delivered", text: "Printed on premium paper, framed by hand and delivered island-wide." },
 ];
 
-export default function HomePage() {
-  const occasions = categories.filter((c) => c.visible && c.featured);
-  const arrivals = newArrivals().slice(0, 4);
-  const offers = specialOffers().slice(0, 4);
-  const wallArt = activeProducts().filter((p) => p.kind === "wall-art").slice(0, 3);
+export default async function HomePage() {
+  const { categories, newArrivals: arrivals, specialOffers: offers, wallArt } = await catalogPages.home();
+  const occasions = categories.filter((c) => c.featured);
 
   return (
     <>
-      {/* HERO */}
-      <section className="relative h-[92vh] min-h-[600px] w-full overflow-hidden bg-ink">
-        <Image src="/placeholders/hero.svg" alt="Personalised photo frames on a living-room wall" fill preload sizes="100vw" className="object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/75 md:via-black/10 md:to-black/55" />
-        <div className="absolute inset-x-0 bottom-16 px-6 text-center text-white">
+      {/* HERO: promotional banner (shown uncropped, its text is part of the image), then the page heading */}
+      {/* Desk-calendar 10% offer: live campaign confirmed by the owner (Dec 2026). Remove the banner when it ends. */}
+      <section className="w-full bg-ink">
+        <div className="relative mx-auto aspect-[1200/630] w-full max-w-[1600px]">
+          <Image
+            src="/banners/desk-calendars-2027.png"
+            alt="Customised 2027 desk calendars, 10% off. Add your favourite photos. www.secretlife.lk"
+            fill
+            preload
+            sizes="(min-width:1600px) 1600px, 100vw"
+            className="object-contain"
+          />
+        </div>
+        <div className="px-6 pb-16 pt-10 text-center text-white">
           <p className="text-[11px] uppercase tracking-[0.4em] opacity-90">Personalised photo frames & wall art</p>
           <h1 className="mt-4 font-serif text-5xl font-normal italic md:text-7xl">Your moments, beautifully framed</h1>
           <p className="mx-auto mt-4 max-w-xl text-sm opacity-90">Birthdays, anniversaries, graduations and weddings — send us your photos and we&apos;ll edit, print and frame them into a gift they&apos;ll keep forever.</p>
@@ -42,7 +52,7 @@ export default function HomePage() {
       {/* OCCASION STRIP (suwada.lk style quick links) */}
       <nav aria-label="Shop by occasion" className="border-b">
         <ul className="mx-auto flex max-w-7xl gap-3 overflow-x-auto px-4 py-5 md:justify-center md:px-8">
-          {categories.filter((c) => c.visible).map((c) => (
+          {categories.map((c) => (
             <li key={c.id}><Link href={`/collections/${c.slug}`} className="block whitespace-nowrap rounded-full border px-5 py-3 text-[11px] uppercase tracking-[0.2em] transition hover:border-ink hover:bg-ink hover:text-white">{c.name}</Link></li>
           ))}
         </ul>
@@ -54,7 +64,7 @@ export default function HomePage() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
           {occasions.map((c) => (
             <Link key={c.id} href={`/collections/${c.slug}`} className="group relative block aspect-[4/5] overflow-hidden bg-cream md:aspect-[5/4]">
-              <Image src={c.image} alt={`${c.name} photo frames`} fill sizes="(min-width:768px) 33vw, 50vw" className="object-cover transition duration-700 group-hover:scale-105" />
+              {c.imageUrl && <Image src={c.imageUrl} alt={`${c.name} photo frames`} fill sizes="(min-width:768px) 33vw, 50vw" className="object-cover transition duration-700 group-hover:scale-105" />}
               <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
               <div className="absolute inset-x-0 bottom-6 text-center text-white">
                 <h3 className="h-display text-lg">{c.name}</h3>
@@ -100,7 +110,7 @@ export default function HomePage() {
             <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center text-white">
               <Heart className="h-6 w-6" />
               <p className="mt-4 text-[11px] uppercase tracking-[0.4em]">Limited time</p>
-              <h2 className="mt-3 font-serif text-5xl italic">Special Offers</h2>
+              <h2 className="mt-3 text-5xl font-semibold">Special Offers</h2>
               <p className="mt-3 text-sm opacity-90">Up to 25% off selected frames & prints</p>
               <Link href="/collections/special-offers" className="mt-8 inline-flex border border-white px-8 py-3.5 text-xs uppercase tracking-[0.2em] transition hover:bg-white hover:text-ink">Shop the offers</Link>
             </div>
@@ -127,7 +137,7 @@ export default function HomePage() {
       {/* GIFT FINDER */}
       <section className="border-y bg-white py-16 text-center">
         <p className="eyebrow">Not sure what to pick?</p>
-        <h2 className="mt-3 font-serif text-3xl italic md:text-4xl">Who are you celebrating?</h2>
+        <h2 className="mt-3 text-3xl font-semibold md:text-4xl">Who are you celebrating?</h2>
         <div className="mx-auto mt-8 flex max-w-3xl flex-wrap justify-center gap-3 px-4">
           {[["A birthday", "birthday"], ["Our anniversary", "anniversary"], ["A graduate", "graduation"], ["A new couple", "wedding"], ["A new baby", "baby-family"], ["My home", "wall-art"]].map(([l, s]) => (
             <Link key={s} href={`/collections/${s}`} className="border border-neutral-400 px-6 py-3 text-sm transition hover:border-ink hover:bg-ink hover:text-white">{l}</Link>
@@ -139,14 +149,14 @@ export default function HomePage() {
       {/* BRAND STORY */}
       <section className="mx-auto max-w-3xl px-6 py-24 text-center">
         <p className="eyebrow">Our story</p>
-        <h2 className="mt-4 font-serif text-3xl italic leading-snug md:text-4xl">“The place of secret hearts” — where the photos on your phone become the memories on your wall.</h2>
+        <h2 className="mt-4 text-3xl font-semibold leading-snug md:text-4xl">“The place of secret hearts” — where the photos on your phone become the memories on your wall.</h2>
         <p className="mt-6 text-sm leading-relaxed text-neutral-600">Secret Life is a Sri Lankan studio that edits, prints and hand-frames your most precious moments. Every frame is checked by a real designer and approved by you before it&apos;s printed.</p>
       </section>
 
       {/* PROMISE STRIP */}
       <section className="border-y" aria-label="Our promise">
         <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-px bg-neutral-200 text-center md:grid-cols-4">
-          {["Free digital proof", "Premium archival prints", "Island-wide delivery", "Cash on delivery"].map((t) => (
+          {["Free digital proof", "Premium archival prints", "Island-wide delivery", "Secure card payments"].map((t) => (
             <li key={t} className="bg-white px-2 py-8 text-[11px] uppercase tracking-[0.25em]">{t}</li>
           ))}
         </ul>

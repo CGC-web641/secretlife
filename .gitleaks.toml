@@ -1,0 +1,14 @@
+# gitleaks config (CI job "Secret scan"). Default rules, plus an allowlist for test fixtures only:
+# tests hold fixed, fake keys (e.g. TEST_AUTH_SECRET, Cloudflare's published Turnstile test keys) that
+# never work anywhere. Real secrets live only in `wrangler secret` / `.dev.vars` (gitignored).
+title = "secretlife"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake keys in test fixtures"
+paths = [
+  '''(^|/)__tests__/''',
+  '''^tests/''',
+]

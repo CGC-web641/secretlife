@@ -1,68 +1,36 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { activeProducts, categories, getProduct, relatedProducts, salePrice, SITE_URL } from "@/lib/data";
-import { ProductGallery } from "@/components/store/ProductGallery";
-import { ProductConfigurator } from "@/components/store/ProductConfigurator";
-import { ProductCard } from "@/components/store/ProductCard";
-import { SectionHeading } from "@/components/store/SectionHeading";
+import { ProductCard, ProductGallery } from "@/features/catalog";
+import { ProductConfigurator } from "@/features/configurator";
+import { catalogPages, settle } from "@/server/http/catalog-pages";
+import { formatLkr } from "@/shared/format";
+import { SITE_URL } from "@/lib/site";
+import { SectionHeading } from "@/components/ui/SectionHeading";
+import { JsonLd } from "@/components/ui/JsonLd";
+import { breadcrumbJsonLd, productJsonLd, productMeta } from "@/server/modules/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 
-/** Shorten to a word boundary for meta descriptions. */
-const clip = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, s.lastIndexOf(" ", n - 1))}…`);
+/** Whole-rupee amounts read better in running text ("Rs 400"). */
+const rupees = (cents: number) => formatLkr(cents).replace(/\.00$/, "");
 
-export function generateStaticParams() {
-  return activeProducts().map((p) => ({ slug: p.slug }));
+/** Prerendered for every active product; renamed or archived slugs answer 308. */
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
+  return (await catalogPages.slugs()).products.map((slug) => ({ slug }));
 }
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const p = getProduct((await params).slug);
-  if (!p) return {};
-  const title = p.kind === "personalised" ? `${p.name} — Custom Photo Frame Sri Lanka` : `${p.name} — Framed Print`;
-  return {
-    title,
-    description: clip(p.description, 155),
-    alternates: { canonical: `/products/${p.slug}` },
-    openGraph: { title: p.name, description: p.description, images: p.images.map((url) => ({ url })) },
-  };
+  const result = await catalogPages.product((await params).slug);
+  return result.kind === "found" ? productMeta(result.value) : {};
 }
 
 export default async function ProductPage({ params }: Props) {
-  const p = getProduct((await params).slug);
-  if (!p) notFound();
-  const cat = categories.find((c) => c.id === p.categoryIds[0]);
-  const prices = p.sizePrices.map((s) => salePrice(s.price, p));
-
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: p.name,
-    image: p.images.map((i) => `${SITE_URL}${i}`),
-    description: p.description,
-    sku: p.id,
-    brand: { "@type": "Brand", name: "Secret Life" },
-    category: p.kind === "personalised" ? "Personalised Photo Frames" : "Wall Art",
-    offers: {
-      "@type": "AggregateOffer",
-      priceCurrency: "LKR",
-      lowPrice: Math.min(...prices),
-      highPrice: Math.max(...prices),
-      offerCount: prices.length,
-      availability: "https://schema.org/InStock",
-      url: `${SITE_URL}/products/${p.slug}`,
-    },
-  };
-  const crumbs = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-      ...(cat ? [{ "@type": "ListItem", position: 2, name: cat.name, item: `${SITE_URL}/collections/${cat.slug}` }] : []),
-      { "@type": "ListItem", position: cat ? 3 : 2, name: p.name },
-    ],
-  };
+  const p = settle(await catalogPages.product((await params).slug));
+  const [related, { delivery }] = await Promise.all([catalogPages.related(p.id), catalogPages.storeOptions()]);
+  const cat = p.categories[0];
+  const jsonLd = productJsonLd(p, { origin: SITE_URL, delivery });
+  const crumbs = breadcrumbJsonLd([{ name: "Home", path: "/" }, ...(cat ? [{ name: cat.name, path: `/collections/${cat.slug}` }] : []), { name: p.name }], SITE_URL);
 
   return (
     <>
@@ -91,7 +59,7 @@ export default async function ProductPage({ params }: Props) {
               </Accordion>
             )}
             {p.kind === "personalised" && <Accordion title="Photo tips">Use the original photo from your phone or camera (not a screenshot or a WhatsApp-forwarded copy). Good, even lighting and faces in focus give the best results. We&apos;ll tell you if a photo is too low-resolution for the size you chose.</Accordion>}
-            <Accordion title="Delivery">Island-wide delivery in 2–4 working days after printing. Rs 400 delivery fee, free on orders over Rs 12,000. Need it by a specific date? Tell us at checkout.</Accordion>
+            <Accordion title="Delivery">Island-wide delivery in 2–4 working days after printing. {rupees(delivery.feeCents)} delivery fee, free on orders over {rupees(delivery.freeThresholdCents)}. Need it by a specific date? Tell us at checkout.</Accordion>
           </div>
         </div>
       </section>
@@ -99,12 +67,12 @@ export default async function ProductPage({ params }: Props) {
       <section className="mx-auto max-w-7xl px-4 pt-16 md:px-8" aria-label="Related products">
         <SectionHeading eyebrow="More to love" title="You may also like" />
         <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
-          {relatedProducts(p).map((r) => <ProductCard key={r.id} p={r} />)}
+          {related.map((r) => <ProductCard key={r.id} p={r} />)}
         </div>
       </section>
 
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbs) }} />
+      <JsonLd data={jsonLd} />
+      <JsonLd data={crumbs} />
     </>
   );
 }

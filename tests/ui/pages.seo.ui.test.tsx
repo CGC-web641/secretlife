@@ -1,0 +1,101 @@
+import { render } from "@testing-library/react";
+import type { Metadata } from "next";
+import { renderToString } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CollectionView, HomeView, PageResult } from "@/server/http/catalog-pages";
+import type { CategoryDto, ProductCardDto, ProductDto } from "@/shared/catalog";
+import { productDto } from "./catalog-fixtures";
+import { renderWithCart } from "./helpers";
+
+// Prompt 14: the home, a collection and a product page each have exactly one <h1>, their own
+// title, a meta description and a clean canonical; a collection's intro and outro copy is in the
+// server-rendered HTML.
+
+const catalog = vi.hoisted(() => ({ home: vi.fn(), collection: vi.fn(), product: vi.fn(), related: vi.fn(), storeOptions: vi.fn(), slugs: vi.fn() }));
+vi.mock("@/server/http/catalog-pages", async (importOriginal) => ({ ...(await importOriginal<object>()), catalogPages: catalog }));
+
+const card = (slug: string, name: string): ProductCardDto => ({
+  id: `id-${slug}`, slug, name, kind: "personalised", images: [{ url: "/placeholders/frame.svg", alt: name }], photoSlots: 1, isNew: true,
+  discountPct: null, fromPriceCents: 349_000, fromSaleCents: 349_000, categoryIds: [], createdAt: "2026-12-01T00:00:00.000Z",
+});
+
+const BIRTHDAY: CategoryDto = {
+  id: "c1", slug: "birthday", name: "Birthday", type: "occasion", description: "Frames for birthdays.",
+  intro: "Celebrate every year with a frame made from your own photos.", outro: "Every birthday frame is designed by hand and proofed before printing.",
+  seoTitle: null, seoDescription: null, imageUrl: null, featured: true,
+};
+
+const found = <T,>(value: T): PageResult<T> => ({ kind: "found", value });
+const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
+
+beforeEach(() => {
+  const home: HomeView = { categories: [BIRTHDAY], newArrivals: [card("a", "Alpha Frame")], specialOffers: [], wallArt: [] };
+  catalog.home.mockResolvedValue(home);
+  catalog.collection.mockResolvedValue(found<CollectionView>({ slug: "birthday", name: "Birthday", description: BIRTHDAY.description, category: BIRTHDAY, products: [card("a", "Alpha Frame"), card("b", "Bravo Frame")] }));
+  catalog.product.mockResolvedValue(found<ProductDto>(productDto("classic-photo-frame")));
+  catalog.related.mockResolvedValue([card("b", "Bravo Frame")]);
+  catalog.storeOptions.mockResolvedValue({ sizes: [], colours: [], addOns: [], delivery: { feeCents: 40_000, freeThresholdCents: 1_200_000 } });
+});
+
+/** The <title> with the root layout's "%s | Secret Life" template applied. */
+function titleOf(meta: Metadata): string {
+  const t = meta.title;
+  if (typeof t === "string") return `${t} | Secret Life`;
+  if (t && typeof t === "object" && "absolute" in t && typeof t.absolute === "string") return t.absolute;
+  throw new Error("page has no title");
+}
+
+async function pages() {
+  const home = await import("@/app/(store)/page");
+  const collection = await import("@/app/(store)/collections/[slug]/page");
+  const product = await import("@/app/(store)/products/[slug]/page");
+  return {
+    home: { meta: home.metadata, ui: await home.default() },
+    collection: { meta: await collection.generateMetadata(params("birthday")), ui: await collection.default(params("birthday")) },
+    product: { meta: await product.generateMetadata(params("classic-photo-frame")), ui: await product.default(params("classic-photo-frame")) },
+  };
+}
+
+describe("storefront pages", () => {
+  it("each have exactly one h1", async () => {
+    const { home, collection, product } = await pages();
+    for (const ui of [home.ui, collection.ui]) {
+      const { container, unmount } = render(ui);
+      expect(container.querySelectorAll("h1")).toHaveLength(1);
+      unmount();
+    }
+    const { container } = renderWithCart(product.ui);
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
+    expect(container.querySelector("h1")?.textContent).toBe(productDto("classic-photo-frame").name);
+  });
+
+  it("each have a unique title, a meta description and a clean canonical", async () => {
+    const { home, collection, product } = await pages();
+    const metas = [home.meta, collection.meta, product.meta];
+    const titles = metas.map(titleOf);
+    expect(new Set(titles).size).toBe(3);
+    for (const meta of metas) {
+      expect(String(meta.description ?? "").length).toBeGreaterThan(50);
+      expect(String(meta.description ?? "").length).toBeLessThanOrEqual(155);
+      expect(String(meta.alternates?.canonical)).not.toContain("?");
+    }
+    expect(metas.map((m) => m.alternates?.canonical)).toEqual(["/", "/collections/birthday", "/products/classic-photo-frame"]);
+  });
+
+  it("render the collection's intro and outro in the server HTML, with CollectionPage JSON-LD", async () => {
+    const { collection } = await pages();
+    const html = renderToString(collection.ui);
+    expect(html).toContain(BIRTHDAY.intro);
+    expect(html).toContain(BIRTHDAY.outro);
+    expect(html).toContain('"@type":"CollectionPage"');
+  });
+
+  it("put per-size Offers in the product page's JSON-LD", async () => {
+    const { product } = await pages();
+    const { container } = renderWithCart(product.ui);
+    const docs = Array.from(container.querySelectorAll('script[type="application/ld+json"]')).map((s) => JSON.parse(s.textContent ?? "null") as { "@type"?: string; offers?: unknown[] });
+    const productLd = docs.find((d) => d["@type"] === "Product");
+    expect(productLd?.offers?.length).toBe(productDto("classic-photo-frame").sizes.length);
+    expect(docs.some((d) => d["@type"] === "BreadcrumbList")).toBe(true);
+  });
+});

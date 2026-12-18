@@ -1,0 +1,11 @@
+# CodeQL advanced setup for Secret Life. Rules: docs/CODEQL_GUIDELINES.md.
+name: secretlife-codeql
+
+# The broadest standard suite: every security query (security-extended) plus code-quality checks.
+queries:
+  - uses: security-and-quality
+
+# Nothing is excluded: app, server, shared, lib, features, components, tests and workflows are all
+# scanned. Build output and dependencies (.next, .open-next, node_modules, coverage) are not in git,
+# so they are never in the checkout. Test-only findings are triaged by dismissal (guidelines §6),
+# never by excluding paths.

@@ -1,32 +1,29 @@
-import { AnnouncementBar } from "@/components/store/AnnouncementBar";
-import { Header } from "@/components/store/Header";
-import { Footer } from "@/components/store/Footer";
-import { CartDrawer } from "@/components/store/CartDrawer";
-import { WhatsAppButton } from "@/components/store/WhatsAppButton";
-import { SITE_URL } from "@/lib/data";
+import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
+import { Header } from "@/components/layout/Header";
+import { storeNav } from "@/components/layout/store-nav";
+import { Footer } from "@/components/layout/Footer";
+import { CartDrawer } from "@/features/cart";
+import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
+import { SITE_URL } from "@/lib/site";
+import { catalogPages } from "@/server/http/catalog-pages";
+import { seoPages } from "@/server/http/seo-pages";
+import { organizationGraph } from "@/server/modules/seo";
+import { JsonLd } from "@/components/ui/JsonLd";
+import { customerLogoutAction } from "./(customer-auth)/actions";
 
-const orgJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Store",
-  name: "Secret Life",
-  slogan: "The place of secret hearts",
-  description: "Personalised photo frames and wall art — edited, printed and framed in Sri Lanka.",
-  url: SITE_URL,
-  logo: `${SITE_URL}/brand/secretlife-logo.png`,
-  address: { "@type": "PostalAddress", addressCountry: "LK" },
-  sameAs: ["https://www.facebook.com/"],
-};
-
-export default function StoreLayout({ children }: { children: React.ReactNode }) {
+export default async function StoreLayout({ children }: { children: React.ReactNode }) {
+  // Shop name, contact and social profiles come from the owner's settings (cached, `settings` tag).
+  // The header menu lists the visible categories, like the home page's occasion strip.
+  const [{ delivery }, shop, categories] = await Promise.all([catalogPages.storeOptions(), seoPages.shop(), catalogPages.categories()]);
   return (
     <>
       <AnnouncementBar />
-      <Header />
+      <Header nav={storeNav(categories)} logoutAction={customerLogoutAction} />
       <main>{children}</main>
       <Footer />
-      <CartDrawer />
+      <CartDrawer delivery={delivery} />
       <WhatsAppButton />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
+      <JsonLd data={organizationGraph(shop, SITE_URL)} />
     </>
   );
 }

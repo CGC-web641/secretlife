@@ -1,0 +1,22 @@
+# ADR 0014: Payments with PayHere (card, COD, bank transfer, refunds)
+
+**Status:** accepted · **Date:** 2026-12-13 · **Prompt:** 08 (with the customer-accounts amendment from 03B)
+
+## Context
+Card payments go through PayHere's hosted checkout. PayHere tells us the result in a server-to-server notify signed with MD5; the return URL carries no result. COD and bank transfers are confirmed by staff. The orders table belongs to the orders module, uploads to uploads. `docs/PAYHERE_SECURE_CHECKOUT.md` (the payment guide the prompt refers to) isn't in the repository, so this design follows the prompt, `.claude/rules/payments.md` and PayHere's public docs (Checkout, Retrieval and Refund API pages, read 2026-12-13).
+
+## Decision
+1. **MD5 in plain TypeScript (`server/lib/md5.ts`), no new dependency.** Web Crypto has no MD5. The prompt suggests an audited library such as `js-md5`, but adding a dependency needs the owner's approval, and `hash-wasm` (already installed) needs a WASM loader on Workers (the same problem as ADR 0012). RFC 1321 is short (≈70 lines). Tests check the RFC test vectors and compare with `node:crypto` across block boundaries and multi-byte text, and every PayHere hash test builds the expected value with `node:crypto`. Swapping in `js-md5` later is a one-line change in `payhere.ts`.
+2. **One function marks card orders paid:** `VerifiedPaymentService.processVerifiedNotify(rc, report, source)`. The notify handler calls it after checking the merchant id and `md5sig` (constant-time, exact case); the Retrieval re-check calls it with `source: "reconcile"`. Inside one transaction it stores the event (the unique index on `(payhere_payment_id, status_code)` dedupes), applies the transitions from `payments/state.ts` with conditional `UPDATE … WHERE status IN (…) RETURNING`, and writes the order event, audit row and outbox messages. A database failure rolls everything back and the route answers 500, so PayHere's retry starts clean.
+3. **Forged notifies never block a real one.** Unverified notifies are stored with `payhere_payment_id = null` (outside the dedupe index), `sig_valid = false`, at most 30 a minute per IP. Payloads are redacted: no card holder name, expiry, full card number, signature or custom fields; the last 4 digits only.
+4. **The payments module owns its tables; orders owns `orders`.** Payments declares `PaymentOrderStore` (conditional payment-status and stage updates, COD confirmation, needs-review flag, order events) and the orders module implements it (`forPayments`). Bank slips are checked through a `SlipUploads` port implemented by uploads. Staff and customer guards come from auth and customers. No module imports another's internals.
+5. **Amount checks use strings.** Each attempt stores the exact `amount_str` sent to PayHere; a notify must send that string and `LKR`. Anything else is stored, flagged `needs_review`, alerted to the owner (`alert.payment_review`) and changes nothing.
+6. **Retries never re-price.** `retryCardPayment` creates attempt `n+1` for `orders.total_cents`. Only `failed`, `cancelled` and `expired` payments can be retried (the prompt's rule); a still-`pending` payment can't, which avoids a double charge while PayHere is processing.
+7. **Refunds** are card-only, owner-only. The refund row is written as `requested` (and counted against the paid amount) before PayHere is called outside any transaction, then finished as `succeeded` or `failed`. A refund PayHere made after the order's status changed (a chargeback) is still recorded and flagged.
+8. **Staff actions take the order number** (what the admin board shows) instead of the internal id; services look the order up and authorize first.
+9. **Local development without merchant settings** keeps the prompt-07 behaviour (card orders wait on the account page). With `PAYHERE_DRIVER=http` the composition root builds `HttpPayHereClient` (OAuth client-credentials token, Retrieval and Refund APIs); otherwise `FakePayHereClient`. Both pass `tests/contracts/payhere.contract.ts` (the HTTP client against a local emulator of the documented responses).
+
+## Consequences
+- Adding a PayHere status means one row in `NOTIFY_TRANSITIONS`.
+- The jobs module (later prompt) consumes `payment.retrieval_check` (call `confirmWithRetrieval` as a system actor) and runs the expiry transition (`PAYMENT_TRANSITIONS.expire`).
+- Unverified PayHere details are listed as `TODO(payhere-docs)` in `docs/progress/08.md`; a sandbox run must confirm them before going live.

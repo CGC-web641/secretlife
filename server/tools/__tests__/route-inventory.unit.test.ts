@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildInventory, INVENTORY_END, INVENTORY_START, renderInventory, routePath, withInventory } from "@/server/tools/route-inventory";
+import { readSourceTree } from "@/server/tools/source-tree";
 
 // Prompt 15 task 2: the route inventory and its contract checks (security guide §7.4).
 
@@ -88,16 +88,7 @@ describe("route inventory", () => {
 });
 
 describe("the real codebase", () => {
-  const files = new Map<string, string>();
-  const walk = (dir: string): void => {
-    for (const name of readdirSync(dir)) {
-      if (["node_modules", "__tests__", "migrations"].includes(name)) continue;
-      const full = join(dir, name);
-      if (statSync(full).isDirectory()) walk(full);
-      else if (/\.tsx?$/u.test(name)) files.set(relative(".", full).split(sep).join("/"), readFileSync(full, "utf8"));
-    }
-  };
-  for (const root of ["app", "server", "shared"]) walk(root);
+  const files = readSourceTree(["app", "server", "shared"], new Set(["node_modules", "__tests__", "migrations"]));
   const inv = buildInventory(files);
 
   it("has no contract violations", () => {

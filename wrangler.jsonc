@@ -65,7 +65,7 @@
       "vars": {
         "APP_ENV": "staging",
         "APP_URL": "https://staging.secretlife.lk",
-        "EMAIL_FROM": "Secret Life (staging) <orders@mail.secretlife.lk>",
+        "EMAIL_FROM": "Secret Life (staging) <orders@secretlife.lk>",
         "R2_PRIVATE_BUCKET": "secretlife-staging-private",
         "R2_PUBLIC_BUCKET": "secretlife-staging-public",
         "STORAGE_DRIVER": "r2",
@@ -96,7 +96,7 @@
       "vars": {
         "APP_ENV": "production",
         "APP_URL": "https://www.secretlife.lk",
-        "EMAIL_FROM": "Secret Life <orders@mail.secretlife.lk>",
+        "EMAIL_FROM": "Secret Life <orders@secretlife.lk>",
         "R2_PRIVATE_BUCKET": "secret-life-private",
         "R2_PUBLIC_BUCKET": "secret-life-public",
         "STORAGE_DRIVER": "r2",

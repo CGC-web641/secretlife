@@ -10,6 +10,7 @@ import { buildSentryOptions, SentryErrorReporter } from "@/server/adapters/error
 import { DisabledHumanVerifier, type HumanVerifier } from "@/server/adapters/human-check/types";
 import { CloudflareTurnstile } from "@/server/adapters/human-check/turnstile";
 import { isolateSecurityCounters } from "@/server/adapters/security-counters/buffer";
+import { CloudflareImagesProcessor } from "@/server/adapters/image/cloudflare-images";
 import { JsquashImageProcessor } from "@/server/adapters/image/jsquash";
 import { nodeJsquashWasm } from "@/server/adapters/image/jsquash-node-loader";
 import { FakePayHereClient } from "@/server/adapters/payhere/fake";
@@ -21,7 +22,7 @@ import { enforceRateLimit, type RateLimitRule } from "@/server/adapters/rate-lim
 import { MemoryStorageAdapter } from "@/server/adapters/storage/memory";
 import { R2StorageAdapter } from "@/server/adapters/storage/r2";
 import type { StorageAdapter } from "@/server/adapters/storage/types";
-import { isTurnstileTestKey, loadEnv, loadEnvFromBindings, platformBinding, type Env } from "@/server/config/env";
+import { isTurnstileTestKey, isWorkersRuntime, loadEnv, loadEnvFromBindings, platformBinding, type Env } from "@/server/config/env";
 import { createNeonDb, type DbHandle } from "@/server/db/client";
 import { DrizzleTransactionManager } from "@/server/db/transaction";
 import { ANONYMOUS, type Actor, type RequestContext } from "@/server/domain/request-context";
@@ -60,10 +61,6 @@ export function assembleContainer(services: Services, rest: Omit<Container, keyo
   return Object.defineProperties({ ...rest }, Object.getOwnPropertyDescriptors(services)) as Container;
 }
 
-function notBuiltYet(port: string, module: string): never {
-  throw new InternalError(`${port} for deployed environments is implemented in the ${module} module`);
-}
-
 function createStorage(env: Env, clock: Clock): StorageAdapter {
   if (env.STORAGE_DRIVER === "memory") return new MemoryStorageAdapter(clock);
   const { R2_ACCOUNT_ID: accountId, R2_ACCESS_KEY_ID: accessKeyId, R2_SECRET_ACCESS_KEY: secretAccessKey } = env;
@@ -99,10 +96,6 @@ export function payhereConfig(env: Env): PayHereConfig | null {
     checkoutUrl: PAYHERE_CHECKOUT_URL[env.PAYHERE_MODE],
     appUrl: env.APP_URL.replace(/\/+$/, ""),
   };
-}
-
-function isDeployed(env: Env): boolean {
-  return env.APP_ENV === "staging" || env.APP_ENV === "production";
 }
 
 /** Ports that need a secret key: built on first use, so a request that never uses them needs no key. */
@@ -162,8 +155,8 @@ function createPorts(env: Env, rc: RequestContext, handles: DbHandle[]): Ports {
   const storage = lazy(() => createStorage(env, clock));
   const email = lazy(() => createEmail(env));
   const rateLimiter = lazy(() => new PostgresRateLimiter(db(), clock));
-  // TODO(deploy): Workers can't read node_modules; they need a loader that imports the .wasm files (ADR 0012).
-  const image = lazy(() => (isDeployed(env) ? notBuiltYet("ImageProcessor (Workers WASM loader)", "deployment") : new JsquashImageProcessor(nodeJsquashWasm(process.cwd()))));
+  // By runtime, not APP_ENV, so `npm run preview` takes the same path as production (ADR 0025).
+  const image = lazy(() => (isWorkersRuntime() ? new CloudflareImagesProcessor(platformBinding) : new JsquashImageProcessor(nodeJsquashWasm(process.cwd()))));
   const payhere = lazy(() => createPayHere(env, clock));
   const audit = new DrizzleAuditLog(clock, random);
   const outbox = new DrizzleOutbox(clock, random);

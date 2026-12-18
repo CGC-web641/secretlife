@@ -28,6 +28,9 @@
     { "binding": "WORKER_SELF_REFERENCE", "service": "secretlife-dev" }
   ],
   "observability": { "enabled": true },
+  // Cloudflare Images checks and re-encodes uploads (ADR 0025). Like `ratelimits`, not inherited by env
+  // blocks. Not named "IMAGES": OpenNext would then spend the monthly allowance on every next/image request.
+  "images": { "binding": "IMAGE_PROCESSOR" },
   // Next.js resolves "server-only" to an empty module; wrangler's bundler needs to be told.
   "alias": { "server-only": "./worker/server-only.ts" },
   "triggers": {
@@ -56,6 +59,7 @@
       "services": [
         { "binding": "WORKER_SELF_REFERENCE", "service": "secretlife-staging" }
       ],
+      "images": { "binding": "IMAGE_PROCESSOR" },
       "ratelimits": [
         { "name": "RL_AUTH", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
         { "name": "RL_WRITE", "namespace_id": "2002", "simple": { "limit": 20, "period": 60 } },
@@ -87,6 +91,7 @@
       "services": [
         { "binding": "WORKER_SELF_REFERENCE", "service": "secretlife" }
       ],
+      "images": { "binding": "IMAGE_PROCESSOR" },
       "ratelimits": [
         { "name": "RL_AUTH", "namespace_id": "3001", "simple": { "limit": 10, "period": 60 } },
         { "name": "RL_WRITE", "namespace_id": "3002", "simple": { "limit": 20, "period": 60 } },
@@ -99,6 +104,8 @@
         "EMAIL_FROM": "Secret Life <orders@secretlife.lk>",
         "R2_PRIVATE_BUCKET": "secret-life-private",
         "R2_PUBLIC_BUCKET": "secret-life-public",
+        // The public bucket's custom domain; next.config.mjs must list the same host.
+        "PUBLIC_ASSETS_URL": "https://images.secretlife.lk",
         "STORAGE_DRIVER": "r2",
         "EMAIL_DRIVER": "resend",
         "PAYHERE_DRIVER": "http",

@@ -54,7 +54,7 @@ describe("requestUpload", () => {
   });
 
   it("rejects a file over the purpose's size limit", async () => {
-    await expect(request(new TestCart(), { contentLength: 25 * 1024 * 1024 + 1 })).rejects.toThrow("larger than 25 MB");
+    await expect(request(new TestCart(), { contentLength: 20 * 1024 * 1024 + 1 })).rejects.toThrow("larger than 20 MB");
   });
 
   it("rejects unknown fields (strict schema)", async () => {

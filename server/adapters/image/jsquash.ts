@@ -6,7 +6,8 @@ import resize, { initResize } from "@jsquash/resize";
 import decodeWebp, { init as initWebpDecode } from "@jsquash/webp/decode.js";
 import encodeWebp, { init as initWebpEncode } from "@jsquash/webp/encode.js";
 import { InternalError } from "@/server/lib/errors";
-import { jpegDimensions, jpegOrientation, pngDimensions, webpDimensions, type Dimensions } from "./header";
+import { jpegOrientation } from "./header";
+import { readImageInfo } from "./inspect";
 import { applyOrientation, type Pixels } from "./orientation";
 import { drawWatermark } from "./watermark";
 import { sniffImageFormat, type ImageFormat, type ImageInfo, type ImageProcessor, type OutputFormat, type ReencodeOptions } from "./types";
@@ -23,12 +24,6 @@ export interface JsquashWasm {
 }
 
 export type JsquashWasmLoader = () => Promise<JsquashWasm>;
-
-const DIMENSIONS: Record<Exclude<ImageFormat, "heic">, (bytes: Uint8Array) => Dimensions | null> = {
-  jpeg: jpegDimensions,
-  png: pngDimensions,
-  webp: webpDimensions,
-};
 
 const DEFAULT_QUALITY = 90;
 /** Previews are for checking the layout on a phone, not for printing. */
@@ -50,13 +45,7 @@ export class JsquashImageProcessor implements ImageProcessor {
   constructor(private readonly loadWasm: JsquashWasmLoader) {}
 
   async inspect(bytes: Uint8Array): Promise<ImageInfo | null> {
-    const format = sniffImageFormat(bytes);
-    if (!format || format === "heic") return null;
-    const size = DIMENSIONS[format](bytes);
-    if (!size || size.width <= 0 || size.height <= 0) return null;
-    // Orientations 5–8 store the image on its side: report the upright size.
-    const swap = format === "jpeg" && jpegOrientation(bytes) >= 5;
-    return { format, width: swap ? size.height : size.width, height: swap ? size.width : size.height };
+    return readImageInfo(bytes);
   }
 
   decodes(format: ImageFormat): boolean {

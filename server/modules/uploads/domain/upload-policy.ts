@@ -20,7 +20,7 @@ export type UploadLimits = Readonly<Record<UploadPurpose, PurposeLimits>>;
  * product's photo slots (checked by checkout), the per-owner cap here is the 40.
  */
 export const DEFAULT_UPLOAD_LIMITS: UploadLimits = {
-  photo: { types: UPLOAD_TYPES.photo, maxBytes: 25 * MB, perOwner: 40, urlTtlSeconds: 300 },
+  photo: { types: UPLOAD_TYPES.photo, maxBytes: 20 * MB, perOwner: 40, urlTtlSeconds: 300 },
   slip: { types: UPLOAD_TYPES.slip, maxBytes: 5 * MB, perOwner: 3, urlTtlSeconds: 300 },
   proof: { types: UPLOAD_TYPES.proof, maxBytes: 20 * MB, perOwner: 10, urlTtlSeconds: 300 },
   product_image: { types: UPLOAD_TYPES.product_image, maxBytes: 15 * MB, perOwner: 12, urlTtlSeconds: 300 },

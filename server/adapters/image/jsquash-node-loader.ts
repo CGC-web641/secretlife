@@ -14,9 +14,8 @@ const FILES: Readonly<Record<keyof JsquashWasm, string>> = {
 };
 
 /**
- * Loads the codecs from disk for Node (tests and `next dev`). Deployed Workers can't read
- * node_modules at runtime; they need a loader that imports the .wasm files as modules
- * (TODO(deploy), ADR 0012).
+ * Loads the codecs from disk for Node (tests and `next dev`). Workers use Cloudflare
+ * Images instead: these codecs need more memory than a Worker has (ADR 0025).
  */
 export function nodeJsquashWasm(root: string): () => Promise<JsquashWasm> {
   return async () => {

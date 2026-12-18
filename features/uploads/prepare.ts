@@ -1,7 +1,7 @@
 /** Photos larger than this on the long edge are shrunk in the browser before upload. */
 export const MAX_EDGE = 8000;
-/** And files over this size (the server's photo limit). */
-export const MAX_BYTES = 25 * 1024 * 1024;
+/** And files over this size: just under the server's 20 MB, which is also Cloudflare Images' input limit. */
+export const MAX_BYTES = 19_000_000;
 const JPEG_QUALITY = 0.92;
 
 const isHeic = (file: File): boolean => /^image\/hei[cf]$/.test(file.type) || /\.hei[cf]$/i.test(file.name);
@@ -34,7 +34,7 @@ const jpegName = (name: string): string => `${name.replace(/\.[^.]+$/, "") || "p
 
 /**
  * Gets a photo ready to upload: HEIC becomes JPEG where the browser can decode it (Safari), and
- * photos over 8000 px or 25 MB are shrunk to 8000 px. Anything it can't decode is sent as is,
+ * photos over 8000 px or 19 MB are shrunk to 8000 px. Anything it can't decode is sent as is,
  * and the server explains what's wrong.
  */
 export async function prepareForUpload(file: File, canvas: Canvas2d | null = browserCanvas()): Promise<File> {

@@ -31,7 +31,7 @@
   // Next.js resolves "server-only" to an empty module; wrangler's bundler needs to be told.
   "alias": { "server-only": "./worker/server-only.ts" },
   "triggers": {
-    "crons": ["*/5 * * * *", "0 * * * *", "30 20 * * *", "0 21 * * *", "0 3 * * *", "0 4 * * *", "0 5 * * *", "0 22 * * 0"]
+    "crons": ["*/5 * * * *", "0 * * * *", "30 20 * * *", "0 21 * * *", "0 3 * * *", "0 4 * * *", "0 5 * * *", "0 22 * * SUN"]
   },
   // `npm run preview` serves on :3000 like `next dev`, so the Origin matches APP_URL and
   // server actions pass the same-origin check.
@@ -97,8 +97,8 @@
         "APP_ENV": "production",
         "APP_URL": "https://www.secretlife.lk",
         "EMAIL_FROM": "Secret Life <orders@mail.secretlife.lk>",
-        "R2_PRIVATE_BUCKET": "secretlife-private",
-        "R2_PUBLIC_BUCKET": "secretlife-public",
+        "R2_PRIVATE_BUCKET": "secret-life-private",
+        "R2_PUBLIC_BUCKET": "secret-life-public",
         "STORAGE_DRIVER": "r2",
         "EMAIL_DRIVER": "resend",
         "PAYHERE_DRIVER": "http",

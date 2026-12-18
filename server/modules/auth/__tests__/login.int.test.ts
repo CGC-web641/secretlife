@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { auditLog } from "@/server/db/schema";
 import { RateLimitedError, UnauthorizedError } from "@/server/lib/errors";
 import { LOGIN_FAILED_MESSAGE } from "@/server/modules/auth";
@@ -75,8 +75,12 @@ describe("AdminLoginService.login", () => {
 
   it("limits one IP to 20 attempts an hour across emails", async () => {
     const staff = await h.staff();
+    // The limit is under test, not argon2 (password.unit.test.ts): skip the slow dummy hash, but
+    // check that every allowed attempt reaches it.
+    const dummyHash = vi.spyOn(h.c.ports.hasher, "verifyDummy").mockResolvedValue(undefined);
     for (let i = 0; i < 20; i++) await failure(login(`guess${i}@secretlife.test`, "Wrong-password-123"));
     expect(await failure(login(staff.email, staff.password))).toBeInstanceOf(RateLimitedError);
+    expect(dummyHash).toHaveBeenCalledTimes(20);
   });
 
   it("queues one owner alert on the 10th failure for an account within an hour", async () => {

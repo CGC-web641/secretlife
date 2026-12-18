@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { auditLog } from "@/server/db/schema";
 import { RateLimitedError, UnauthorizedError } from "@/server/lib/errors";
 import { CUSTOMER_LOGIN_FAILED_MESSAGE, CUSTOMER_LOGIN_LIMITS } from "@/server/modules/customers";
@@ -78,7 +78,11 @@ describe("customer login", () => {
   });
 
   it("limits one IP to 30 tries an hour across emails", async () => {
+    // The limit is under test, not argon2 (password.unit.test.ts): skip the slow dummy hash, but
+    // check that every allowed attempt reaches it.
+    const dummyHash = vi.spyOn(h.c.ports.hasher, "verifyDummy").mockResolvedValue(undefined);
     for (let i = 0; i < CUSTOMER_LOGIN_LIMITS.perIp.limit; i++) await login(`n${i}@example.test`, "whatever-password").catch(() => undefined);
     await expect(login("another@example.test", "whatever-password")).rejects.toBeInstanceOf(RateLimitedError);
+    expect(dummyHash).toHaveBeenCalledTimes(CUSTOMER_LOGIN_LIMITS.perIp.limit);
   });
 });

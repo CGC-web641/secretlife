@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SeededRandom } from "@/server/adapters/random";
 import { ValidationError } from "@/server/lib/errors";
 import {
@@ -44,6 +44,29 @@ describe("PasswordHasher (argon2id)", () => {
 
   it("runs a dummy verification for unknown accounts without failing", async () => {
     await expect(hasher.verifyDummy("anything at all")).resolves.toBeUndefined();
+  });
+
+  // Made by hash-wasm, the library used before ADR 0024: existing accounts must keep working.
+  it.each([
+    ["correct horse battery staple", "$argon2id$v=19$m=19456,t=2,p=1$AAsWISw3Qk1YY255hI+apQ$27/eq2elLWfhcG/LhcdmGq2hP9O5eZ863aAs6KYjqG4"],
+    ["අම්මාට තෑග්ගක් 2026", "$argon2id$v=19$m=19456,t=2,p=1$AAsWISw3Qk1YY255hI+apQ$v44rY/f4W4pUL/NPJTQ9MhtYw5B3IB4P0dOxVtxPTXU"],
+  ])("verifies a hash the previous library made for %s", async (password, stored) => {
+    await expect(hasher.verify(stored, password)).resolves.toBe(true);
+    await expect(hasher.verify(stored, `${password}!`)).resolves.toBe(false);
+  });
+
+  it("works where WebAssembly can't be compiled at runtime, as on Cloudflare Workers", async () => {
+    const blocked = (): never => {
+      throw new WebAssembly.CompileError("Wasm code generation disallowed by embedder");
+    };
+    vi.spyOn(WebAssembly, "compile").mockImplementation(blocked);
+    vi.spyOn(WebAssembly, "instantiate").mockImplementation(blocked);
+    try {
+      const stored = await hasher.hash("correct horse battery staple");
+      await expect(hasher.verify(stored, "correct horse battery staple")).resolves.toBe(true);
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });
 

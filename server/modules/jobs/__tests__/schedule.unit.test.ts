@@ -26,10 +26,14 @@ describe("schedule", () => {
     ["reconcile-payments", "30 20 * * *", "Daily at 02:00"],
     ["retention", "0 21 * * *", "Daily at 02:30"],
     ["proof-reminders", "0 4 * * *", "Daily at 09:30"],
-    ["settlement-check", "0 22 * * 0", "Mondays at 03:30"],
+    ["settlement-check", "0 22 * * SUN", "Mondays at 03:30"],
   ])("%s runs at %s UTC (%s Colombo)", (job, cron, colombo) => {
     expect(JOB_SCHEDULES.find((s) => s.job === job)).toMatchObject({ cron, colombo });
     expect(jobsForCron(cron)).toEqual([job]);
+  });
+
+  it("names weekdays instead of numbering them (Cloudflare counts 1 = Sunday to 7 = Saturday and rejects 0)", () => {
+    for (const cron of distinctCrons()) expect(cron.split(" ")[4]).toMatch(/^(\*|(SUN|MON|TUE|WED|THU|FRI|SAT))$/);
   });
 
   it("maps an unknown cron to no jobs", () => {

@@ -3,7 +3,7 @@ import type { JobName } from "@/shared/schemas/jobs";
 
 // When each job runs (prompt 12). Cloudflare cron triggers are UTC; Colombo is UTC+05:30 all year.
 // wrangler.jsonc `triggers.crons` must list exactly the distinct `cron` values below (a unit test
-// checks it).
+// checks it). Write weekdays as names: Cloudflare counts 1 = Sunday and rejects 0.
 
 export interface JobSchedule {
   readonly job: JobName;
@@ -22,7 +22,7 @@ export const JOB_SCHEDULES: readonly JobSchedule[] = [
   { job: "deadline-alerts", cron: "0 3 * * *", colombo: "Daily at 08:30", description: "Emails the studio a list of orders close to their occasion date." },
   { job: "proof-reminders", cron: "0 4 * * *", colombo: "Daily at 09:30", description: "Reminds customers about proofs waiting more than 48 hours (twice at most)." },
   { job: "review-requests", cron: "0 5 * * *", colombo: "Daily at 10:30", description: "Asks for a Google review 5 days after shipping, when a review link is set." },
-  { job: "settlement-check", cron: "0 22 * * 0", colombo: "Mondays at 03:30", description: "Emails the owner last week's card payments to compare with PayHere." },
+  { job: "settlement-check", cron: "0 22 * * SUN", colombo: "Mondays at 03:30", description: "Emails the owner last week's card payments to compare with PayHere." },
 ];
 
 /** The jobs a cron trigger runs, in schedule order. Unknown crons run nothing. */

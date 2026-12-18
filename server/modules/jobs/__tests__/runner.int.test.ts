@@ -52,7 +52,7 @@ describe("runForCron", () => {
     ["0 4 * * *", ["proof-reminders"]],
     ["0 5 * * *", ["review-requests"]],
     ["0 3 * * *", ["deadline-alerts"]],
-    ["0 22 * * 0", ["settlement-check"]],
+    ["0 22 * * SUN", ["settlement-check"]],
   ])("runs the jobs scheduled on %s", async (cron, expected) => {
     const results = await runnerWith(allStubs()).runForCron(cron);
     expect(calls).toEqual(expected);

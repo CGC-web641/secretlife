@@ -42,7 +42,7 @@ Secret Life sells **personalised photo frames** and **ready-made wall art** in S
 | File storage | **Cloudflare R2** (private buckets); signed URLs created with `aws4fetch` | No egress fees, fits the Workers runtime |
 | Image processing | WebAssembly image library (e.g. `@cf-wasm/photon` or jSquash), behind the `ImageProcessor` interface | `sharp` can't run on Workers |
 | Validation | **Zod** (schemas shared with UI forms) | One source of truth |
-| Auth (staff only) | Custom DB sessions + `hash-wasm` (argon2id) + `otpauth` (TOTP) | Runs on Workers; simple and auditable |
+| Auth (staff only) | Custom DB sessions + `@noble/hashes` (argon2id, ADR 0024) + `otpauth` (TOTP) | Runs on Workers; simple and auditable |
 | Email | **Resend** HTTP API (or Postmark) | Works through `fetch` |
 | Payments | **PayHere** Checkout API + notify handler | See `PAYHERE_SECURE_CHECKOUT.md` |
 | Rate limiting | `RateLimiter` interface; Postgres fixed-window implementation | Consistent; fine at this scale |

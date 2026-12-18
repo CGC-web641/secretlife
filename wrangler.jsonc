@@ -3,7 +3,11 @@
 // are set with `wrangler secret put`, never here.
 // Secrets for bot protection (prompt 17): TURNSTILE_SECRET_KEY and TURNSTILE_SITE_KEY (both required
 // in staging and production; Cloudflare's test keys are refused in production).
-// TODO(deploy): APP_URL and ADMIN_ALERT_EMAIL in each env block's vars (prompt 16).
+// Deploy with an explicit environment: `npx wrangler deploy --env production` (or `--env staging`).
+// The top-level config is local development only (memory drivers); its name is "secretlife-dev" so a
+// bare `wrangler deploy` can never replace the live Worker ("secretlife", the dashboard project).
+// Non-secret settings live in each env's `vars` (a deploy replaces dashboard-edited vars; secrets
+// persist). ADMIN_ALERT_EMAIL is set as a secret so the owner's address isn't in the repository.
 // `ratelimits` (the edge limiter, security guide §10.2) is NOT inherited by env blocks, so every
 // environment repeats all four bindings with its own namespace_id (a unit test checks they match
 // server/adapters/edge-limit/types.ts). Neither are `vars` and `services`.
@@ -12,7 +16,7 @@
 // test checks it). Times are UTC; Colombo is UTC+05:30.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "secretlife",
+  "name": "secretlife-dev",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -21,7 +25,7 @@
     "binding": "ASSETS"
   },
   "services": [
-    { "binding": "WORKER_SELF_REFERENCE", "service": "secretlife" }
+    { "binding": "WORKER_SELF_REFERENCE", "service": "secretlife-dev" }
   ],
   "observability": { "enabled": true },
   // Next.js resolves "server-only" to an empty module; wrangler's bundler needs to be told.
@@ -48,6 +52,7 @@
   "env": {
     "staging": {
       "name": "secretlife-staging",
+      "routes": [{ "pattern": "staging.secretlife.lk", "custom_domain": true }],
       "services": [
         { "binding": "WORKER_SELF_REFERENCE", "service": "secretlife-staging" }
       ],
@@ -59,6 +64,10 @@
       ],
       "vars": {
         "APP_ENV": "staging",
+        "APP_URL": "https://staging.secretlife.lk",
+        "EMAIL_FROM": "Secret Life (staging) <orders@mail.secretlife.lk>",
+        "R2_PRIVATE_BUCKET": "secretlife-staging-private",
+        "R2_PUBLIC_BUCKET": "secretlife-staging-public",
         "STORAGE_DRIVER": "r2",
         "EMAIL_DRIVER": "resend",
         "PAYHERE_DRIVER": "http",
@@ -68,9 +77,15 @@
       }
     },
     "production": {
-      "name": "secretlife-production",
+      // Matches the Workers & Pages project "secretlife". The apex is attached too; the app answers
+      // it with a 308 to https://www.secretlife.lk (server/http/seo-proxy.ts).
+      "name": "secretlife",
+      "routes": [
+        { "pattern": "www.secretlife.lk", "custom_domain": true },
+        { "pattern": "secretlife.lk", "custom_domain": true }
+      ],
       "services": [
-        { "binding": "WORKER_SELF_REFERENCE", "service": "secretlife-production" }
+        { "binding": "WORKER_SELF_REFERENCE", "service": "secretlife" }
       ],
       "ratelimits": [
         { "name": "RL_AUTH", "namespace_id": "3001", "simple": { "limit": 10, "period": 60 } },
@@ -80,6 +95,10 @@
       ],
       "vars": {
         "APP_ENV": "production",
+        "APP_URL": "https://www.secretlife.lk",
+        "EMAIL_FROM": "Secret Life <orders@mail.secretlife.lk>",
+        "R2_PRIVATE_BUCKET": "secretlife-private",
+        "R2_PUBLIC_BUCKET": "secretlife-public",
         "STORAGE_DRIVER": "r2",
         "EMAIL_DRIVER": "resend",
         "PAYHERE_DRIVER": "http",

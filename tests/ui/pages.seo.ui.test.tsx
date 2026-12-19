@@ -57,6 +57,18 @@ async function pages() {
 }
 
 describe("storefront pages", () => {
+  it("link the home page only to occasions and collections that exist", async () => {
+    // Regression: the gift finder had fixed links (/collections/wedding) that 404 when the owner's occasion is /collections/weddings.
+    const builtIn = ["new-arrivals", "special-offers", "personalised", "wall-art"];
+    const weddings = { ...BIRTHDAY, id: "c2", slug: "weddings", name: "Weddings", featured: false };
+    const { newArrivals, specialOffers, wallArt } = (await catalog.home()) as HomeView;
+    catalog.home.mockResolvedValue({ categories: [weddings], newArrivals, specialOffers, wallArt });
+    const { container, getByRole } = render((await pages()).home.ui);
+    const linked = [...container.querySelectorAll('a[href^="/collections/"]')].map((a) => a.getAttribute("href")?.split("/")[2] ?? "");
+    expect(linked.filter((slug) => ![...builtIn, "weddings"].includes(slug))).toEqual([]);
+    expect(getByRole("heading", { name: "What are you celebrating?" }).parentElement?.querySelector("a")?.getAttribute("href")).toBe("/collections/weddings");
+  });
+
   it("each have exactly one h1", async () => {
     const { home, collection, product } = await pages();
     for (const ui of [home.ui, collection.ui]) {

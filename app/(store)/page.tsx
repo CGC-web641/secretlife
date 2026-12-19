@@ -22,6 +22,7 @@ const STEPS = [
 export default async function HomePage() {
   const { categories, newArrivals: arrivals, specialOffers: offers, wallArt } = await catalogPages.home();
   const occasions = categories.filter((c) => c.featured);
+  const giftOccasions = categories.filter((c) => c.type === "occasion");
 
   return (
     <>
@@ -134,17 +135,17 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* GIFT FINDER */}
-      <section className="border-y bg-white py-16 text-center">
+      {/* GIFT FINDER: the owner's visible occasions, so a link can't outlive a renamed or hidden one */}
+      {giftOccasions.length > 0 && <section className="border-y bg-white py-16 text-center">
         <p className="eyebrow">Not sure what to pick?</p>
-        <h2 className="mt-3 text-3xl font-semibold md:text-4xl">Who are you celebrating?</h2>
+        <h2 className="mt-3 text-3xl font-semibold md:text-4xl">What are you celebrating?</h2>
         <div className="mx-auto mt-8 flex max-w-3xl flex-wrap justify-center gap-3 px-4">
-          {[["A birthday", "birthday"], ["Our anniversary", "anniversary"], ["A graduate", "graduation"], ["A new couple", "wedding"], ["A new baby", "baby-family"], ["My home", "wall-art"]].map(([l, s]) => (
-            <Link key={s} href={`/collections/${s}`} className="border border-neutral-400 px-6 py-3 text-sm transition hover:border-ink hover:bg-ink hover:text-white">{l}</Link>
+          {giftOccasions.map((c) => (
+            <Link key={c.id} href={`/collections/${c.slug}`} className="border border-neutral-400 px-6 py-3 text-sm transition hover:border-ink hover:bg-ink hover:text-white">{c.name}</Link>
           ))}
         </div>
         <p className="mt-6 text-xs text-neutral-500">Gift wrapping and a handwritten card available at checkout.</p>
-      </section>
+      </section>}
 
       {/* BRAND STORY */}
       <section className="mx-auto max-w-3xl px-6 py-24 text-center">

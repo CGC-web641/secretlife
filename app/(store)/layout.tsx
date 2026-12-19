@@ -19,7 +19,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   return (
     <>
       <AnnouncementBar freeDeliveryCents={delivery.freeThresholdCents} />
-      <Header nav={storeNav(categories)} whatsapp={whatsapp} logoutAction={customerLogoutAction} />
+      <Header nav={storeNav(categories)} logoutAction={customerLogoutAction} />
       <main className="storefront">{children}</main>
       <Footer email={shop.supportEmail} phone={shop.whatsappNumber} whatsapp={whatsapp} />
       <CartDrawer delivery={delivery} />

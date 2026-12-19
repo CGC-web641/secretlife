@@ -2,11 +2,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Menu, MessageSquare, Search, ShoppingBag, X } from "lucide-react";
+import { Menu, Search, ShoppingBag, X } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { useCart } from "@/features/cart";
 import { AccountMenu } from "@/features/customer-auth";
-import { WHATSAPP_URL } from "@/lib/site";
 import { SearchBar } from "./SearchBar";
 import { OFFERS_PATH, storeNav, type NavLink } from "./store-nav";
 
@@ -14,7 +13,6 @@ const iconBtn = "grid h-11 w-11 place-items-center hover:text-burgundy";
 
 interface HeaderProps {
   readonly nav?: readonly NavLink[];
-  readonly whatsapp?: string;
   readonly logoutAction?: () => Promise<void>;
 }
 
@@ -22,7 +20,7 @@ interface HeaderProps {
  * Solid and sticky on every page: it takes its own space above the content, so it never covers the
  * home banner or a product page's panel.
  */
-export function Header({ nav = storeNav([]), whatsapp = WHATSAPP_URL, logoutAction }: HeaderProps = {}) {
+export function Header({ nav = storeNav([]), logoutAction }: HeaderProps = {}) {
   const pathname = usePathname();
   const [panel, setPanel] = useState<"menu" | "search" | null>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
@@ -48,9 +46,10 @@ export function Header({ nav = storeNav([]), whatsapp = WHATSAPP_URL, logoutActi
           <button className={`${iconBtn} md:hidden`} onClick={() => toggle("menu")} aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="mobile-nav">
             {menuOpen ? <X size={22} strokeWidth={1.4} /> : <Menu size={22} strokeWidth={1.4} />}
           </button>
-          <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="hidden min-h-11 items-center gap-2 text-xs tracking-[0.14em] text-stone hover:text-burgundy md:inline-flex"><MessageSquare size={16} strokeWidth={1.5} aria-hidden />WhatsApp us</a>
         </div>
-        <Logo tagline />
+        {/* With the "The place of secret hearts" line and its two rules: swap the two lines below.
+        <Logo tagline /> */}
+        <Logo />
         <div className="flex items-center justify-end md:gap-1.5">
           <button ref={searchButton} aria-label="Search products" aria-expanded={panel === "search"} aria-controls="site-search" onClick={() => toggle("search")} className={iconBtn}><Search size={20} strokeWidth={1.4} /></button>
           <div className="hidden md:block"><AccountMenu className={iconBtn} {...(logoutAction ? { logoutAction } : {})} /></div>

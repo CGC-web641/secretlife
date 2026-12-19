@@ -22,7 +22,7 @@ export function AuthTabs({ active, returnTo }: { active: "login" | "register"; r
   const query = `?returnTo=${encodeURIComponent(returnTo)}`;
   const tab = (key: "login" | "register", href: string, label: string) => (
     <Link href={`${href}${query}`} aria-current={active === key ? "page" : undefined}
-      className={`flex min-h-11 flex-1 items-center justify-center border-b-2 text-xs uppercase tracking-[0.2em] ${active === key ? "border-ink text-ink" : "border-transparent text-neutral-600 hover:text-ink"}`}>
+      className={`flex min-h-11 flex-1 items-center justify-center border-b-2 text-xs uppercase tracking-[0.2em] ${active === key ? "border-ink text-ink" : "border-transparent text-stone hover:text-ink"}`}>
       {label}
     </Link>
   );

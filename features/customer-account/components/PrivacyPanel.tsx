@@ -33,7 +33,7 @@ export function MarketingConsentForm({ action, consent, wording }: { action: For
   return (
     <form action={formAction} className="space-y-3">
       <p className="text-sm">{wording}</p>
-      <p className="text-sm text-neutral-700" role="status">You are currently <strong>{consent ? "subscribed" : "not subscribed"}</strong>.</p>
+      <p className="text-sm text-stone" role="status">You are currently <strong>{consent ? "subscribed" : "not subscribed"}</strong>.</p>
       <FormAlert state={state} />
       <input type="hidden" name="consent" value={consent ? "off" : "on"} />
       <SubmitButton pending={pending} className="btn-outline">{consent ? "Stop marketing emails" : "Send me marketing emails"}</SubmitButton>

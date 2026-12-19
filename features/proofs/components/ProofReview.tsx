@@ -57,19 +57,19 @@ export function ProofReview({ proof, decide, orderHref }: ProofReviewProps) {
     <div className="mx-auto max-w-2xl space-y-6">
       <header>
         <p className="eyebrow">Order #{proof.orderNumber} · Proof version {proof.version}</p>
-        <h1 className="h-display mt-1 text-2xl">Your design proof</h1>
-        <p className="mt-1 text-sm text-neutral-600">Sent {formatDateTime(proof.sentAt)}</p>
+        <h1 className="h-display mt-1 text-4xl">Your design proof</h1>
+        <p className="mt-1 text-sm text-stone">Sent {formatDateTime(proof.sentAt)}</p>
       </header>
       <ProofPreview url={proof.previewUrl} version={proof.version} />
-      {proof.message && <blockquote className="whitespace-pre-line border-l-2 border-blush pl-4 text-sm">{proof.message}</blockquote>}
-      <ul className="text-sm text-neutral-700">
+      {proof.message && <blockquote className="whitespace-pre-line border-l-2 border-burgundy pl-4 text-sm">{proof.message}</blockquote>}
+      <ul className="text-sm text-stone">
         {proof.items.map((item, i) => <li key={`${item.productName}-${i}`}>{item.qty} × {item.productName} ({item.sizeLabel}{item.colourName ? `, ${item.colourName}` : ""})</li>)}
       </ul>
-      <p className="text-sm text-neutral-700">Revisions used: {proof.revisionsUsed} of {proof.freeRevisions} free.{extra && " Additional revisions may incur a fee."}</p>
+      <p className="text-sm text-stone">Revisions used: {proof.revisionsUsed} of {proof.freeRevisions} free.{extra && " Additional revisions may incur a fee."}</p>
 
       {done && <p role="status" className="flex items-center gap-2 border border-sage p-4 text-sm"><CheckCircle2 size={18} aria-hidden /> {DONE_TEXT[done.decision]}</p>}
-      {locked && <p role="status" className="border border-neutral-300 p-4 text-sm">{locked}</p>}
-      {error && !error.field && <p role="alert" className="text-sm text-blush-deep">{error.text}</p>}
+      {locked && <p role="status" className="border border-stone/40 p-4 text-sm">{locked}</p>}
+      {error && !error.field && <p role="alert" className="text-sm text-burgundy">{error.text}</p>}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <button type="button" className="btn-primary min-h-14 justify-center text-base" disabled={!canAct} onClick={() => setMode("confirm")}><CheckCircle2 size={18} aria-hidden /> Approve</button>
@@ -80,8 +80,8 @@ export function ProofReview({ proof, decide, orderHref }: ProofReviewProps) {
         <form id={`${id}-changes`} className="space-y-2" onSubmit={(e) => { e.preventDefault(); void submit("changes_requested"); }}>
           <label htmlFor={`${id}-note`} className="block text-sm font-medium">What would you like us to change?</label>
           <textarea id={`${id}-note`} rows={4} className="input w-full" maxLength={1000} value={note} required minLength={10} aria-describedby={`${id}-hint ${id}-error`} aria-invalid={error?.field ?? false} onChange={(e) => setNote(e.target.value)} />
-          <p id={`${id}-hint`} className="text-xs text-neutral-600">At least 10 characters. {extra && "Additional revisions may incur a fee."}</p>
-          <p id={`${id}-error`} role="alert" className="text-sm text-blush-deep">{error?.field ? error.text : null}</p>
+          <p id={`${id}-hint`} className="text-xs text-stone">At least 10 characters. {extra && "Additional revisions may incur a fee."}</p>
+          <p id={`${id}-error`} role="alert" className="text-sm text-burgundy">{error?.field ? error.text : null}</p>
           <button type="submit" className="btn-primary" disabled={busy || note.trim().length < 10}>Send my changes</button>
         </form>
       )}
@@ -93,15 +93,15 @@ export function ProofReview({ proof, decide, orderHref }: ProofReviewProps) {
 
 function ProofPreview({ url, version }: { url: string | null; version: number }) {
   const [zoomed, setZoomed] = useState(false);
-  if (!url) return <p className="border border-neutral-300 p-6 text-sm">This proof is a PDF. Open it from the email or WhatsApp message we sent you.</p>;
+  if (!url) return <p className="border border-stone/40 p-6 text-sm">This proof is a PDF. Open it from the email or WhatsApp message we sent you.</p>;
   return (
     <figure>
-      <div className={`border border-neutral-200 bg-cream ${zoomed ? "max-h-[80vh] overflow-auto" : ""}`}>
+      <div className={`border border-line bg-paper ${zoomed ? "max-h-[80vh] overflow-auto" : ""}`}>
         <div className={`relative ${zoomed ? "aspect-[4/5] w-[220%]" : "aspect-[4/5] w-full"}`}>
           <Image src={url} alt={`Design proof, version ${version}`} fill sizes={zoomed ? "220vw" : "(min-width: 672px) 672px, 100vw"} unoptimized className="object-contain" />
         </div>
       </div>
-      <figcaption className="mt-2 flex items-center justify-between text-xs text-neutral-600">
+      <figcaption className="mt-2 flex items-center justify-between text-xs text-stone">
         <span>Preview with a watermark. The printed frame has no watermark.</span>
         <button type="button" className="inline-flex min-h-10 items-center gap-1 underline" aria-pressed={zoomed} onClick={() => setZoomed(!zoomed)}>
           {zoomed ? <ZoomOut size={14} aria-hidden /> : <ZoomIn size={14} aria-hidden />} {zoomed ? "Zoom out" : "Zoom in"}

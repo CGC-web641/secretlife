@@ -44,12 +44,12 @@ export function SessionsList({ sessions, revokeAction, logoutAllAction }: { sess
   const { clear } = useCart();
   return (
     <div className="space-y-4">
-      <ul className="divide-y divide-neutral-200 border-y border-neutral-200">
+      <ul className="divide-y divide-line border-y border-line">
         {sessions.map((session) => (
           <li key={session.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
             <div>
-              <p>{session.userAgent ?? "Unknown browser"}{session.current && <span className="ml-2 text-blush-deep">This device</span>}</p>
-              <p className="text-neutral-600">Signed in {formatDateTime(session.createdAt)} · last active {formatDateTime(session.lastSeenAt)}</p>
+              <p>{session.userAgent ?? "Unknown browser"}{session.current && <span className="ml-2 text-burgundy">This device</span>}</p>
+              <p className="text-stone">Signed in {formatDateTime(session.createdAt)} · last active {formatDateTime(session.lastSeenAt)}</p>
             </div>
             {!session.current && <RevokeButton action={revokeAction} sessionId={session.id} />}
           </li>

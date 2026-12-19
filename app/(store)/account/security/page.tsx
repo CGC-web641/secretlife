@@ -9,7 +9,7 @@ export default async function SecurityPage() {
   const sessions = await loadAsCustomer("/account/security", (c, rc, raw) => c.customers.sessions.listSessions(rc, raw));
   return (
     <div className="space-y-10">
-      <h1 className="h-display text-2xl">Security</h1>
+      <h1 className="h-display text-4xl">Security</h1>
       <section aria-labelledby="password-heading" className="max-w-md space-y-4">
         <h2 id="password-heading" className="eyebrow">Change password</h2>
         <ChangePasswordForm action={changePasswordAction} />

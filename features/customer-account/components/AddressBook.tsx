@@ -45,7 +45,7 @@ function AddressForm({ action, address, onDone }: { action: FormAction; address?
     return result;
   }, null);
   return (
-    <form action={formAction} className="space-y-4 border border-neutral-200 p-4" noValidate>
+    <form action={formAction} className="space-y-4 border border-line p-4" noValidate>
       <FormAlert state={state} />
       {address && <input type="hidden" name="addressId" value={address.id} />}
       <AddressFields state={state} {...(address ? { address } : {})} />
@@ -70,8 +70,8 @@ function SmallAction({ action, addressId, label }: { action: FormAction; address
 
 function AddressCard({ address, actions, onEdit }: { address: AddressView; actions: AddressActions; onEdit: () => void }) {
   return (
-    <li className="border border-neutral-200 p-4">
-      <p className="text-xs uppercase tracking-[0.2em]">{address.label}{address.isDefault && <span className="ml-2 text-blush-deep">Default</span>}</p>
+    <li className="border border-line p-4">
+      <p className="text-xs uppercase tracking-[0.2em]">{address.label}{address.isDefault && <span className="ml-2 text-burgundy">Default</span>}</p>
       <address className="mt-2 text-sm not-italic leading-relaxed">
         {address.recipientName}<br />{address.line1}{address.line2 && <>, {address.line2}</>}<br />
         {address.city}, {address.district}{address.postalCode && ` ${address.postalCode}`}
@@ -98,7 +98,7 @@ export function AddressBook({ addresses, actions, max }: { addresses: readonly A
       {editing === "new" && <AddressForm action={actions.add} onDone={() => setEditing(null)} />}
       {editing !== "new" && (addresses.length < max
         ? <button type="button" onClick={() => setEditing("new")} className="btn-outline">Add an address</button>
-        : <p className="text-sm text-neutral-700">You can save up to {max} addresses. Delete one to add another.</p>)}
+        : <p className="text-sm text-stone">You can save up to {max} addresses. Delete one to add another.</p>)}
     </div>
   );
 }

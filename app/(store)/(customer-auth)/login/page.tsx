@@ -16,7 +16,7 @@ export default async function LoginPage({ searchParams }: Props) {
   const notice = returnTo === "/checkout" ? "Sign in or create an account to check out. Your cart is kept." : undefined;
   return (
     <>
-      <h1 className="h-display mb-8 text-center text-2xl">Sign in</h1>
+      <h1 className="h-display mb-8 text-center text-4xl">Sign in</h1>
       <AuthTabs active="login" returnTo={returnTo} />
       <LoginForm action={loginAction} returnTo={returnTo} humanCheck={await humanCheckConfig()} {...(notice ? { notice } : {})} />
     </>

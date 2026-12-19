@@ -41,6 +41,9 @@ const policy = (name: CspPolicy["name"], flags: Partial<Omit<CspPolicy, "name">>
 });
 
 const CATALOG_PREFIXES = ["/collections/", "/pages/", "/feeds/"];
+/** Prerendered pages with one address. */
+const CATALOG_PAGES: ReadonlySet<string> = new Set(["/", "/search"]);
+const isCatalogPage = (pathname: string): boolean => CATALOG_PAGES.has(pathname) || CATALOG_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
 const under = (pathname: string, prefix: string): boolean => pathname === prefix || pathname.startsWith(`${prefix}/`);
 
@@ -53,7 +56,7 @@ export function policyFor(pathname: string): CspPolicy {
   if (under(pathname, "/account") || under(pathname, "/proof")) return policy("account", { r2: true });
   // The product page's configurator uploads customer photos straight to R2.
   if (pathname.startsWith("/products/")) return policy("catalog", { nonce: false, r2: true });
-  if (pathname === "/" || CATALOG_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return policy("catalog", { nonce: false });
+  if (isCatalogPage(pathname)) return policy("catalog", { nonce: false });
   return policy("store", {});
 }
 

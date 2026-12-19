@@ -34,7 +34,7 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <>
-      <nav aria-label="Breadcrumb" className="mx-auto max-w-7xl px-4 pt-3 text-[11px] uppercase tracking-[0.18em] text-neutral-600 md:px-8">
+      <nav aria-label="Breadcrumb" className="mx-auto max-w-7xl px-5 pt-3 text-[11px] uppercase tracking-[0.18em] text-stone md:px-10">
         <ol className="flex flex-wrap items-center">
           <li><Link href="/" className="inline-flex min-h-10 min-w-10 items-center hover:text-ink">Home</Link></li>
           {cat && <li className="flex items-center"><span className="mx-2" aria-hidden>/</span><Link href={`/collections/${cat.slug}`} className="inline-flex min-h-10 items-center hover:text-ink">{cat.name}</Link></li>}
@@ -42,7 +42,7 @@ export default async function ProductPage({ params }: Props) {
         </ol>
       </nav>
 
-      <section className="mx-auto grid max-w-7xl gap-10 px-4 py-8 md:grid-cols-2 md:gap-16 md:px-8">
+      <section className="mx-auto grid max-w-7xl gap-10 px-5 py-8 md:grid-cols-2 md:gap-16 md:px-10">
         <div className="md:sticky md:top-36 md:self-start"><ProductGallery images={p.images} name={p.name} /></div>
         <div>
           <ProductConfigurator product={p} />
@@ -64,7 +64,7 @@ export default async function ProductPage({ params }: Props) {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 pt-16 md:px-8" aria-label="Related products">
+      <section className="mx-auto max-w-7xl px-5 py-16 md:px-10 md:pb-24" aria-label="Related products">
         <SectionHeading eyebrow="More to love" title="You may also like" />
         <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
           {related.map((r) => <ProductCard key={r.id} p={r} />)}
@@ -83,7 +83,7 @@ function Accordion({ title, children }: { title: string; children: React.ReactNo
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-xs uppercase tracking-[0.2em]">
         {title}<span className="text-lg transition group-open:rotate-45">+</span>
       </summary>
-      <div className="pb-4 pt-2 text-sm leading-relaxed text-neutral-600">{children}</div>
+      <div className="pb-4 pt-2 text-sm leading-relaxed text-stone">{children}</div>
     </details>
   );
 }

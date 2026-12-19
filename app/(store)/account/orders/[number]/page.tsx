@@ -28,8 +28,8 @@ export default async function MyOrderPage({ params }: Props) {
     : null;
   return (
     <div className="space-y-6">
-      <Link href="/account/orders" className="text-xs uppercase tracking-[0.2em] text-neutral-700 hover:text-ink">← My orders</Link>
-      <h1 className="h-display text-2xl">Order #{order.number}</h1>
+      <Link href="/account/orders" className="text-xs uppercase tracking-[0.2em] text-stone hover:text-ink">← My orders</Link>
+      <h1 className="h-display text-4xl">Order #{order.number}</h1>
       {slipOrderId && <BankSlipUpload orderNumber={order.number} orderId={slipOrderId} submitSlip={submitBankSlipAction} />}
       <OrderDetail
         order={order}

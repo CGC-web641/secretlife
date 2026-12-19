@@ -54,7 +54,7 @@ export function CollectionGrid({ products }: { products: readonly ProductCardDto
 
   return (
     <>
-      <div className="mb-8 flex items-center justify-between border-y py-2 text-xs uppercase tracking-[0.18em] text-neutral-700">
+      <div className="mb-8 flex items-center justify-between border-y py-2 text-xs uppercase tracking-[0.18em] text-stone">
         <span>{list.length} product{list.length === 1 ? "" : "s"}</span>
         <label className="flex items-center gap-2">Sort
           <select value={sort} onChange={(e) => { if (isSortKey(e.target.value)) setSort(e.target.value); }} className="min-h-10 bg-transparent uppercase outline-none focus-visible:ring-2 focus-visible:ring-ink">
@@ -68,7 +68,7 @@ export function CollectionGrid({ products }: { products: readonly ProductCardDto
           {list.map((p, i) => <ProductCard key={p.id} p={p} eager={i < 2} />)}
         </div>
       ) : (
-        <p className="py-16 text-center text-sm text-neutral-600">New pieces are on the way. Check back soon.</p>
+        <p className="py-16 text-center text-sm text-stone">New pieces are on the way. Check back soon.</p>
       )}
     </>
   );

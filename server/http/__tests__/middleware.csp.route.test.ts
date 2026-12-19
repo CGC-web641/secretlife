@@ -62,7 +62,7 @@ describe("route classes", () => {
     for (const path of ["/checkout", "/admin/orders", "/account/orders/SL1", "/proof/tok", "/products/classic-frame"]) {
       expect({ path, connect: directive(cspOf(await get(path)), "connect-src") }).toEqual({ path, connect: `connect-src 'self' ${R2}` });
     }
-    for (const path of ["/", "/collections/birthday", "/pages/shipping", "/login", "/admin/login"]) {
+    for (const path of ["/", "/search", "/collections/birthday", "/pages/shipping", "/login", "/admin/login"]) {
       expect({ path, csp: cspOf(await get(path)) }).toEqual({ path, csp: expect.not.stringContaining("r2.cloudflarestorage") });
     }
   });
@@ -200,7 +200,8 @@ describe("global headers (next.config.mjs)", () => {
     const config = (await import("@/next.config.mjs")).default;
     expect(config.poweredByHeader).toBe(false);
     expect(config.images?.dangerouslyAllowSVG).toBeUndefined();
-    expect(config.images?.remotePatterns).toEqual([]);
+    // One exact host, no wildcards: the public catalogue bucket (ADR 0025).
+    expect(config.images?.remotePatterns).toEqual([{ protocol: "https", hostname: "images.secretlife.lk" }]);
     expect(config.experimental?.serverActions).toEqual({ allowedOrigins: ["www.secretlife.lk", "staging.secretlife.lk"], bodySizeLimit: "1mb" });
   });
 });

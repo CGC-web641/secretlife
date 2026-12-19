@@ -21,18 +21,18 @@ export default async function InfoPage({ params }: Props) {
   if (!p) notFound();
   return (
     <article className="mx-auto max-w-2xl px-4 py-16">
-      <h1 className="h-display text-center text-2xl">{p.title}</h1>
+      <h1 className="h-display text-center text-4xl">{p.title}</h1>
       {p.steps && (
         <ol className="mt-10 space-y-4">
           {p.steps.map((s, i) => (
-            <li key={s} className="flex gap-4 text-sm leading-7 text-neutral-700">
+            <li key={s} className="flex gap-4 text-sm leading-7 text-stone">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-ink/30 text-xs" aria-hidden>{i + 1}</span>
               <span className="pt-0.5">{s}</span>
             </li>
           ))}
         </ol>
       )}
-      <div className="mt-8 space-y-4 text-sm leading-7 text-neutral-700">
+      <div className="mt-8 space-y-4 text-sm leading-7 text-stone">
         {p.body.map((b) => <p key={b}>{b}</p>)}
       </div>
       {slug === "contact" && (

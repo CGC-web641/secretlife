@@ -8,7 +8,7 @@ export { feedPrice, FEED_CONTENT_TYPE, productFeedXml, type FeedInput } from "./
 export {
   breadcrumbJsonLd, collectionJsonLd, faqJsonLd, organizationGraph, productJsonLd, returnPolicy, type Crumb, type Faq, type ShopIdentity,
 } from "./jsonld";
-export { BRAND, buildMetadata, collectionMeta, DESCRIPTION_MAX, homeMeta, pageMeta, privateMeta, productMeta, TITLE_MAX, type PageSeo } from "./metadata";
+export { BRAND, buildMetadata, collectionMeta, DESCRIPTION_MAX, homeMeta, pageMeta, privateMeta, productMeta, searchMeta, TITLE_MAX, type PageSeo } from "./metadata";
 export { sizeOffers, type SizeOffer } from "./offers";
 export { DISALLOWED_IN_PRODUCTION, robotsFor, type AppEnv, type RobotsRules } from "./robots";
 export { buildSitemap, type SitemapEntry, type SitemapInput } from "./sitemap";

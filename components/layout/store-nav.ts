@@ -7,6 +7,9 @@ export interface NavLink {
   readonly href: string;
 }
 
+/** Special Offers stands out in the menu. */
+export const OFFERS_PATH = "/collections/special-offers";
+
 /**
  * The main menu: New Arrivals, then the categories the owner made visible (in their order), then
  * Special Offers. Built from the same visible-category list as the home page, so hiding an occasion
@@ -16,6 +19,6 @@ export function storeNav(categories: readonly { readonly name: string; readonly 
   return [
     { label: "New Arrivals", href: "/collections/new-arrivals" },
     ...categories.map((c) => ({ label: c.name, href: `/collections/${c.slug}` })),
-    { label: "Special Offers", href: "/collections/special-offers" },
+    { label: "Special Offers", href: OFFERS_PATH },
   ];
 }

@@ -143,3 +143,6 @@ UI code isn't in the coverage scope; the ui and e2e suites guard it instead.
 - `TODO(client)`: track `package-lock.json` in git?
 - Add Linux visual baselines when CI gets an e2e job.
 - Replace `features/catalog/data.ts` and `features/orders/data.ts` with service data as the catalog and orders modules land.
+
+## Storefront refresh (2026-12-19, ADR 0028)
+New palette, fonts, wordmark, header, footer and home page, applied to every storefront page. The header's search button now works: it opens a name search that leads to `/search`. Data reads, routes and the menu's category list are unchanged; the home view gained `topOffer` and lost the two product lists it no longer shows.

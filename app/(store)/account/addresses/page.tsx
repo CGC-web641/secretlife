@@ -10,7 +10,7 @@ export default async function AddressesPage() {
   const addresses = await loadAsCustomer("/account/addresses", (c, rc) => c.customers.addresses.listAddresses(rc));
   return (
     <div className="space-y-6">
-      <h1 className="h-display text-2xl">Addresses</h1>
+      <h1 className="h-display text-4xl">Addresses</h1>
       <AddressBook addresses={addresses} max={MAX_ADDRESSES}
         actions={{ add: addAddressAction, update: updateAddressAction, remove: removeAddressAction, setDefault: setDefaultAddressAction }} />
     </div>

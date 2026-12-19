@@ -1,4 +1,5 @@
-import { act, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { Header } from "@/components/layout/Header";
 import { storeNav } from "@/components/layout/store-nav";
@@ -8,35 +9,29 @@ import { renderWithCart } from "./helpers";
 const header = () => screen.getByRole("banner");
 
 describe("Header", () => {
-  it("is transparent over the hero at the top of the home page", () => {
-    navigation.pathname = "/";
+  it.each(["/", "/products/classic-photo-frame"])("is solid and takes its own space at the top of %s", (pathname) => {
+    navigation.pathname = pathname;
     renderWithCart(<Header />);
 
-    expect(header().className).toContain("bg-transparent");
-    expect(header().className).toContain("absolute");
+    const classes = header().className.split(" ");
+    expect(classes).toEqual(expect.arrayContaining(["sticky", "bg-paper"]));
+    expect(classes.filter((c) => ["absolute", "fixed", "bg-transparent"].includes(c))).toEqual([]);
   });
 
-  it("turns solid once the home page is scrolled", () => {
-    navigation.pathname = "/";
+  it("opens a search by product name, ready to type, and closes it with Esc", async () => {
+    const user = userEvent.setup();
     renderWithCart(<Header />);
+    const button = screen.getByRole("button", { name: "Search products" });
+    await user.click(button);
 
-    act(() => {
-      Object.defineProperty(window, "scrollY", { value: 200, configurable: true });
-      window.dispatchEvent(new Event("scroll"));
-    });
+    const input = screen.getByRole("searchbox", { name: "Search products by name" });
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute("name")).toBe("q");
+    expect(input.closest("form")?.getAttribute("action")).toBe("/search");
 
-    expect(header().className).toContain("bg-white/95");
-    expect(header().className).not.toContain("bg-transparent");
-    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
-  });
-
-  it("is solid and sticky from the top on a product page", () => {
-    navigation.pathname = "/products/classic-photo-frame";
-    renderWithCart(<Header />);
-
-    expect(header().className).toContain("bg-white/95");
-    expect(header().className).toContain("sticky");
-    expect(header().className).not.toContain("bg-transparent");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(document.activeElement).toBe(button);
   });
 
   it("lists only the categories it is given, between New Arrivals and Special Offers", () => {

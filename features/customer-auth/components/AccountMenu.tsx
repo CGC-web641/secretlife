@@ -64,7 +64,7 @@ export function AccountMenu({ className, logoutAction }: { className: string; lo
   if (!summary.signedIn) {
     return <Link href="/login" aria-label="Sign in" className={className}><User size={20} strokeWidth={1.5} aria-hidden /></Link>;
   }
-  const item = "block px-4 py-3 text-left text-xs uppercase tracking-[0.2em] text-ink hover:bg-neutral-50";
+  const item = "block px-4 py-3 text-left text-xs uppercase tracking-[0.2em] text-ink hover:bg-ivory";
   return (
     <div ref={root} className="relative">
       <button ref={button} type="button" aria-expanded={open} aria-controls={menuId} onClick={() => setOpen((v) => !v)}
@@ -72,8 +72,8 @@ export function AccountMenu({ className, logoutAction }: { className: string; lo
         <User size={20} strokeWidth={1.5} aria-hidden />
       </button>
       {open && (
-        <div id={menuId} className="absolute right-0 top-full z-50 mt-2 w-52 border border-neutral-200 bg-white py-1 shadow-sm">
-          <p className="px-4 py-2 text-xs text-neutral-600">Hello, {summary.firstName}</p>
+        <div id={menuId} className="absolute right-0 top-full z-50 mt-2 w-52 border border-line bg-paper py-1 shadow-sm">
+          <p className="px-4 py-2 text-xs text-stone">Hello, {summary.firstName}</p>
           <ul>
             <li><Link href="/account/orders" onClick={() => setOpen(false)} className={item}>My orders</Link></li>
             <li><Link href="/account" onClick={() => setOpen(false)} className={item}>Account</Link></li>

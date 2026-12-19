@@ -86,8 +86,8 @@ export function PaymentStatus({ orderNumber, initial, retryPayment, variant = "r
       <div aria-live="polite">
         {view === "waiting" && (
           <>
-            <h1 className="mt-3 text-3xl font-semibold">{variant === "cancelled" ? "Your payment wasn't completed" : "Confirming your payment…"}</h1>
-            <p className="mt-4 text-sm text-neutral-700">
+            <h1 className="mt-3 h-display text-4xl md:text-5xl">{variant === "cancelled" ? "Your payment wasn't completed" : "Confirming your payment…"}</h1>
+            <p className="mt-4 text-sm text-stone">
               {variant === "cancelled"
                 ? "We're checking with PayHere. If you cancelled, you can pay again once PayHere confirms it here."
                 : "We're waiting for PayHere to confirm your payment. This usually takes a few seconds."}
@@ -96,25 +96,25 @@ export function PaymentStatus({ orderNumber, initial, retryPayment, variant = "r
         )}
         {view === "paid" && (
           <>
-            <h1 className="mt-3 text-3xl font-semibold">Payment received — thank you</h1>
-            <p className="mt-4 text-sm text-neutral-700">A confirmation is on its way to your email. Nothing is printed until you approve your proof.</p>
+            <h1 className="mt-3 h-display text-4xl md:text-5xl">Payment received — thank you</h1>
+            <p className="mt-4 text-sm text-stone">A confirmation is on its way to your email. Nothing is printed until you approve your proof.</p>
           </>
         )}
         {view === "retry" && (
           <>
-            <h1 className="mt-3 text-3xl font-semibold">Your payment didn&apos;t go through</h1>
-            <p className="mt-4 text-sm text-neutral-700">No money was taken. You can try again; your order and its total stay the same.</p>
+            <h1 className="mt-3 h-display text-4xl md:text-5xl">Your payment didn&apos;t go through</h1>
+            <p className="mt-4 text-sm text-stone">No money was taken. You can try again; your order and its total stay the same.</p>
             <button type="button" className="btn-primary mt-6" disabled={busy} onClick={() => void retry()}>{busy ? "Opening PayHere…" : "Try the payment again"}</button>
           </>
         )}
         {view === "timeout" && (
           <>
-            <h1 className="mt-3 text-3xl font-semibold">We&apos;re still waiting for PayHere</h1>
-            <p className="mt-4 text-sm text-neutral-700">This is taking longer than usual. We&apos;ll email you as soon as your payment is confirmed; there&apos;s no need to pay again.</p>
+            <h1 className="mt-3 h-display text-4xl md:text-5xl">We&apos;re still waiting for PayHere</h1>
+            <p className="mt-4 text-sm text-stone">This is taking longer than usual. We&apos;ll email you as soon as your payment is confirmed; there&apos;s no need to pay again.</p>
           </>
         )}
       </div>
-      {error && <p role="alert" className="mt-3 text-sm text-blush-deep">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-burgundy">{error}</p>}
       <Link href={`/account/orders/${orderNumber}`} className="btn-outline mt-8 inline-block">View your order</Link>
     </section>
   );

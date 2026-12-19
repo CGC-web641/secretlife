@@ -1,39 +1,54 @@
 import Link from "next/link";
-import { Facebook, Instagram, MessageCircle } from "lucide-react";
+import { Facebook, Instagram } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { NewsletterForm } from "@/features/newsletter";
 
-// Dark footer: white text; blush (#E8505B) on ink is 4.9:1, so hovers stay readable.
-const social = "grid h-10 w-10 place-items-center text-white hover:text-blush";
+const heading = "mb-2 text-[11px] uppercase tracking-[0.3em] text-ivory";
+const link = "inline-flex min-h-8 items-center hover:text-ivory hover:underline";
+const social = "grid h-10 w-10 place-items-center hover:text-ivory";
 
-export function Footer() {
+const SHOP = [["Personalised frames", "/collections/personalised"], ["Wall art", "/collections/wall-art"], ["New arrivals", "/collections/new-arrivals"], ["Special offers", "/collections/special-offers"]] as const;
+const HELP = [["How it works", "/pages/how-it-works"], ["Frame size guide", "/pages/size-guide"], ["Photo tips", "/pages/photo-tips"], ["Delivery", "/pages/shipping"], ["Contact us", "/pages/contact"]] as const;
+
+/** Contact details come from the owner's settings, through the store layout. */
+export function Footer({ email, phone, whatsapp }: { email: string; phone: string; whatsapp: string }) {
   return (
-    <footer className="mt-24 bg-ink text-white">
-      <div className="mx-auto grid max-w-7xl gap-12 px-6 py-16 sm:grid-cols-2 md:grid-cols-4 md:px-8">
-        <div><Logo light /><p className="mt-6 text-sm leading-relaxed text-white/80">Your photos, lovingly edited, printed and framed for every chapter of your story.</p></div>
-        <FooterCol title="Shop" links={[["Personalised Frames", "/collections/personalised"], ["Wall Art", "/collections/wall-art"], ["New Arrivals", "/collections/new-arrivals"], ["Special Offers", "/collections/special-offers"]]} />
-        <FooterCol title="Help" links={[["How It Works", "/pages/how-it-works"], ["Frame Size Guide", "/pages/size-guide"], ["Photo Tips", "/pages/photo-tips"], ["Shipping & Delivery", "/pages/shipping"], ["Contact Us", "/pages/contact"]]} />
-        <div>
-          <h2 className="eyebrow mb-5 text-white">Join the secret</h2>
-          <p className="text-sm text-white/80">Get occasion reminders and exclusive offers.</p>
-          <NewsletterForm />
-          <div className="-ml-2.5 mt-5 flex gap-1">
-            <a href="https://www.facebook.com/" aria-label="Secret Life on Facebook" className={social}><Facebook size={18} /></a>
-            <a href="https://www.instagram.com/" aria-label="Secret Life on Instagram" className={social}><Instagram size={18} /></a>
-            <a href="https://wa.me/94770000000" aria-label="Chat with Secret Life on WhatsApp" className={social}><MessageCircle size={18} /></a>
+    <footer className="bg-ink text-sm text-line">
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-12 px-6 pb-12 pt-16 md:px-10 md:pt-20 lg:grid-cols-12">
+        <div className="col-span-2 lg:col-span-4">
+          <Logo light className="!items-start" />
+          <p className="mt-3 max-w-[300px] leading-relaxed">Personalised photo frames and wall art, designed and framed by hand in Sri Lanka.</p>
+          <div className="-ml-2.5 mt-3 flex gap-1">
+            <a href="https://www.facebook.com/" aria-label="Secret Life on Facebook" className={social}><Facebook size={18} strokeWidth={1.5} /></a>
+            <a href="https://www.instagram.com/" aria-label="Secret Life on Instagram" className={social}><Instagram size={18} strokeWidth={1.5} /></a>
           </div>
         </div>
+        <FooterCol title="Shop" links={SHOP} />
+        <FooterCol title="Help" links={HELP} />
+        <div className="col-span-2 lg:col-span-4">
+          <h2 className={heading}>Contact</h2>
+          <ul>
+            <li><a href={`mailto:${email}`} className={link}>{email}</a></li>
+            <li><a href={whatsapp} target="_blank" rel="noopener noreferrer" className={link}>WhatsApp {phone}</a></li>
+          </ul>
+          <NewsletterForm />
+        </div>
       </div>
-      <div className="border-t border-white/15 py-6 text-center text-[11px] uppercase tracking-[0.2em] text-white/70">© {new Date().getFullYear()} Secret Life. All rights reserved.</div>
+      <div className="mx-auto max-w-7xl px-6 pb-8 md:px-10">
+        <div className="flex flex-wrap justify-between gap-3 border-t border-ivory/15 pt-5 text-xs">
+          <p className="flex min-h-8 items-center">© {new Date().getFullYear()} Secret Life</p>
+          <p className="flex items-center gap-2"><Link href="/pages/privacy" className={link}>Privacy</Link><span aria-hidden>·</span><Link href="/pages/terms" className={link}>Terms</Link></p>
+        </div>
+      </div>
     </footer>
   );
 }
 
-function FooterCol({ title, links }: { title: string; links: [string, string][] }) {
+function FooterCol({ title, links }: { title: string; links: readonly (readonly [string, string])[] }) {
   return (
-    <nav aria-label={title}>
-      <h2 className="eyebrow mb-2 text-white">{title}</h2>
-      <ul className="text-sm text-white/80">{links.map(([l, h]) => <li key={h}><Link href={h} className="inline-flex min-h-10 items-center hover:text-white hover:underline">{l}</Link></li>)}</ul>
+    <nav aria-label={title} className="lg:col-span-2">
+      <h2 className={heading}>{title}</h2>
+      <ul>{links.map(([label, href]) => <li key={href}><Link href={href} className={link}>{label}</Link></li>)}</ul>
     </nav>
   );
 }

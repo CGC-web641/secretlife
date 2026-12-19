@@ -29,7 +29,7 @@ const found = <T,>(value: T): PageResult<T> => ({ kind: "found", value });
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
 
 beforeEach(() => {
-  const home: HomeView = { categories: [BIRTHDAY], newArrivals: [card("a", "Alpha Frame")], specialOffers: [], wallArt: [] };
+  const home: HomeView = { categories: [BIRTHDAY], newArrivals: [card("a", "Alpha Frame")], topOffer: { discountPct: 25, image: null } };
   catalog.home.mockResolvedValue(home);
   catalog.collection.mockResolvedValue(found<CollectionView>({ slug: "birthday", name: "Birthday", description: BIRTHDAY.description, category: BIRTHDAY, products: [card("a", "Alpha Frame"), card("b", "Bravo Frame")] }));
   catalog.product.mockResolvedValue(found<ProductDto>(productDto("classic-photo-frame")));
@@ -58,15 +58,26 @@ async function pages() {
 
 describe("storefront pages", () => {
   it("link the home page only to occasions and collections that exist", async () => {
-    // Regression: the gift finder had fixed links (/collections/wedding) that 404 when the owner's occasion is /collections/weddings.
+    // Regression: the home page had fixed links (/collections/wedding) that 404 when the owner's occasion is /collections/weddings.
     const builtIn = ["new-arrivals", "special-offers", "personalised", "wall-art"];
     const weddings = { ...BIRTHDAY, id: "c2", slug: "weddings", name: "Weddings", featured: false };
-    const { newArrivals, specialOffers, wallArt } = (await catalog.home()) as HomeView;
-    catalog.home.mockResolvedValue({ categories: [weddings], newArrivals, specialOffers, wallArt });
+    catalog.home.mockResolvedValue({ ...((await catalog.home()) as HomeView), categories: [weddings] });
     const { container, getByRole } = render((await pages()).home.ui);
     const linked = [...container.querySelectorAll('a[href^="/collections/"]')].map((a) => a.getAttribute("href")?.split("/")[2] ?? "");
     expect(linked.filter((slug) => ![...builtIn, "weddings"].includes(slug))).toEqual([]);
-    expect(getByRole("heading", { name: "What are you celebrating?" }).parentElement?.querySelector("a")?.getAttribute("href")).toBe("/collections/weddings");
+    expect(getByRole("region", { name: "Shop by occasion" }).querySelector("a")?.getAttribute("href")).toBe("/collections/weddings");
+  });
+
+  it("show New arrivals and Special offers on the home page only when there is something in them", async () => {
+    const full = render((await pages()).home.ui);
+    expect(full.getByRole("region", { name: "New arrivals" })).toBeTruthy();
+    expect(full.getByRole("region", { name: "Special offers" }).textContent).toContain("Up to 25% off");
+    full.unmount();
+
+    catalog.home.mockResolvedValue({ categories: [BIRTHDAY], newArrivals: [], topOffer: null } satisfies HomeView);
+    const bare = render((await pages()).home.ui);
+    expect(bare.queryByRole("region", { name: "New arrivals" })).toBeNull();
+    expect(bare.queryByRole("region", { name: "Special offers" })).toBeNull();
   });
 
   it("each have exactly one h1", async () => {

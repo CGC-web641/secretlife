@@ -12,7 +12,7 @@ export default async function ProfilePage({ searchParams }: Props) {
   const profile = await loadAsCustomer("/account/profile", (c, rc) => c.customers.account.getProfile(rc));
   return (
     <div className="space-y-10">
-      <h1 className="h-display text-2xl">Profile</h1>
+      <h1 className="h-display text-4xl">Profile</h1>
       <section aria-labelledby="name-heading" className="max-w-md space-y-4">
         <h2 id="name-heading" className="eyebrow">Name</h2>
         <NameForm action={updateNameAction} fullName={profile.fullName} />

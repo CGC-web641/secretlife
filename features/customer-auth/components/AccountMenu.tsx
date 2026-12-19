@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { User } from "lucide-react";
+import { useCart } from "@/features/cart";
 
 /** What `/api/account/me` returns: never more than the header needs. */
 export type AccountSummary = { readonly signedIn: false } | { readonly signedIn: true; readonly firstName: string };
@@ -39,6 +40,7 @@ function useAccountSummary(pathname: string): AccountSummary {
 export function AccountMenu({ className, logoutAction }: { className: string; logoutAction?: () => Promise<void> }) {
   const pathname = usePathname();
   const summary = useAccountSummary(pathname);
+  const { clear } = useCart();
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -76,7 +78,7 @@ export function AccountMenu({ className, logoutAction }: { className: string; lo
             <li><Link href="/account/orders" onClick={() => setOpen(false)} className={item}>My orders</Link></li>
             <li><Link href="/account" onClick={() => setOpen(false)} className={item}>Account</Link></li>
             {logoutAction && (
-              <li><form action={logoutAction}><button type="submit" className={`${item} w-full`}>Sign out</button></form></li>
+              <li><form action={logoutAction} onSubmit={clear}><button type="submit" className={`${item} w-full`}>Sign out</button></form></li>
             )}
           </ul>
         </div>

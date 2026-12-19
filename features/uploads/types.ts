@@ -9,6 +9,8 @@ export type UploadedPhoto = {
   name: string;
   url: string;
   uploadId: string | null;
+  /** A tiny `data:` copy, kept with a saved cart; `url` stops working when the page closes. */
+  thumb?: string;
   /** Fewer than 150 pixels per inch at the chosen print size (the server's check). */
   lowResolution: boolean;
 };

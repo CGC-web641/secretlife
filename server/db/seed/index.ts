@@ -18,7 +18,7 @@ const DEFAULT_SETTINGS: Readonly<Record<string, unknown>> = {
   bank_transfer_enabled: true,
   free_delivery_threshold_cents: 1_200_000,
   delivery_fee_cents: 40_000,
-  retention_days_photos: 90,
+  retention_days_photos: 15,
   couriers: ["Koombiyo", "Domex", "Pronto", "Prompt Xpress", "Sri Lanka Post"],
   // TODO(client): each courier's tracking page, e.g. { "Domex": "https://…?waybill={tracking}" }.
   courier_tracking_urls: {},

@@ -36,6 +36,8 @@ export interface VerifiedFields {
   readonly sha256: string;
   readonly thumbKey: string | null;
   readonly verifiedAt: Date;
+  /** When the file may be deleted; null until something schedules it. */
+  readonly deleteAfter: Date | null;
 }
 
 export interface Owner {
@@ -54,10 +56,12 @@ export interface UploadRepository {
   markVerified(tx: Tx, id: string, fields: VerifiedFields): Promise<boolean>;
   /** pending → rejected. False when the row was no longer pending. */
   markRejected(tx: Tx, id: string, reason: string): Promise<boolean>;
-  /** Moves verified uploads from one owner to another; returns how many moved. */
+  /** Moves verified uploads from one owner to another and unschedules their deletion; returns how many moved. */
   reassign(tx: Tx, ids: readonly string[], from: Owner, to: Owner): Promise<number>;
-  /** Schedules every not-yet-deleted upload of an owner for deletion. Returns how many. */
-  scheduleDeletion(tx: Tx, ownerRef: string, after: Date): Promise<number>;
+  /** Schedules an owner's not-yet-deleted uploads for deletion: bank slips at `slipsAfter`, the rest at `after`. Returns how many. */
+  scheduleDeletion(tx: Tx, ownerRef: string, after: Date, slipsAfter: Date): Promise<number>;
+  /** Moves the deletion date of a cart's verified photos that aren't due yet. Returns how many. */
+  rescheduleCartPhotos(tx: Tx, cartId: string, ids: readonly string[], when: { readonly now: Date; readonly after: Date }): Promise<number>;
   /** Uploads whose `delete_after` has passed, oldest first. */
   due(db: DbOrTx, now: Date, limit: number): Promise<UploadRecord[]>;
   /** Any status but deleted → deleted. False when it was already deleted. */

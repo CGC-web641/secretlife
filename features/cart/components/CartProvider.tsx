@@ -4,6 +4,7 @@ import { previewLine, previewSubtotalCents } from "@/shared/pricing-display";
 import type { CartLine } from "../cart-line";
 import type { CartState } from "../cart-storage";
 import { createCartStore } from "../cart-store";
+import { createPhotoSync } from "../photo-sync";
 
 type Ctx = {
   lines: CartLine[]; count: number; subtotal: number; open: boolean;
@@ -24,7 +25,7 @@ const SERVER_CART: CartState = { lines: [], orderKey: "" };
 
 /** The cart, kept in this browser for 7 days after its last change (ADR 0026). */
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [store] = useState(createCartStore);
+  const [store] = useState(() => createCartStore(createPhotoSync()));
   const { lines, orderKey } = useSyncExternalStore(store.subscribe, store.get, () => SERVER_CART);
   const ready = orderKey !== "";
   const [open, setOpen] = useState(false);

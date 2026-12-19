@@ -5,7 +5,7 @@ import type { AdminUserId } from "@/server/domain/ids";
 import { fileStart } from "@/tests/fixtures/images";
 import { testRequestContext } from "@/tests/setup/test-container";
 import { createTestDb, type TestDb } from "@/tests/setup/test-db";
-import { createUploadsHarness, TestCart, type UploadsHarness } from "./uploads-harness";
+import { createUploadsHarness, HOUR_MS, TestCart, type UploadsHarness } from "./uploads-harness";
 
 let testDb: TestDb;
 let h: UploadsHarness;
@@ -46,7 +46,7 @@ describe("completeUpload: verified files", () => {
       { format: "webp", quality: 80, maxDimension: 400 },
     ]);
     const row = await h.row(id);
-    expect(row).toMatchObject({ status: "verified", mime: "image/jpeg", width: 2400, height: 3000, deleteAfter: null, thumbKey: `${row.key.replace(/[^/]+$/, "")}thumb/${id}.webp` });
+    expect(row).toMatchObject({ status: "verified", mime: "image/jpeg", width: 2400, height: 3000, deleteAfter: new Date(h.c.ports.clock.now().getTime() + (7 * 24 + 1) * HOUR_MS), thumbKey: `${row.key.replace(/[^/]+$/, "")}thumb/${id}.webp` });
     expect(row.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(h.object("private", row.key)).toBeDefined();
     expect(h.object("private", row.thumbKey ?? "")).toBeDefined();

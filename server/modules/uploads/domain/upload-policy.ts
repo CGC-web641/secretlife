@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { CART_DAYS } from "@/shared/retention";
 import { UPLOAD_PURPOSES, UPLOAD_TYPES, type UploadPurpose } from "@/shared/schemas/uploads";
 
 const MB = 1024 * 1024;
@@ -62,3 +63,12 @@ export const isCatalogImage = (purpose: UploadPurpose): boolean => purpose === "
 
 /** Pending uploads that never complete are purged after this. */
 export const PENDING_TTL_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Verified photos that aren't on an order follow the cart saved in the browser. One hour longer,
+ * because the browser reports an otherwise unchanged cart at most once an hour.
+ */
+export const CART_PHOTO_TTL_MS = (CART_DAYS * 24 + 1) * 60 * 60 * 1000;
+
+/** Bank slips are payment evidence: kept a year, whatever happens to the order's photos. */
+export const SLIP_TTL_MS = 365 * 24 * 60 * 60 * 1000;

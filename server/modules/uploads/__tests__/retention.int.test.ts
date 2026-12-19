@@ -81,6 +81,23 @@ describe("purgeDue", () => {
     expect(await purge(2)).toEqual({ purged: 0 });
   });
 
+  it("keeps an order's bank slip for a year when its photos are deleted", async () => {
+    const cart = new TestCart();
+    const me = await h.customer();
+    const order = { owner: { type: "order", orderId: me.orderId } } as const;
+    const photo = await h.pending(me.rc, cart, fileStart("jpeg"), order);
+    const slip = await h.pending(me.rc, cart, fileStart("jpeg"), { ...order, purpose: "slip" });
+    for (const uploadId of [photo, slip]) await h.c.uploads.completion.completeUpload(me.rc, { uploadId }, cart);
+    const start = h.c.ports.clock.now().getTime();
+    await h.c.ports.tx.run((tx) => h.c.uploads.lifecycle.markForDeletion(tx, h.system, { ownerRef: me.orderId, after: new Date(start + 15 * 24 * HOUR_MS) }));
+    h.c.ports.clock.set(new Date(start + 364 * 24 * HOUR_MS));
+    expect(await purge()).toEqual({ purged: 1 });
+    expect((await h.row(photo)).status).toBe("deleted");
+    expect((await h.row(slip)).status).toBe("verified");
+    h.c.ports.clock.set(new Date(start + 365 * 24 * HOUR_MS));
+    expect(await purge()).toEqual({ purged: 1 });
+  });
+
   it("is for the retention job only", async () => {
     await expect(h.c.uploads.lifecycle.purgeDue(h.owner, 10)).rejects.toBeInstanceOf(ForbiddenError);
     await expect(h.c.uploads.lifecycle.purgeDue(h.visitor, 10)).rejects.toBeInstanceOf(ForbiddenError);

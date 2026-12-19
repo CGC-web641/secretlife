@@ -1,4 +1,5 @@
 import { isTextField, type CartLine } from "./cart-line";
+import { CART_DAYS } from "@/shared/retention";
 import type { UploadedPhoto } from "@/features/uploads";
 
 // The cart as kept in this browser (ADR 0026). Anything read back may be old or edited, so it is
@@ -9,7 +10,7 @@ export const CART_KEY = "sl_cart_v1";
 /** The checkout's own details (session storage). Named here so clearing the cart always clears them too. */
 export const CHECKOUT_DRAFT_KEY = "sl_checkout_v1";
 /** Days since the last change. Shorter than the 30-day cart cookie that owns the uploaded photos. */
-export const CART_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const CART_TTL_MS = CART_DAYS * 24 * 60 * 60 * 1000;
 const MAX_LINES = 50;
 
 /** Shown for a saved photo that has no preview (for example HEIC, which most browsers can't draw). */

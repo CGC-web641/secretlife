@@ -24,6 +24,7 @@ vi.mock("@/server/container", async (importOriginal) => ({
 
 const { POST: storeSign } = await import("@/app/api/uploads/sign/route");
 const { POST: storeComplete } = await import("@/app/api/uploads/complete/route");
+const { POST: cartPhotos } = await import("@/app/api/uploads/cart/route");
 const { POST: staffSign } = await import("@/app/api/admin/uploads/sign/route");
 const { POST: staffComplete } = await import("@/app/api/admin/uploads/complete/route");
 
@@ -188,5 +189,33 @@ describe("POST /api/admin/uploads/{sign,complete}", () => {
   it("never accepts a photo for a visitor cart on the staff route", async () => {
     current = staff.c;
     expect((await staffSign(post("/api/admin/uploads/sign", PHOTO), {})).status).not.toBe(200);
+  });
+});
+
+describe("POST /api/uploads/cart", () => {
+  const PATH = "/api/uploads/cart";
+
+  it("discards a photo of the cart in the cookie, and nobody else's", async () => {
+    const signed = await storeSign(post("/api/uploads/sign", PHOTO), {});
+    const cookie = cartCookie(signed);
+    const { data } = (await signed.json()) as { data: { uploadId: string; url: string } };
+    const bytes = fileStart("jpeg");
+    await putBytes(current, data.url, bytes);
+    expect((await storeComplete(post("/api/uploads/complete", { uploadId: data.uploadId }, { cookie }), {})).status).toBe(200);
+
+    const body = { keep: [], discard: [data.uploadId] };
+    for (const other of [{}, { cookie: `${CART_COOKIE}=${"x".repeat(22)}.forged` }]) {
+      const ignored = await cartPhotos(post(PATH, body, other), {});
+      expect(ignored.headers.get("set-cookie")).toBeNull();
+      expect(await ignored.json()).toEqual({ data: { kept: 0, discarded: 0 } });
+    }
+    const response = await cartPhotos(post(PATH, body, { cookie }), {});
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await response.json()).toEqual({ data: { kept: 0, discarded: 1 } });
+  });
+
+  it("refuses other sites and unknown fields", async () => {
+    expect((await cartPhotos(post(PATH, { keep: [], discard: [] }, { origin: "https://evil.test" }), {})).status).toBe(403);
+    expect((await cartPhotos(post(PATH, { keep: [], discard: [], cartId: "x" }), {})).status).toBe(400);
   });
 });

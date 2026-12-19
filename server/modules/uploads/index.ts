@@ -17,6 +17,7 @@ import { OrderSlipLookup } from "./order-slip-lookup";
 import { ProofMediaService } from "./proof-media.service";
 import type { OrderAccess, StaffGuard, UploadLimitsSource } from "./ports";
 import { UploadCompletionService } from "./upload-completion.service";
+import { CartPhotoService } from "./cart-photo.service";
 import { UploadLifecycleService } from "./upload-lifecycle.service";
 import { UploadOwnership } from "./upload-ownership";
 import { UploadRequestService } from "./upload-request.service";
@@ -37,6 +38,8 @@ export interface UploadsServices {
   readonly completion: UploadCompletionService;
   readonly access: MediaAccessService;
   readonly lifecycle: UploadLifecycleService;
+  /** Keeps or discards the photos of the visitor's cart. */
+  readonly cartPhotos: CartPhotoService;
   /** The catalog module's `CatalogImageSource` port. */
   readonly forCatalog: DrizzleCatalogImageSource;
   /** The payments module's `SlipUploads` port. */
@@ -74,6 +77,7 @@ export function createUploadsModule(deps: UploadsModuleDeps): UploadsServices {
     completion: new UploadCompletionService(extendDeps(base, { get verifiers() { return [new ImageFileVerifier(deps.image), new PdfFileVerifier()]; } })),
     access: new MediaAccessService(base),
     lifecycle: new UploadLifecycleService(base),
+    cartPhotos: new CartPhotoService(base),
     forCatalog: new DrizzleCatalogImageSource(),
     forPayments: new OrderSlipLookup(uploads),
     proofMedia: new ProofMediaService(base),

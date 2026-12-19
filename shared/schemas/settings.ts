@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ORDER_PHOTO_DAYS } from "@/shared/retention";
 import { PhoneInput } from "./checkout";
 
 // The owner's Settings area (prompt 13): one Zod schema per settings key. Client-safe, so the
@@ -57,8 +58,8 @@ export const SETTING_SCHEMAS = {
   unpaid_expiry_hours_bank: whole(12, 168),
   // Studio
   free_revisions: whole(0, 20),
-  /** Photos and proofs are deleted this long after shipping: never longer than the 90-day schedule. */
-  retention_days_photos: whole(7, 90),
+  /** Photos and proofs are deleted this long after shipping: never longer than the privacy notice says. */
+  retention_days_photos: whole(7, ORDER_PHOTO_DAYS),
   couriers: z.array(text(60)).min(1, "Keep at least one courier.").max(30, "Use at most 30 couriers."),
   courier_tracking_urls: z.record(text(60), TrackingTemplate),
   // Notifications

@@ -1,4 +1,5 @@
 import type { CartLine } from "./cart-line";
+import { photoIds, type PhotoSync } from "./photo-sync";
 import { CART_KEY, CHECKOUT_DRAFT_KEY, parseCart, serialiseCart, type CartState } from "./cart-storage";
 
 export interface CartStore {
@@ -26,10 +27,15 @@ function save(state: CartState): void {
   attempt(() => localStorage.removeItem(CART_KEY));
 }
 
-/** The cart, kept in local storage and shared between this browser's tabs. Created once, in the browser. */
-export function createCartStore(): CartStore {
+/** The cart, kept in local storage and shared between this browser's tabs. `syncPhotos` hears about every change, so photos taken out get deleted. */
+export function createCartStore(syncPhotos: PhotoSync = () => undefined): CartStore {
   const listeners = new Set<() => void>();
-  const load = (): CartState => parseCart(attempt(() => localStorage.getItem(CART_KEY)), Date.now()) ?? { lines: [], orderKey: crypto.randomUUID() };
+  const load = (): CartState => {
+    const saved = parseCart(attempt(() => localStorage.getItem(CART_KEY)), Date.now());
+    if (saved) return saved;
+    attempt(() => localStorage.removeItem(CART_KEY)); // expired or unreadable
+    return { lines: [], orderKey: crypto.randomUUID() };
+  };
   let state: CartState | null = null;
   const get = (): CartState => (state ??= load());
   const replace = (next: CartState): void => {
@@ -37,8 +43,11 @@ export function createCartStore(): CartStore {
     listeners.forEach((listener) => listener());
   };
   const setLines: CartStore["setLines"] = (change) => {
+    const before = photoIds(get().lines);
     const next: CartState = { lines: change(get().lines), orderKey: crypto.randomUUID() };
     save(next);
+    const kept = photoIds(next.lines);
+    syncPhotos(kept, before.filter((id) => !kept.includes(id)));
     replace(next);
   };
   // Another tab changed the cart (`key` is null when it cleared everything).

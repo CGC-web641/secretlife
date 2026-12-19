@@ -393,7 +393,8 @@ Keep this table current. CI fails if a route exists in `app/api/**` but is missi
 - **At rest:** managed Postgres and R2 encrypt data at rest. Additionally encrypt the **TOTP secrets** and **PayHere App secret** at the application level (AES-256-GCM, key in env). Don't add field-level encryption elsewhere unless there's a clear reason. It breaks search and adds key-management risk.
 - **Minimization:** collect only what fulfilment needs. No date of birth, no ID numbers. Analytics get no personal data.
 - **Retention:**
-  - photos and proofs: 90 days after shipping
+  - photos and proofs: 15 days after shipping, 7 days after cancelling (ADR 0027)
+  - photos never ordered: when removed from the cart, or 7 days after its last change
   - bank slips: 1 year
   - order records: 7 years (accounting); anonymize the address after 2 years
   - logs: 30 days

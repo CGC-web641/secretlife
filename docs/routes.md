@@ -112,6 +112,7 @@ The browser asks for a signed PUT URL, uploads the file **straight to R2** (the 
 |---|---|---|---|---|---|---|---|
 | POST | `/api/uploads/sign` | public (photo → visitor's cart, created if missing) · customer (photo or slip → own order; another customer's order is 404) | yes | 60 / h per IP; 30 / h per cart | 4 KiB | `private, no-store` | Pending row (deleted after 24 h if never completed), key `{env}/{purpose}/{yyyy}/{mm}/{uuid}`, 5-minute signed PUT. 400 type or size, 409 quota (settings `upload_limits`, defaults in `domain/upload-policy.ts`). |
 | POST | `/api/uploads/complete` | the uploader only (same cart, or the order's customer); others 403 | yes | covered by sign | 4 KiB | `private, no-store` | Size check, magic bytes (first 4 KiB), dimensions 200–12,000 px, re-encode (EXIF/GPS stripped), 400 px WebP thumbnail, sha256. A failure rejects the row, deletes the object and returns 400 with a message for the customer. Idempotent. `quality.lowResolution` when `printSize` is sent (150 dpi). |
+| POST | `/api/uploads/cart` | the signed cart cookie (no cookie: nothing changes) | yes | edge `api` | 20 KiB | `private, no-store` | `{ keep, discard }` upload ids: kept photos stay 7 days from now, discarded ones are due in an hour. Only verified photos of that cart change; others are ignored (ADR 0027). |
 | POST | `/api/admin/uploads/sign` | staff: proofs designer or owner; catalogue images owner | yes | 60 / h per IP | 4 KiB | `private, no-store` | Same as the store route, staff cookie only. Never accepts the cart owner. |
 | POST | `/api/admin/uploads/complete` | the staff member who started the upload | yes | covered by sign | 4 KiB | `private, no-store` | Catalogue images are re-encoded to WebP (≤ 2000 px) and moved to the public bucket (ADR 0012). |
 | ACTION | `getMediaDownloadUrlAction` (`/admin/orders`: lightbox originals) | staff (designer, owner) | yes | none | 16 KiB | no-store | 10-minute signed link named `SL2052_item1_photo1.jpg` (or `SL2052_slip.pdf`), audited `media.downloaded`. Catalogue images return their public URL. |
@@ -263,6 +264,7 @@ Slug redirects (renamed or archived products and categories) stay in the pages: 
 | `/api/health/deep` | GET | Authorization: Bearer CRON_SECRET (constant-time), for the external uptime monitor | `api` | n/a (no body) |
 | `/api/health` | GET | public: uptime check; answers only ok/degraded | `api` | n/a (no body) |
 | `/api/payhere/notify` | POST | PayHere md5sig, verified before any work (payments module) | `exempt` | NotifySchema |
+| `/api/uploads/cart` | POST | the signed cart cookie; CartPhotoService only changes that cart's own photos | `"api"` | CartPhotosInput |
 | `/api/uploads/complete` | POST | customer session or the signed cart cookie; UploadCompletionService checks ownership | `operation === "sign" ? "write" : "api"` | CompleteUploadInput |
 | `/api/uploads/sign` | POST | customer session or the signed cart cookie; UploadRequestService checks ownership | `operation === "sign" ? "write" : "api"` | RequestUploadInput |
 | `/feeds/products.xml` | GET | public: the product feed for Google Merchant Center and Meta | `none (cached)` | n/a (no body) |

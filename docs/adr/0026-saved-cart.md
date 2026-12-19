@@ -20,5 +20,5 @@ The cart and the checkout form lived only in React state. Any full page load (a 
 - Someone who uses a shared computer and doesn't sign out leaves their cart, including small photo previews, there for up to 7 days.
 - If an order was created but the reply was lost, retrying with the same cart returns that order, even if the delivery details were edited in between (as before).
 - The 30-day cart cookie still owns the photos. Clearing cookies but not storage leaves a cart whose photos the server refuses; checkout then says which ones.
-- `TODO(client)`: the privacy notice should mention what is kept in the browser and for how long.
-- Uploaded photos that are never ordered have no deletion date on the server. This predates the change, but needs a retention rule.
+- The privacy notice says what is kept in the browser and for how long (ADR 0027).
+- Uploaded photos that are never ordered had no deletion date on the server; ADR 0027 adds one.

@@ -1,4 +1,5 @@
 "use client";
+import { ORDER_PHOTO_DAYS } from "@/shared/retention";
 import Link from "next/link";
 import { useState } from "react";
 import type { SettingsValues } from "@/shared/schemas/settings";
@@ -33,7 +34,7 @@ export function StudioSection({ values, save }: Props) {
   return (
     <SectionCard id="studio" title="Studio" description="Proof revisions, how long customers' photos are kept, and the couriers you ship with." busy={busy} notice={notice} onSubmit={onSubmit}>
       <TextField label="Free proof revisions" type="number" min={0} max={20} value={revisions} onChange={(e) => setRevisions(e.target.value)} hint="Change requests beyond this show a fee warning and alert you." error={errors["free_revisions"]?.[0]} />
-      <TextField label="Keep photos after shipping (days)" type="number" min={7} max={90} value={retention} onChange={(e) => setRetention(e.target.value)} hint="Photos and proofs are deleted automatically after this. 90 days at most (retention schedule)." error={errors["retention_days_photos"]?.[0]} />
+      <TextField label="Keep photos after shipping (days)" type="number" min={7} max={ORDER_PHOTO_DAYS} value={retention} onChange={(e) => setRetention(e.target.value)} hint={`Photos and proofs are deleted automatically after this; bank slips are kept for a year. ${ORDER_PHOTO_DAYS} days at most, as the privacy policy promises.`} error={errors["retention_days_photos"]?.[0]} />
       <div>
         <label htmlFor="studio-couriers" className="block text-sm font-medium">Couriers</label>
         <textarea id="studio-couriers" rows={6} className="mt-1 w-full rounded-lg border px-3 py-2 font-mono text-sm" value={couriers} onChange={(e) => setCouriers(e.target.value)}

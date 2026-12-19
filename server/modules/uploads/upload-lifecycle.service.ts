@@ -6,6 +6,7 @@ import type { TransactionManager } from "@/server/db/transaction";
 import type { RequestContext } from "@/server/domain/request-context";
 import type { AuditLog } from "@/server/lib/audit/audit-log";
 import { ForbiddenError, ValidationError } from "@/server/lib/errors";
+import { SLIP_TTL_MS } from "./domain/upload-policy";
 import type { UploadRecord, UploadRepository } from "./ports";
 
 export interface UploadLifecycleDeps {
@@ -25,21 +26,22 @@ export class UploadLifecycleService {
 
   /**
    * Checkout (prompt 07): moves the cart's verified photos (purpose `photo` only) to the new order, inside its transaction.
-   * @throws ValidationError when any upload is pending, rejected, deleted or from another cart.
+   * @throws ValidationError when any upload is pending, rejected, deleted, due for deletion or from another cart.
    */
   async attachToOrder(tx: Tx, rc: RequestContext, input: { readonly uploadIds: readonly string[]; readonly orderId: string; readonly cartId: string }): Promise<void> {
     const ids = [...new Set(input.uploadIds)];
+    const now = this.d.clock.now();
     const found = await this.d.uploads.findMany(tx, ids);
-    const usable = (u: UploadRecord): boolean => u.purpose === "photo" && u.status === "verified" && u.ownerType === "cart" && u.ownerRef === input.cartId;
+    const usable = (u: UploadRecord): boolean => u.purpose === "photo" && u.status === "verified" && u.ownerType === "cart" && u.ownerRef === input.cartId && (u.deleteAfter === null || u.deleteAfter > now);
     if (found.length !== ids.length || !found.every(usable)) throw new ValidationError("Some photos are no longer available. Please upload them again.");
     const moved = await this.d.uploads.reassign(tx, ids, { type: "cart", ref: input.cartId }, { type: "order", ref: input.orderId });
     if (moved !== ids.length) throw new ValidationError("Some photos are no longer available. Please upload them again.");
     await this.d.audit.record(tx, rc, { action: "media.attached", entityType: "order", entityId: input.orderId, details: { uploads: ids.length } });
   }
 
-  /** Retention (prompt 12): schedules every file of an owner (an order) for deletion after `after`. */
+  /** Retention (prompt 12): schedules an owner's (an order's) photos and proofs for deletion after `after`. Bank slips stay a year. */
   async markForDeletion(tx: Tx, rc: RequestContext, input: { readonly ownerRef: string; readonly after: Date }): Promise<number> {
-    const scheduled = await this.d.uploads.scheduleDeletion(tx, input.ownerRef, input.after);
+    const scheduled = await this.d.uploads.scheduleDeletion(tx, input.ownerRef, input.after, new Date(this.d.clock.now().getTime() + SLIP_TTL_MS));
     await this.d.audit.record(tx, rc, { action: "media.deletion_scheduled", entityType: "upload_owner", entityId: input.ownerRef, details: { uploads: scheduled, after: input.after.toISOString() } });
     return scheduled;
   }

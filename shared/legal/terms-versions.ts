@@ -15,14 +15,14 @@ export const TERMS_VERSIONS = {
   "2026-12-01": "I agree to the Terms of Sale and the Privacy Policy.",
 } as const satisfies Record<string, string>;
 
-export const PRIVACY_VERSIONS = ["2026-12-01"] as const;
+export const PRIVACY_VERSIONS = ["2026-12-01", "2026-12-19"] as const;
 
 export const MARKETING_CONSENT_VERSIONS = {
   "2026-12-01": "Send me offers and occasion reminders by email. I can unsubscribe at any time.",
 } as const satisfies Record<string, string>;
 
 export const CURRENT_TERMS: LegalText = { version: "2026-12-01", text: TERMS_VERSIONS["2026-12-01"] };
-export const CURRENT_PRIVACY_VERSION = PRIVACY_VERSIONS[0];
+export const CURRENT_PRIVACY_VERSION = PRIVACY_VERSIONS[1];
 export const CURRENT_MARKETING_CONSENT: LegalText = {
   version: "2026-12-01",
   text: MARKETING_CONSENT_VERSIONS["2026-12-01"],

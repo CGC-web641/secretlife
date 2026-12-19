@@ -50,3 +50,16 @@ export function uploadRoute(realm: UploadRealm, operation: UploadOperation, opti
     return response;
   });
 }
+
+/** Two lists of at most 200 ids. */
+const CART_PHOTOS_BODY_LIMIT = 20 * 1024;
+
+/** `POST /api/uploads/cart`: same checks as the upload routes; a visitor without a cart cookie changes nothing. */
+export function cartPhotosRoute(options: Partial<RouteOptions> = {}): (request: Request, context: unknown) => Promise<Response> {
+  return handleRoute({ name: "uploads.store.cart", edge: "api", ...options }, async (request, c) => {
+    assertSameOrigin(request, c.env.APP_URL);
+    const body = await readJsonBody(request, CART_PHOTOS_BODY_LIMIT);
+    const cart = await cartFor("store", c, request.headers.get("cookie"));
+    return jsonResponse({ data: await c.uploads.cartPhotos.update({ ...c.rc, actor: ANONYMOUS }, body, cart) });
+  });
+}

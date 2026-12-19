@@ -519,7 +519,7 @@ After a status-`2` notice, a background job confirms the payment with PayHere's 
   3. Record `sha256`, dimensions and `status = verified`.
   4. Flag low-resolution photos for the size the customer ordered.
 - **Downloads (admin):** signed GET URLs that expire in 10 minutes, with `Content-Disposition: attachment`. Never serve user files from our own domain as inline HTML or SVG.
-- **Retention:** delete originals and proofs 90 days after an order is shipped or cancelled; keep the order record. Delete bank slips after 1 year (or the period the client's accountant requires). Run this as a scheduled job, with a log entry per deletion run.
+- **Retention:** delete originals and proofs 15 days after an order is shipped and 7 days after it is cancelled (ADR 0027); keep the order record. Delete bank slips after 1 year (or the period the client's accountant requires). Run this as a scheduled job, with a log entry per deletion run.
 
 ---
 

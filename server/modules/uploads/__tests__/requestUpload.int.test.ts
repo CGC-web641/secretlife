@@ -71,6 +71,15 @@ describe("requestUpload", () => {
     expect(h.c.ports.log.entries.some((e) => e.event === "uploads.limits_setting_invalid")).toBe(true);
   });
 
+  it("lets one staff account fill a catalogue: the image limit is per library, not 12 per person", async () => {
+    // Regression: the 13th product image of an admin account was refused, whatever product it was for.
+    const image = { purpose: "product_image", contentType: "image/webp", contentLength: 4096, originalName: "frame.webp", owner: { type: "catalog" } };
+    const upload = () => h.c.uploads.requests.requestUpload(h.owner, image, new TestCart());
+    for (let n = 0; n < 13; n++) await upload();
+    await h.setLimits({ product_image: { perOwner: 13 } });
+    await expect(upload()).rejects.toThrow("The image library is full (13 images).");
+  });
+
   it("answers 409 when the owner's quota is used up (pending and verified both count)", async () => {
     await h.setLimits({ photo: { perOwner: 2 } });
     const cart = new TestCart();

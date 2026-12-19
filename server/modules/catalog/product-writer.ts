@@ -9,7 +9,7 @@ import type { ProductDetails } from "@/shared/schemas/catalog";
 import type { SlugHistory } from "./catalog-writes";
 import { productChange } from "./domain/cache-changes";
 import { publishProblems } from "./domain/publish-rules";
-import type { CatalogImageSource, ProductLinks, ProductRecord, ProductRepository } from "./ports";
+import { isUsableCatalogImage, type CatalogImageSource, type ProductLinks, type ProductRecord, type ProductRepository } from "./ports";
 
 export interface ProductWriterDeps {
   readonly clock: Clock;
@@ -111,9 +111,8 @@ export class ProductWriter {
     const found = new Map((await this.d.images.findMany(tx, images.map((i) => i.uploadId))).map((u) => [u.id, u]));
     const errors: Record<string, string[]> = {};
     for (const [index, image] of images.entries()) {
-      const upload = found.get(image.uploadId);
-      if (!upload || upload.status !== "verified" || upload.purpose !== "product_image") {
-        errors[`images.${index}.uploadId`] = ["Use a verified product image."];
+      if (!isUsableCatalogImage(found.get(image.uploadId))) {
+        errors[`images.${index}.uploadId`] = ["This image is no longer available. Remove it and choose another from the library."];
       }
     }
     if (Object.keys(errors).length > 0) throw new ValidationError(undefined, errors);

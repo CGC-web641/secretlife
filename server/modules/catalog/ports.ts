@@ -140,6 +140,12 @@ export interface CatalogUpload {
   readonly originalName: string | null;
 }
 
+const CATALOG_IMAGE_PURPOSES: ReadonlySet<string> = new Set(["product_image", "category_image"]);
+
+/** What the image library offers, so also what products and category covers accept (never customer photos). */
+export const isUsableCatalogImage = (upload: CatalogUpload | undefined): upload is CatalogUpload =>
+  upload !== undefined && upload.status === "verified" && CATALOG_IMAGE_PURPOSES.has(upload.purpose);
+
 /** Catalogue images, read-only. Implemented by the uploads module, which owns the uploads table. */
 export interface CatalogImageSource {
   findMany(db: DbOrTx, ids: readonly string[]): Promise<CatalogUpload[]>;

@@ -1,6 +1,6 @@
 # ADR 0011: Image processing with @jsquash (WebAssembly)
 
-**Status:** accepted · **Date:** 2026-12-12
+**Status:** accepted; decision 3 superseded by ADR 0025 (deployed Workers use Cloudflare Images) · **Date:** 2026-12-12
 
 ## Context
 Prompt 06 needs to verify uploaded images on the server and re-encode them:

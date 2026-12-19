@@ -6,6 +6,7 @@ import { sizeDims, TEXT_FIELDS, TEXT_FIELD_LABELS, type AdminCategoryDto, type A
 import { formatLkr } from "@/shared/format";
 import { LIMITS } from "@/shared/schemas/catalog";
 import type { ProductDraft } from "./product-draft";
+import { ProductOccasions } from "./ProductOccasions";
 import { FieldError, SeoFields, SlugChangeNotice, slugify } from "./seo-fields";
 import { CatalogImageUpload } from "./CatalogImageUpload";
 
@@ -30,7 +31,8 @@ export function ProductForm({ p, set, readOnly, err, categories, options, librar
           ))}
         </div>
       </Section>
-      <BasicInfo {...{ p, set, err, categories, readOnly }} />
+      <ProductOccasions categories={categories} selected={p.categoryIds} active={p.status === "active"} onChange={(categoryIds) => set({ ...p, categoryIds })} error={err("categoryIds")} />
+      <BasicInfo {...{ p, set, err, readOnly }} />
       {personalised && <Personalisation {...{ p, set, err }} />}
       <Images {...{ p, set, err, library }} />
       <SizesAndColours {...{ p, set, err, options }} />
@@ -60,7 +62,7 @@ export function ProductForm({ p, set, readOnly, err, categories, options, librar
   );
 }
 
-function BasicInfo({ p, set, err, categories, readOnly }: Pick<Props, "p" | "set" | "err" | "categories" | "readOnly">) {
+function BasicInfo({ p, set, err, readOnly }: Pick<Props, "p" | "set" | "err" | "readOnly">) {
   return (
     <Section title="Basic information">
       <div className="grid gap-4 md:grid-cols-2">
@@ -74,11 +76,6 @@ function BasicInfo({ p, set, err, categories, readOnly }: Pick<Props, "p" | "set
         <div className="space-y-3">
           <div><label htmlFor="pf-status" className="label">Status</label><select id="pf-status" className="input" value={p.status} onChange={(e) => set({ ...p, status: e.target.value === "active" ? "active" : "draft" })}><option value="active">Active (visible)</option><option value="draft">Draft (hidden)</option></select></div>
           <div className="flex items-center justify-between gap-3 rounded-lg border p-3"><div><p className="text-sm font-medium">New arrival</p><p className="text-xs text-neutral-600">Show on the home page</p></div><Toggle label="New arrival" checked={p.isNew} disabled={readOnly} onChange={(v) => set({ ...p, isNew: v })} /></div>
-        </div>
-        <div className="md:col-span-2"><p id="pf-occasions" className="label">Occasions / collections</p>
-          <div className="flex flex-wrap gap-2" role="group" aria-labelledby="pf-occasions">{categories.map((c) => (
-            <button type="button" key={c.id} aria-pressed={p.categoryIds.includes(c.id)} onClick={() => set({ ...p, categoryIds: toggleIn(p.categoryIds, c.id) })} className={`rounded-full border px-3 py-2 text-xs ${p.categoryIds.includes(c.id) ? "border-ink bg-ink text-white" : "border-neutral-300"}`}>{c.name}</button>
-          ))}</div>
         </div>
       </div>
     </Section>

@@ -17,9 +17,8 @@ const nextConfig = {
     // static file), so `dangerouslyAllowSVG` stays off (security guide §9, §16).
     contentDispositionType: "attachment",
     formats: ["image/avif", "image/webp"],
-    // Exact hosts only, no wildcards. TODO(next-config): add the PUBLIC_ASSETS_URL host (e.g.
-    // images.secretlife.lk) when catalogue images move to the public R2 bucket.
-    remotePatterns: [],
+    // Exact hosts only, no wildcards: the public R2 bucket (PUBLIC_ASSETS_URL in wrangler.jsonc).
+    remotePatterns: [{ protocol: "https", hostname: "images.secretlife.lk" }],
   },
   experimental: {
     serverActions: { allowedOrigins: SERVER_ACTION_ORIGINS, bodySizeLimit: "1mb" },

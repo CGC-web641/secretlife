@@ -16,21 +16,27 @@ export interface PurposeLimits {
 export type UploadLimits = Readonly<Record<UploadPurpose, PurposeLimits>>;
 
 /**
+ * Catalogue images one staff account may add across all products. Only a safety ceiling: the 12
+ * images per product are checked when the product is saved (`LIMITS.images`).
+ */
+const LIBRARY_IMAGES = 1000;
+
+/**
  * Defaults from prompt 06. Photos are 12 per order item and 40 per order: the per-item cap is the
  * product's photo slots (checked by checkout), the per-owner cap here is the 40.
  */
 export const DEFAULT_UPLOAD_LIMITS: UploadLimits = {
-  photo: { types: UPLOAD_TYPES.photo, maxBytes: 25 * MB, perOwner: 40, urlTtlSeconds: 300 },
+  photo: { types: UPLOAD_TYPES.photo, maxBytes: 20 * MB, perOwner: 40, urlTtlSeconds: 300 },
   slip: { types: UPLOAD_TYPES.slip, maxBytes: 5 * MB, perOwner: 3, urlTtlSeconds: 300 },
   proof: { types: UPLOAD_TYPES.proof, maxBytes: 20 * MB, perOwner: 10, urlTtlSeconds: 300 },
-  product_image: { types: UPLOAD_TYPES.product_image, maxBytes: 15 * MB, perOwner: 12, urlTtlSeconds: 300 },
-  category_image: { types: UPLOAD_TYPES.category_image, maxBytes: 15 * MB, perOwner: 12, urlTtlSeconds: 300 },
+  product_image: { types: UPLOAD_TYPES.product_image, maxBytes: 15 * MB, perOwner: LIBRARY_IMAGES, urlTtlSeconds: 300 },
+  category_image: { types: UPLOAD_TYPES.category_image, maxBytes: 15 * MB, perOwner: LIBRARY_IMAGES, urlTtlSeconds: 300 },
 };
 
 /** The `upload_limits` setting: per-purpose overrides of size, quota and URL lifetime. */
 const Override = z.strictObject({
   maxBytes: z.number().int().min(1024).max(100 * MB).optional(),
-  perOwner: z.number().int().min(1).max(200).optional(),
+  perOwner: z.number().int().min(1).max(LIBRARY_IMAGES).optional(),
   urlTtlSeconds: z.number().int().min(60).max(3600).optional(),
 });
 const Overrides = z.strictObject(Object.fromEntries(UPLOAD_PURPOSES.map((p) => [p, Override.optional()])) as Record<UploadPurpose, z.ZodOptional<typeof Override>>);

@@ -1,5 +1,6 @@
 import "server-only";
 import type { ImageFormat, ImageProcessor } from "@/server/adapters/image/types";
+import { InternalError } from "@/server/lib/errors";
 import { DIMENSION_LIMITS, THUMBNAIL, type PurposeRule } from "./domain/purpose-rules";
 import { MIME, type FileKind } from "./domain/file-kind";
 import { UploadRejection } from "./domain/rejection";
@@ -37,7 +38,9 @@ export class ImageFileVerifier implements FileVerifier {
       const clean = await this.images.reencode(bytes, rule.image);
       const thumb = await this.images.reencode(clean.bytes, THUMBNAIL);
       return { body: clean.bytes, mime: MIME[clean.info.format], width: clean.info.width, height: clean.info.height, thumbnail: thumb.bytes };
-    } catch {
+    } catch (error) {
+      // The image service failed, not the file: keep the upload so it can be tried again.
+      if (error instanceof InternalError) throw error;
       // A corrupt file fails inside the codec; the customer only needs to try another one.
       throw new UploadRejection("unreadable");
     }

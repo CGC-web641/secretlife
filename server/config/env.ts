@@ -200,6 +200,11 @@ export function platformBinding(name: string): unknown {
   }
 }
 
+/** True inside workerd (deployed Workers and `npm run preview`); false in Node (`next dev`, tests). */
+export function isWorkersRuntime(): boolean {
+  return typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
+}
+
 /**
  * Loads config from Worker bindings passed in directly: the `scheduled()` handler runs outside
  * OpenNext's request context, where `getCloudflareContext()` isn't available.

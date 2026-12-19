@@ -110,7 +110,16 @@ describe("products", () => {
     expect(await products().list(h.owner)).toHaveLength(before);
   });
 
-  it("accepts only verified product images", async () => {
+  it("accepts every image the library offers, including ones uploaded on the Categories page", async () => {
+    // Regression: the library listed category images, but saving a product refused them.
+    const p = await h.product();
+    const uploadId = await h.image({ purpose: "category_image" });
+    expect((await products().imageLibrary(h.owner)).map((i) => i.uploadId)).toContain(uploadId);
+    await links().setImages(h.owner, { productId: p.id, images: [{ uploadId, alt: "Unicorn print" }] });
+    expect((await h.adminProduct(p.id)).images.map((i) => i.uploadId)).toEqual([uploadId]);
+  });
+
+  it("accepts only verified catalogue images", async () => {
     const p = await h.product();
     const images = [
       { uploadId: await h.image({ status: "pending" }), alt: "Pending image" },

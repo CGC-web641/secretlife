@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { DevConsoleEmailAdapter } from "@/server/adapters/email/dev-console";
 import { ResendEmailAdapter } from "@/server/adapters/email/resend";
+import { CloudflareImagesProcessor } from "@/server/adapters/image/cloudflare-images";
 import { JsquashImageProcessor } from "@/server/adapters/image/jsquash";
 import { FakePayHereClient } from "@/server/adapters/payhere/fake";
 import { HttpPayHereClient } from "@/server/adapters/payhere/http";
@@ -78,11 +79,14 @@ describe("createContainer (development)", () => {
 });
 
 describe("createContainer (production)", () => {
-  it("uses real adapters and refuses ports whose real implementation isn't built yet", () => {
+  it("uses real adapters, with Cloudflare Images on Workers", () => {
+    // Regression: the image port threw in production, so every image upload answered 500.
+    vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });
     const c = createContainer(parseEnv(DEPLOYED), rc);
     expect(c.ports.storage).toBeInstanceOf(R2StorageAdapter);
     expect(c.ports.email).toBeInstanceOf(ResendEmailAdapter);
-    expect(() => c.ports.image).toThrow(InternalError);
+    expect(c.ports.image).toBeInstanceOf(CloudflareImagesProcessor);
+    vi.unstubAllGlobals();
     expect(c.ports.payhere).toBeInstanceOf(HttpPayHereClient);
   });
 

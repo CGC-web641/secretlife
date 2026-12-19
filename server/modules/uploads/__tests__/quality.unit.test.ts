@@ -28,7 +28,7 @@ describe("isLowResolution (150 dpi rule)", () => {
 describe("upload limits setting", () => {
   it("uses the defaults when there is no setting", () => {
     expect(resolveLimits(null)).toEqual({ limits: DEFAULT_UPLOAD_LIMITS, invalid: false });
-    expect(resolveLimits(undefined).limits.photo.maxBytes).toBe(25 * 1024 * 1024);
+    expect(resolveLimits(undefined).limits.photo.maxBytes).toBe(20 * 1024 * 1024);
   });
 
   it("merges per-purpose overrides over the defaults", () => {

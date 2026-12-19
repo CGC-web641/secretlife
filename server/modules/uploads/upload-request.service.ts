@@ -11,7 +11,7 @@ import type { Logger } from "@/server/lib/logger";
 import { parseInput } from "@/server/lib/validation";
 import { RequestUploadInput, type SignedUploadDto } from "@/shared/schemas/uploads";
 import { objectKey } from "./domain/storage-keys";
-import { PENDING_TTL_MS, resolveLimits, type UploadLimits } from "./domain/upload-policy";
+import { isCatalogImage, PENDING_TTL_MS, resolveLimits, type UploadLimits } from "./domain/upload-policy";
 import type { CartSession, UploadLimitsSource, UploadRepository } from "./ports";
 import type { UploadOwnership } from "./upload-ownership";
 
@@ -58,7 +58,9 @@ export class UploadRequestService {
     if (!limits.types.includes(input.contentType)) throw new ValidationError("This type of file isn't accepted here.", { contentType: ["Choose a JPEG, PNG or WebP image" + (limits.types.includes("application/pdf") ? " or a PDF." : ".")] });
     if (input.contentLength > limits.maxBytes) throw new ValidationError(`The file is larger than ${Math.floor(limits.maxBytes / MB)} MB.`, { contentLength: ["The file is too large."] });
     if ((await this.d.uploads.countLive(this.d.db, owner, input.purpose)) >= limits.perOwner) {
-      throw new ConflictError(`You can add up to ${limits.perOwner} files here. Remove one to add another.`);
+      throw new ConflictError(isCatalogImage(input.purpose)
+        ? `The image library is full (${limits.perOwner} images).`
+        : `You can add up to ${limits.perOwner} files here. Remove one to add another.`);
     }
 
     const now = this.d.clock.now();

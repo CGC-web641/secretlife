@@ -23,7 +23,7 @@ The customer-accounts amendment (prompt 03B) replaces guest tokens. "Customer (t
 |---|---|---|
 | §3.1 Global headers on every response | ✅ | `lib/security-headers.mjs` via `next.config.mjs`; `middleware.csp.route.test.ts`. |
 | §3.2 Nonce CSP, per-route variants | ✅ / ⚠️ R-1 | `server/http/security-headers.ts`, `proxy.ts`, ADR 0022. Static catalogue pages use `'unsafe-inline'` (R-1). |
-| SEC-3.1 Report-only first, switchable without a deploy | ✅ | `csp_enforce` setting, default off (`server/http/csp-mode.ts`, 60 s cache). 🧑‍💼 Turn it on after 7 days with no unexpected reports. |
+| SEC-3.1 Report-only first, switchable without a deploy | ✅ | `csp_enforce` setting, default off (`server/http/csp-mode.ts`, 60 s cache). 🧑‍💼 Turn it on after 7 days with no unexpected reports, **and not before the storefront navigation blocker in ADR 0022 is fixed** (uploads, card payments and Turnstile would break). |
 | SEC-3.2 Third-party scripts with nonce and exact hosts; never `*`, `https:`, `'unsafe-eval'` | ✅ | Only Turnstile (exact origin, auth pages). `'unsafe-eval'` only when `APP_ENV=development`. |
 | SEC-3.3 `/api/csp-report`: rate limit, 8 KB, no personal data, alert on new types | ✅ | `server/http/csp-report-route.ts` (edge `report` budget, 413/415), `CspReportService` (dedupe, query stripped, `alert.csp_new_directive`). |
 | SEC-3.4 Static/ISR pages can't carry a nonce | ⚠️ R-1 | ADR 0022. |

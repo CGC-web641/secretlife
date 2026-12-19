@@ -6,7 +6,7 @@ Downloads need no CORS rule. Staff open the 10-minute signed download links as n
 
 ## Private bucket (`R2_PRIVATE_BUCKET`)
 
-Cloudflare dashboard → R2 → the bucket → **Settings → CORS policy**, or `wrangler r2 bucket cors set <bucket> --file cors.json`:
+The production bucket is `secret-life-private`. In the Cloudflare dashboard, go to R2 → the bucket → **Settings → CORS policy** and paste:
 
 ```json
 [
@@ -19,6 +19,8 @@ Cloudflare dashboard → R2 → the bucket → **Settings → CORS policy**, or 
   }
 ]
 ```
+
+`wrangler r2 bucket cors set` rejects this format: it expects Cloudflare's API format (a `rules` array). Use the dashboard.
 
 - **Origins:** list only the sites that upload. Add the preview and staging origins (`https://<branch>.<project>.workers.dev`) only on the buckets those environments use. Never use `*`.
 - **Methods:** `PUT` only. The browser never reads, lists or deletes objects.
@@ -36,6 +38,6 @@ No browser writes to it. Only the Worker copies verified catalogue images there 
 3. The `PUT` returns 200.
 4. `POST /api/uploads/complete` returns `{ data: { uploadId, … } }`.
 
-A CORS error in the console means the origin or the header list doesn't match. A 403 from R2 on the PUT means the signature doesn't match: the URL expired (5 minutes) or the `Content-Type` differs from the declared one.
+A CORS error in the console ("No 'Access-Control-Allow-Origin' header") means the bucket has no CORS rule, the origin or header list doesn't match, or the bucket name is wrong. The page itself only says "The upload didn't work. Please check your connection and try again." A 403 from R2 on the PUT means the signature doesn't match: the URL expired (5 minutes) or the `Content-Type` differs from the declared one.
 
 The UI test `tests/ui/photo-dropzone.ui.test.tsx` mocks this same rule (preflight, then PUT) with MSW.

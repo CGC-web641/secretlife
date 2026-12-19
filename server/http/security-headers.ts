@@ -1,4 +1,5 @@
 import "server-only";
+import { isHumanCheckPath } from "@/shared/human-check-paths";
 
 // Content Security Policy per route class (APP_SECURITY_GUIDELINES §3.2–3.4, prompt 15, ADR 0022).
 // proxy.ts builds one per request. Pure: the origins come in from configuration.
@@ -39,8 +40,6 @@ const policy = (name: CspPolicy["name"], flags: Partial<Omit<CspPolicy, "name">>
   name, nonce: true, r2: false, payhere: false, turnstile: false, ...flags,
 });
 
-/** Sign-in and sign-up forms that render the Turnstile widget. */
-const HUMAN_PATHS = new Set(["/login", "/register", "/forgot-password", "/reset-password", "/verify-email", "/admin/login", "/admin/forgot-password"]);
 const CATALOG_PREFIXES = ["/collections/", "/pages/", "/feeds/"];
 
 const under = (pathname: string, prefix: string): boolean => pathname === prefix || pathname.startsWith(`${prefix}/`);
@@ -48,7 +47,7 @@ const under = (pathname: string, prefix: string): boolean => pathname === prefix
 /** The route's CSP needs, from its path. Unknown paths get the strictest dynamic policy. */
 export function policyFor(pathname: string): CspPolicy {
   if (under(pathname, "/api")) return policy("api", { nonce: false });
-  if (HUMAN_PATHS.has(pathname)) return policy("human", { turnstile: true });
+  if (isHumanCheckPath(pathname)) return policy("human", { turnstile: true });
   if (under(pathname, "/admin")) return policy("admin", { r2: true });
   if (under(pathname, "/checkout")) return policy("checkout", { r2: true, payhere: true });
   if (under(pathname, "/account") || under(pathname, "/proof")) return policy("account", { r2: true });

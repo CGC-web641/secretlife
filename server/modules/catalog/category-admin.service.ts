@@ -11,7 +11,7 @@ import type { AdminCategoryDto } from "@/shared/catalog";
 import { CreateCategoryInput, IdInput, ReorderInput, SetFeaturedInput, SetVisibilityInput, UpdateCategoryInput } from "@/shared/schemas/catalog";
 import type { CatalogWrites, SlugHistory } from "./catalog-writes";
 import { categoryChange } from "./domain/cache-changes";
-import type { CatalogImageSource, CategoryRecord, CategoryRepository } from "./ports";
+import { isUsableCatalogImage, type CatalogImageSource, type CategoryRecord, type CategoryRepository } from "./ports";
 
 export interface CategoryAdminDeps {
   readonly db: DbOrTx;
@@ -27,7 +27,6 @@ export interface CategoryAdminDeps {
 
 type CategoryFields = Omit<CategoryRecord, "id" | "sort" | "imageKey">;
 const SLUG_TAKEN = { slug: ["Another category already uses this URL handle."] };
-const COVER_PURPOSES = new Set(["product_image", "category_image"]);
 
 /** Occasions and collections in the admin panel. Owner writes; designers read. */
 export class CategoryAdminService {
@@ -140,7 +139,7 @@ export class CategoryAdminService {
   private async coverKey(tx: Tx, uploadId: string | null): Promise<string | null> {
     if (!uploadId) return null;
     const [upload] = await this.d.images.findMany(tx, [uploadId]);
-    if (!upload || upload.status !== "verified" || !COVER_PURPOSES.has(upload.purpose)) {
+    if (!isUsableCatalogImage(upload)) {
       throw new ValidationError(undefined, { imageUploadId: ["Choose a verified catalogue image."] });
     }
     return upload.key;

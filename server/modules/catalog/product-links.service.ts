@@ -28,7 +28,7 @@ const AUDIT_ACTION: Record<LinkField, string> = {
 export class ProductLinksService {
   constructor(private readonly d: ProductLinksDeps) {}
 
-  /** Sets the gallery (in order). Each upload must be a verified `product_image`. @throws ValidationError per image. */
+  /** Sets the gallery (in order). Each upload must be a verified catalogue image. @throws ValidationError per image. */
   async setImages(rc: RequestContext, raw: unknown): Promise<void> {
     const { productId, images } = parseInput(SetImagesInput, raw);
     await this.replace(rc, { productId, field: "images", change: { images }, current: (links) => links.images.map(({ uploadId, alt }) => ({ uploadId, alt })) });

@@ -17,6 +17,9 @@ configure({ asyncUtilTimeout: 5_000 });
 let blobId = 0;
 
 beforeEach(() => {
+  // The saved cart and checkout details must not leak from one test to the next.
+  localStorage.clear();
+  sessionStorage.clear();
   navigation.pathname = "/";
   Object.values(navigation.router).forEach((fn) => fn.mockReset());
   // jsdom implements none of these.

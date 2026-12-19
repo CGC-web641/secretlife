@@ -2,13 +2,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertCircle, Building2, Check, CheckCircle2, CreditCard, ImageIcon } from "lucide-react";
 import { missingPhotos, useCart, type CartLine } from "@/features/cart";
 import { PhotoDropzone } from "@/features/uploads";
 import { TEXT_FIELD_LABELS, type AddOnDto, type DeliverySettingsDto } from "@/shared/catalog";
 import { formatLkr } from "@/shared/format";
 import { CURRENT_TERMS } from "@/shared/legal/terms-versions";
+import { loadDraft, saveDraft } from "./checkout-draft";
 import { DeliveryStep } from "./DeliveryStep";
 import { PayOption, Review, type PayMethod } from "./fields";
 import {
@@ -68,24 +69,39 @@ const initialForm = (p: CheckoutPrefill): DeliveryForm => ({
   district: p.address?.district ?? "Colombo", postalCode: p.address?.postalCode ?? "", occasion: "Birthday", neededBy: "", giftMessage: "", saveAddress: false,
 });
 
-export function CheckoutFlow({ options, getQuote, validateCart, createOrder, prefill, allowSample = false, paymentMethods }: CheckoutFlowProps) {
+/** A restored step, or the earlier one that still needs something (a photo that wasn't saved, a date now past). */
+function reachableStep(step: number, lines: readonly CartLine[], form: DeliveryForm): number {
+  if (lines.some((l) => missingPhotos(l) > 0)) return 0;
+  return step === 2 && Object.keys(deliveryErrors(form, localToday())).length > 0 ? 1 : step;
+}
+
+export function CheckoutFlow(props: CheckoutFlowProps) {
+  // The server can't know the saved cart: wait for it, so the page never claims the cart is empty.
+  if (!useCart().ready) return <p role="status" className="px-4 py-24 text-center text-sm text-neutral-600">Loading your cart…</p>;
+  return <CheckoutSteps {...props} />;
+}
+
+function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, allowSample = false, paymentMethods }: CheckoutFlowProps) {
   const { addOns, delivery } = options;
   const router = useRouter();
-  const { lines, update, replaceAll, clear } = useCart();
-  const [step, setStep] = useState(0);
+  const { lines, orderKey, update, replaceAll, clear } = useCart();
+  const [draft] = useState(() => loadDraft({ step: 0, form: initialForm(prefill), extras: [], payment: paymentMethods[0] ?? "bank", proofVia: "whatsapp" }, prefill.email, orderKey, paymentMethods));
+  const [step, setStep] = useState(() => reachableStep(draft.step, lines, draft.form));
   const [tried, setTried] = useState(false);
-  const [proofVia, setProofVia] = useState<"whatsapp" | "email">("whatsapp");
-  const [form, setForm] = useState<DeliveryForm>(() => initialForm(prefill));
+  const [proofVia, setProofVia] = useState(draft.proofVia);
+  const [form, setForm] = useState<DeliveryForm>(draft.form);
   const [serverFields, setServerFields] = useState<Partial<Record<DeliveryField, string>>>({});
-  const [extras, setExtras] = useState<string[]>([]);
-  const [payment, setPayment] = useState<PayMethod>(paymentMethods[0] ?? "bank");
+  const [extras, setExtras] = useState<string[]>(draft.extras);
+  const [payment, setPayment] = useState<PayMethod>(draft.payment);
   const canPay = paymentMethods.length > 0;
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [lineProblems, setLineProblems] = useState<Record<string, string[]>>({});
   const [submitErrors, setSubmitErrors] = useState<readonly string[]>([]);
-  // Made once per visit: a retry after a network failure returns the same order.
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const hasLines = lines.length > 0;
+  useEffect(() => {
+    if (hasLines) saveDraft({ step, form, extras, payment, proofVia }, prefill.email, orderKey);
+  }, [hasLines, step, form, extras, payment, proofVia, prefill.email, orderKey]);
   const setField = <K extends keyof DeliveryForm>(key: K, value: DeliveryForm[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
     setServerFields((e) => ({ ...e, [key]: undefined }));
@@ -137,7 +153,7 @@ export function CheckoutFlow({ options, getQuote, validateCart, createOrder, pre
   const placeOrder = async () => {
     setBusy(true);
     setSubmitErrors([]);
-    const input = toCreateInput(lines, { idempotencyKey, form, addOnCodes: chosen.map((a) => a.code), proofChannel: proofVia, paymentMethod: payment, termsVersion: CURRENT_TERMS.version });
+    const input = toCreateInput(lines, { idempotencyKey: orderKey, form, addOnCodes: chosen.map((a) => a.code), proofChannel: proofVia, paymentMethod: payment, termsVersion: CURRENT_TERMS.version });
     const result = await createOrder(input).catch(() => null);
     if (!result || !result.ok) {
       setBusy(false);

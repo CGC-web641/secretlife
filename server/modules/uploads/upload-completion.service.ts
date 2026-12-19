@@ -12,6 +12,7 @@ import { CompleteUploadInput, type CompletedUploadDto, type PrintSizeInput } fro
 import { matchesDeclared, sniffFile, type FileKind } from "./domain/file-kind";
 import { isLowResolution } from "./domain/print-quality";
 import { PURPOSE_RULES } from "./domain/purpose-rules";
+import { CART_PHOTO_TTL_MS } from "./domain/upload-policy";
 import { rejectMessage, UploadRejection } from "./domain/rejection";
 import { thumbKey } from "./domain/storage-keys";
 import type { CartSession, UploadRecord, UploadRepository } from "./ports";
@@ -89,7 +90,9 @@ export class UploadCompletionService {
     await this.d.storage.put({ bucket, key: upload.key }, file.body, { contentType: file.mime });
     if (thumb && file.thumbnail) await this.d.storage.put({ bucket, key: thumb }, file.thumbnail, { contentType: "image/webp" });
     if (bucket !== "private") await this.d.storage.delete({ bucket: "private", key: upload.key });
-    const fields = { mime: file.mime, bytes: file.body.byteLength, width: file.width, height: file.height, sha256: await sha256Hex(file.body), thumbKey: thumb, verifiedAt: this.d.clock.now() };
+    const now = this.d.clock.now();
+    const deleteAfter = upload.ownerType === "cart" ? new Date(now.getTime() + CART_PHOTO_TTL_MS) : null;
+    const fields = { mime: file.mime, bytes: file.body.byteLength, width: file.width, height: file.height, sha256: await sha256Hex(file.body), thumbKey: thumb, verifiedAt: now, deleteAfter };
     const changed = await this.d.tx.run(async (tx) => {
       const ok = await this.d.uploads.markVerified(tx, upload.id, fields);
       if (ok) await this.d.audit.record(tx, rc, { action: "media.verified", entityType: "upload", entityId: upload.id, details: { purpose: upload.purpose, mime: file.mime, bytes: fields.bytes } });
@@ -97,7 +100,7 @@ export class UploadCompletionService {
     });
     // Another request finished first: report what it stored.
     if (!changed) return this.current(upload.id);
-    return { ...upload, ...fields, status: "verified", deleteAfter: null };
+    return { ...upload, ...fields, status: "verified" };
   }
 
   private async reject(rc: RequestContext, upload: UploadRecord, rejection: UploadRejection): Promise<void> {

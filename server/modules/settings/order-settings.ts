@@ -3,12 +3,13 @@ import { z } from "zod";
 import type { DbOrTx } from "@/server/db/client";
 import type { OrderSettingsSource } from "@/server/modules/orders";
 import type { ProofSettings } from "@/server/modules/proofs";
+import { ORDER_PHOTO_DAYS } from "@/shared/retention";
 import type { StoreSettingsRepository } from "./ports";
 
 /** Couriers staff can choose when shipping, until the owner sets `couriers`. */
 export const COURIERS_DEFAULT: readonly string[] = ["Koombiyo", "Domex", "Pronto", "Prompt Xpress", "Sri Lanka Post"];
-/** Photos and proofs are deleted this many days after shipping (compliance rule: 90 days). */
-export const PHOTO_RETENTION_DAYS_DEFAULT = 90;
+/** Photos and proofs are deleted this many days after shipping (compliance rule: 15 days at most). */
+export const PHOTO_RETENTION_DAYS_DEFAULT = ORDER_PHOTO_DAYS;
 
 /** Revisions a customer gets before the studio may charge (prompt 10). */
 export const FREE_REVISIONS_DEFAULT = 2;
@@ -40,7 +41,7 @@ export class OrderSettingsReader implements OrderSettingsSource {
 
   async photoRetentionDays(db: DbOrTx): Promise<number> {
     const days = (await this.settings.getIntegers(db, ["retention_days_photos"])).get("retention_days_photos");
-    return days !== undefined && days >= 1 && days <= 3650 ? days : PHOTO_RETENTION_DAYS_DEFAULT;
+    return days !== undefined && days >= 1 && days <= ORDER_PHOTO_DAYS ? days : PHOTO_RETENTION_DAYS_DEFAULT;
   }
 }
 

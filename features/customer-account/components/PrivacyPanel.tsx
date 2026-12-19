@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useEffect } from "react";
 import { Field, FormAlert, FormNotice, SubmitButton, type FormAction } from "@/components/ui/form-parts";
+import { useCart } from "@/features/cart";
 
 /** Offers the JSON the server returned as a file download (no extra request, no URL to leak). */
 function download(json: string): void {
@@ -43,9 +44,10 @@ export function MarketingConsentForm({ action, consent, wording }: { action: For
 /** Deleting the account needs the password and the word DELETE typed out. */
 export function DeleteAccountForm({ action, whatsappUrl }: { action: FormAction; whatsappUrl: string }) {
   const [state, formAction, pending] = useActionState(action, null);
+  const { clear } = useCart();
   const blocked = state && !state.ok && state.error.code === "CONFLICT";
   return (
-    <form action={formAction} className="space-y-4" noValidate>
+    <form action={formAction} onSubmit={clear} className="space-y-4" noValidate>
       <FormAlert state={state} />
       {blocked && <p className="text-sm"><a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="link-underline">Message us on WhatsApp</a></p>}
       <Field name="password" label="Your password" type="password" autoComplete="current-password" state={state} />

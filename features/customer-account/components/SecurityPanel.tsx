@@ -1,6 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { Field, FormAlert, FormNotice, SubmitButton, type FormAction } from "@/components/ui/form-parts";
+import { useCart } from "@/features/cart";
 import { formatDateTime } from "@/lib/format";
 
 export interface SessionView {
@@ -40,6 +41,7 @@ function RevokeButton({ action, sessionId }: { action: FormAction; sessionId: st
 /** Where the customer is signed in, with sign out per device or everywhere. */
 export function SessionsList({ sessions, revokeAction, logoutAllAction }: { sessions: readonly SessionView[]; revokeAction: FormAction; logoutAllAction: FormAction }) {
   const [state, formAction, pending] = useActionState(logoutAllAction, null);
+  const { clear } = useCart();
   return (
     <div className="space-y-4">
       <ul className="divide-y divide-neutral-200 border-y border-neutral-200">
@@ -53,7 +55,7 @@ export function SessionsList({ sessions, revokeAction, logoutAllAction }: { sess
           </li>
         ))}
       </ul>
-      <form action={formAction} className="space-y-2">
+      <form action={formAction} onSubmit={clear} className="space-y-2">
         <FormAlert state={state} />
         <SubmitButton pending={pending} className="btn-outline">Sign out of all devices</SubmitButton>
       </form>

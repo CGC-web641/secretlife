@@ -1,3 +1,4 @@
+import { CANCELLED_PHOTO_DAYS, CART_DAYS, ORDER_PHOTO_DAYS } from "@/shared/retention";
 // Information pages (how it works, sizes, shipping, legal drafts, contact). Static copy in the code;
 // the sitemap lists the approved ones (prompt 14).
 
@@ -55,7 +56,10 @@ export const INFO_PAGES: Readonly<Record<string, InfoPage>> = {
       "Your account: when you sign up we send a 6-digit code to your email to confirm it is yours. Codes are stored only in a scrambled form and expire after 10 minutes. We record which version of our Terms and this policy you accepted and when.",
       "We use your data to perform our contract with you: to design, print and deliver your order, and to send you order and account emails. Marketing emails are sent only if you opt in, and you can stop them at any time from your account's Privacy page.",
       "Your photos are used only to design and print your order. We never use them in a gallery, on social media or in advertising without your separate written consent, and we never run face recognition on them.",
-      "How long we keep data: photos and proofs for 90 days after your order ships; bank-transfer slips for 1 year; order records for 7 years for accounting, with names and addresses removed after 2 years; server logs for 30 days.",
+      `Photos you upload but don't order: when you take a photo out of your cart, empty your cart or sign out, we delete it from our servers, normally within 2 days. If you leave your cart untouched for ${CART_DAYS} days, it expires and its photos are deleted in the same way.`,
+      `Photos you order: we delete your photos and design proofs within ${ORDER_PHOTO_DAYS} days after your order ships, or ${CANCELLED_PHOTO_DAYS} days after it is cancelled. After that we can't reprint from them, so please keep your originals and tell us about any problem with your order as soon as it arrives.`,
+      "Other data we keep: bank-transfer slips for 1 year as proof of payment; order records for 7 years for accounting, with names and addresses removed after 2 years; server logs for 30 days.",
+      `What we keep in your browser: your cart, with small previews of your photos, for ${CART_DAYS} days after you last change it; it is removed when you order or sign out, or on your next visit after it expires. The details you type at checkout (such as your address and phone number) stay only until you close the tab, order or sign out. We also use cookies that keep you signed in and, for up to 30 days, link uploaded photos to your cart. On a shared computer, please sign out when you finish.`,
       "Your rights: from your account's Privacy page you can download your data as a file and delete your account. Deleting it removes your name, email, addresses and sessions and schedules your photos for deletion; order records we must keep for accounting stay, with your personal details removed. You can also correct your details at any time.",
       "Where your data is processed: our database (Neon) is in Singapore, our website and photo storage run on Cloudflare's global network, emails are sent through our email provider, and payments are handled by PayHere in Sri Lanka. A full list of processors is available on request.",
       "Questions or requests about your data: message us on WhatsApp or Facebook.",

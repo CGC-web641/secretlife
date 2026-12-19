@@ -44,6 +44,15 @@ export type PrintSizeInput = z.infer<typeof PrintSizeInput>;
 export const CompleteUploadInput = z.strictObject({ uploadId: uuid, printSize: PrintSizeInput.optional() });
 export type CompleteUploadInput = z.input<typeof CompleteUploadInput>;
 
+/** The photos still in the visitor's cart, and those just taken out of it. */
+export const CartPhotosInput = z.strictObject({ keep: z.array(uuid).max(200), discard: z.array(uuid).max(200) });
+export type CartPhotosInput = z.input<typeof CartPhotosInput>;
+
+export interface CartPhotosDto {
+  readonly kept: number;
+  readonly discarded: number;
+}
+
 export const DownloadUrlInput = z.strictObject({ uploadId: uuid, variant: z.enum(["original", "thumb"]).default("original") });
 export type DownloadUrlInput = z.input<typeof DownloadUrlInput>;
 

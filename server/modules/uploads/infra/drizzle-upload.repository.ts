@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, eq, inArray, isNotNull, lte, ne } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNotNull, isNull, lte, ne, or } from "drizzle-orm";
 import type { DbOrTx, Tx } from "@/server/db/client";
 import { uploads } from "@/server/db/schema";
 import type { UploadPurpose } from "@/shared/schemas/uploads";
@@ -32,7 +32,7 @@ export class DrizzleUploadRepository implements UploadRepository {
   }
 
   async markVerified(tx: Tx, id: string, fields: VerifiedFields): Promise<boolean> {
-    const rows = await tx.update(uploads).set({ ...fields, status: "verified", deleteAfter: null })
+    const rows = await tx.update(uploads).set({ ...fields, status: "verified" })
       .where(and(eq(uploads.id, id), eq(uploads.status, "pending"))).returning({ id: uploads.id });
     return rows.length === 1;
   }
@@ -45,15 +45,27 @@ export class DrizzleUploadRepository implements UploadRepository {
 
   async reassign(tx: Tx, ids: readonly string[], from: Owner, to: Owner): Promise<number> {
     if (ids.length === 0) return 0;
-    const rows = await tx.update(uploads).set({ ownerType: to.type, ownerRef: to.ref })
+    const rows = await tx.update(uploads).set({ ownerType: to.type, ownerRef: to.ref, deleteAfter: null })
       .where(and(inArray(uploads.id, [...ids]), eq(uploads.status, "verified"), eq(uploads.ownerType, from.type), eq(uploads.ownerRef, from.ref)))
       .returning({ id: uploads.id });
     return rows.length;
   }
 
-  async scheduleDeletion(tx: Tx, ownerRef: string, after: Date): Promise<number> {
-    const rows = await tx.update(uploads).set({ deleteAfter: after })
-      .where(and(eq(uploads.ownerRef, ownerRef), ne(uploads.status, "deleted"))).returning({ id: uploads.id });
+  async scheduleDeletion(tx: Tx, ownerRef: string, after: Date, slipsAfter: Date): Promise<number> {
+    const live = and(eq(uploads.ownerRef, ownerRef), ne(uploads.status, "deleted"));
+    const files = await tx.update(uploads).set({ deleteAfter: after }).where(and(live, ne(uploads.purpose, "slip"))).returning({ id: uploads.id });
+    const slips = await tx.update(uploads).set({ deleteAfter: slipsAfter }).where(and(live, eq(uploads.purpose, "slip"))).returning({ id: uploads.id });
+    return files.length + slips.length;
+  }
+
+  async rescheduleCartPhotos(tx: Tx, cartId: string, ids: readonly string[], when: { readonly now: Date; readonly after: Date }): Promise<number> {
+    if (ids.length === 0) return 0;
+    const rows = await tx.update(uploads).set({ deleteAfter: when.after })
+      .where(and(
+        inArray(uploads.id, [...ids]), eq(uploads.ownerType, "cart"), eq(uploads.ownerRef, cartId), eq(uploads.purpose, "photo"), eq(uploads.status, "verified"),
+        or(isNull(uploads.deleteAfter), gt(uploads.deleteAfter, when.now)),
+      ))
+      .returning({ id: uploads.id });
     return rows.length;
   }
 

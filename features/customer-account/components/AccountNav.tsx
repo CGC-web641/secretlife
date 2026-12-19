@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useCart } from "@/features/cart";
 
 const LINKS = [
   { href: "/account", label: "Overview" },
@@ -16,6 +17,7 @@ const isCurrent = (pathname: string, href: string) => (href === "/account" ? pat
 /** Section links for the account area, with sign out at the end. */
 export function AccountNav({ logoutAction }: { logoutAction: () => Promise<void> }) {
   const pathname = usePathname();
+  const { clear } = useCart();
   const link = "block border-b-2 py-2 text-xs uppercase tracking-[0.2em] md:border-b-0 md:border-l-2 md:py-2.5 md:pl-4";
   return (
     <nav aria-label="Account">
@@ -30,7 +32,7 @@ export function AccountNav({ logoutAction }: { logoutAction: () => Promise<void>
           );
         })}
         <li className="shrink-0">
-          <form action={logoutAction}>
+          <form action={logoutAction} onSubmit={clear}>
             <button type="submit" className={`${link} border-transparent text-neutral-600 hover:text-ink`}>Sign out</button>
           </form>
         </li>

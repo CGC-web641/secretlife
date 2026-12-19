@@ -1,35 +1,17 @@
 "use client";
-import { createContext, useContext, useState } from "react";
-import type { ProductKind, TextField } from "@/shared/catalog";
+import { createContext, useContext, useMemo, useState, useSyncExternalStore } from "react";
 import { previewLine, previewSubtotalCents } from "@/shared/pricing-display";
-import type { UploadedPhoto } from "@/features/uploads";
-
-export type CartLine = {
-  key: string;
-  productId: string;
-  sizeId: string;
-  colourId: string;
-  slug: string;
-  name: string;
-  image: string;
-  kind: ProductKind;
-  sizeLabel: string;
-  colourName: string;
-  colourHex: string;
-  /** Integer cents (LKR) from the product page the server rendered; the server re-prices at checkout. */
-  sizePriceCents: number;
-  colourSurchargeCents: number;
-  discountPct: number | null;
-  qty: number;
-  photoSlots: number;
-  textFields: TextField[];
-  photos: (UploadedPhoto | null)[]; // one entry per slot; null = not uploaded yet
-  personalisation: Partial<Record<TextField, string>>;
-  instructions?: string;
-};
+import type { CartLine } from "../cart-line";
+import type { CartState } from "../cart-storage";
+import { createCartStore } from "../cart-store";
+import { createPhotoSync } from "../photo-sync";
 
 type Ctx = {
   lines: CartLine[]; count: number; subtotal: number; open: boolean;
+  /** False while the server's HTML is being hydrated: the saved cart isn't known yet. */
+  ready: boolean;
+  /** Idempotency key for ordering exactly these lines. */
+  orderKey: string;
   setOpen: (v: boolean) => void;
   add: (l: Omit<CartLine, "key">) => void;
   update: (key: string, patch: Partial<CartLine>) => void;
@@ -39,21 +21,25 @@ type Ctx = {
 };
 const CartCtx = createContext<Ctx | null>(null);
 
-/** In-memory cart. Uploaded photos are object URLs for preview only —
- *  in production upload them to storage (S3 / Cloudinary / Supabase) and keep the returned URLs. */
+const SERVER_CART: CartState = { lines: [], orderKey: "" };
+
+/** The cart, kept in this browser for 7 days after its last change (ADR 0026). */
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [lines, setLines] = useState<CartLine[]>([]);
+  const [store] = useState(() => createCartStore(createPhotoSync()));
+  const { lines, orderKey } = useSyncExternalStore(store.subscribe, store.get, () => SERVER_CART);
+  const ready = orderKey !== "";
   const [open, setOpen] = useState(false);
-  const add = (l: Omit<CartLine, "key">) => { setLines((p) => [...p, { ...l, key: `${l.slug}-${Date.now()}` }]); setOpen(true); };
-  const update = (key: string, patch: Partial<CartLine>) => setLines((p) => p.map((l) => (l.key === key ? { ...l, ...patch } : l)));
-  const remove = (key: string) => setLines((p) => p.filter((l) => l.key !== key));
+  // Stable functions, so effects may depend on them.
+  const actions = useMemo(() => ({
+    add: (l: Omit<CartLine, "key">) => { store.setLines((p) => [...p, { ...l, key: `${l.slug}-${Date.now()}` }]); setOpen(true); },
+    update: (key: string, patch: Partial<CartLine>) => store.setLines((p) => p.map((l) => (l.key === key ? { ...l, ...patch } : l))),
+    remove: (key: string) => store.setLines((p) => p.filter((l) => l.key !== key)),
+    replaceAll: (l: CartLine[]) => store.setLines(() => l),
+    clear: store.clear,
+  }), [store]);
   const count = lines.reduce((a, l) => a + l.qty, 0);
   const subtotal = previewSubtotalCents(lines);
-  return (
-    <CartCtx.Provider value={{ lines, count, subtotal, open, setOpen, add, update, remove, clear: () => setLines([]), replaceAll: setLines }}>
-      {children}
-    </CartCtx.Provider>
-  );
+  return <CartCtx.Provider value={{ lines, orderKey, ready, count, subtotal, open, setOpen, ...actions }}>{children}</CartCtx.Provider>;
 }
 
 export const useCart = () => {

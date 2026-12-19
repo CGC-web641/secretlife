@@ -3,6 +3,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { FileText, ImagePlus, RefreshCw, RotateCcw, Trash2, TriangleAlert } from "lucide-react";
 import { UploadFailed, type UploadedPhoto, type UploadTarget } from "../types";
+import { makeThumbnail } from "../thumbnail";
 import { useUploader } from "./UploaderProvider";
 
 type SlotState =
@@ -49,9 +50,10 @@ export function PhotoDropzone({ index, photo, onChange, compact = false, label, 
       const outcome = await uploader.upload(file, target, (progress) => {
         if (attempt.current === mine) setState({ step: "uploading", progress, preview, name: file.name });
       });
+      const thumb = target.owner.type === "cart" ? await makeThumbnail(file) : null;
       if (attempt.current !== mine) return URL.revokeObjectURL(preview);
       setState({ step: "idle" });
-      replace({ name: file.name, url: preview, uploadId: outcome.uploadId, lowResolution: outcome.lowResolution });
+      replace({ name: file.name, url: preview, uploadId: outcome.uploadId, lowResolution: outcome.lowResolution, ...(thumb ? { thumb } : {}) });
     } catch (error) {
       URL.revokeObjectURL(preview);
       if (attempt.current !== mine) return;

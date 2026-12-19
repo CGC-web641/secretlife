@@ -20,10 +20,11 @@ import {
   type StageChangeDto,
 } from "@/shared/schemas/orders";
 import { requireOrder, type OrderTransitions } from "./order-transitions";
+import { CANCELLED_PHOTO_DAYS } from "@/shared/retention";
 import type { OrderMediaRetention, OrderStaffGuard, ProofDecisionRecorder, StaffOrderReader, StaffOrderWriter } from "./staff-ports";
 
 /** A cancelled order's photos are deleted after a week (time to change one's mind about a refund). */
-export const CANCELLED_RETENTION_MS = 7 * 24 * 60 * 60_000;
+export const CANCELLED_RETENTION_MS = CANCELLED_PHOTO_DAYS * 24 * 60 * 60_000;
 const PAID_STATUSES = new Set(["paid", "partially_refunded"]);
 
 export interface OrderWorkflowDeps {

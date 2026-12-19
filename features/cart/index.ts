@@ -1,2 +1,4 @@
-export { CartProvider, linePrice, missingPhotos, useCart, type CartLine } from "./components/CartProvider";
+export { CartProvider, linePrice, missingPhotos, useCart } from "./components/CartProvider";
 export { CartDrawer } from "./components/CartDrawer";
+export type { CartLine } from "./cart-line";
+export { CHECKOUT_DRAFT_KEY } from "./cart-storage";

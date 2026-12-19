@@ -61,17 +61,17 @@ describe("ship", () => {
     const now = h.c.ports.clock.now();
     expect(await h.shipments(order.id)).toEqual([expect.objectContaining({ courier: "Koombiyo", tracking: "KB55120934", shippedAt: now })]);
     expect(await h.outbox("order.shipped")).toHaveLength(1);
-    expect((await h.upload(photo ?? "")).deleteAfter).toEqual(new Date(now.getTime() + 90 * DAY));
+    expect((await h.upload(photo ?? "")).deleteAfter).toEqual(new Date(now.getTime() + 15 * DAY));
     expect((await h.events(order.id)).at(-1)).toMatchObject({ type: "order.shipped", data: { courier: "Koombiyo", tracking: "KB55120934", notifyCustomer: true } });
   });
 
-  it("uses the retention period from settings", async () => {
-    await testDb.db.insert(settings).values({ key: "retention_days_photos", value: 30, updatedAt: h.c.ports.clock.now() });
+  it.each([[10, 10], [90, 15]])("with %i days in settings, deletes the photos after %i (never later than the privacy notice says)", async (value, days) => {
+    await testDb.db.insert(settings).values({ key: "retention_days_photos", value, updatedAt: h.c.ports.clock.now() });
     const order = await h.order({ stage: "production" });
     const [photo] = await h.photos(order, 1);
     await h.tick(order.id);
     await ship(order.id);
-    expect((await h.upload(photo ?? "")).deleteAfter).toEqual(new Date(h.c.ports.clock.now().getTime() + 30 * DAY));
+    expect((await h.upload(photo ?? "")).deleteAfter).toEqual(new Date(h.c.ports.clock.now().getTime() + days * DAY));
   });
 
   it("queues no message when the customer isn't to be notified", async () => {

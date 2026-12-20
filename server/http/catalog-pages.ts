@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { createPublicContainer, type Container } from "@/server/container";
 import { NotFoundError } from "@/server/lib/errors";
 import { SlugSchema } from "@/shared/schemas/catalog";
+import type { CampaignKind } from "@/shared/schemas/marketing";
 import { SPECIAL_COLLECTION_COPY, type CategoryDto, type ImageDto, type ProductCardDto, type ProductDto, type SpecialCollection, type StoreOptionsDto } from "@/shared/catalog";
 
 // Storefront catalogue reads (prompt 04). Every read is anonymous, cached with `unstable_cache`
@@ -100,8 +101,9 @@ async function withCatalog<T>(read: (catalog: Catalog) => Promise<T>): Promise<T
  * new key the new code would read entries the old code wrote. 2: card `fromSaleCents` and product
  * `priceRange` (prompt 05). 4: the home view's `topOffer`
  * (3 was an unreleased shape of it). 5: the shop identity's `socialLinks` name their network.
+ * 6 and 7: the home content's `banners` and `popup`.
  */
-export const CATALOG_CACHE_VERSION = "6";
+export const CATALOG_CACHE_VERSION = "7";
 
 /** The data-cache key for a catalogue read: the version first, then the read's own parts. */
 export const catalogCacheKey = (key: readonly string[]): string[] => [`v${CATALOG_CACHE_VERSION}`, ...key];
@@ -136,6 +138,16 @@ export async function allProducts(catalog: Pick<Catalog, "listProducts">, specia
   return all;
 }
 
+/** Products the home page's pop-up shows at most. */
+const HIGHLIGHTS = 9;
+
+/** What the pop-up announces: the newest products, or the biggest live discounts first. */
+export async function highlights(catalog: Pick<Catalog, "listProducts">, kind: CampaignKind): Promise<ProductCardDto[]> {
+  if (kind === "new_arrivals") return (await catalog.listProducts({ special: "new-arrivals", limit: HIGHLIGHTS })).items.slice();
+  const offers = await allProducts(catalog, "special-offers");
+  return offers.sort((a, b) => (b.discountPct ?? 0) - (a.discountPct ?? 0)).slice(0, HIGHLIGHTS);
+}
+
 export const catalogPages = {
   home: (): Promise<HomeView> =>
     cached(["catalog", "home"], ["catalog"], async (catalog) => {
@@ -146,6 +158,7 @@ export const catalogPages = {
       ]);
       return { categories, newArrivals: arrivals.items, topOffer: biggestOffer(offers) };
     }),
+  highlights: (kind: CampaignKind): Promise<ProductCardDto[]> => cached(["catalog", "highlights", kind], ["catalog"], (catalog) => highlights(catalog, kind)),
   product: async (slug: string): Promise<PageResult<ProductDto>> =>
     !isWellFormedSlug(slug) ? NOT_FOUND : cached(["catalog", "product", slug], ["catalog", `product:${slug}`], (catalog) => lookupProduct(catalog, slug)),
   related: (productId: string): Promise<ProductCardDto[]> =>

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ORDER_PHOTO_DAYS } from "@/shared/retention";
 import { PhoneInput } from "./checkout";
+import { CAMPAIGN_KINDS } from "./marketing";
 
 // The owner's Settings area (prompt 13): one Zod schema per settings key. Client-safe, so the
 // forms validate with the same rules the server enforces.
@@ -56,6 +57,21 @@ export const HeroBanners = z
   }))
   .max(MAX_HERO_BANNERS, `Use at most ${MAX_HERO_BANNERS} banners.`);
 
+/** The home page's pop-up for new arrivals or special offers. */
+export const PromoPopup = z
+  .strictObject({
+    enabled: z.boolean(),
+    /** What it announces, and so where its button leads. */
+    kind: z.enum(CAMPAIGN_KINDS),
+    /** The owner's own picture; null shows the new or discounted products themselves. */
+    imageUploadId: z.uuid("Choose an image from the library.").nullable(),
+    alt: z.string().trim().max(200, "Use at most 200 characters for the description."),
+    buttonLabel: z.string().trim().min(1, "Enter the button's words.").max(30, "Use at most 30 characters for the button."),
+    /** The small line under the button; "" for none. */
+    note: z.string().trim().max(40, "Use at most 40 characters for the small line."),
+  })
+  .refine((p) => !p.enabled || p.imageUploadId === null || p.alt !== "", "Describe the picture, including any words in it.");
+
 export const MAX_CUSTOMER_REVIEWS = 12;
 /** What customers said, in the order the home page shows them. */
 export const CustomerReviews = z
@@ -89,6 +105,7 @@ export const SETTING_SCHEMAS = {
   social_links: SocialLinks,
   // Home page
   hero_banners: HeroBanners,
+  promo_popup: PromoPopup,
   special_offer: SpecialOffer,
   customer_reviews: CustomerReviews,
   // Checkout
@@ -120,7 +137,7 @@ export type SettingValue<K extends SettingKey> = z.output<(typeof SETTING_SCHEMA
 /** Which section of the page each key belongs to. */
 export const SECTION_KEYS: Readonly<Record<SettingsSection, readonly SettingKey[]>> = {
   store: ["shop_name", "support_email", "whatsapp_number", "google_review_url", "social_links"],
-  home: ["hero_banners", "special_offer", "customer_reviews"],
+  home: ["hero_banners", "promo_popup", "special_offer", "customer_reviews"],
   checkout: [
     "bank_transfer_enabled", "bank_transfer_details", "delivery_fee_cents", "free_delivery_threshold_cents",
     "unpaid_expiry_hours_card", "unpaid_expiry_hours_bank",
@@ -170,10 +187,18 @@ export interface SocialProfile {
 export type HeroBannerSetting = z.output<typeof HeroBanners>[number];
 export type CustomerReview = z.output<typeof CustomerReviews>[number];
 
+export type PromoPopupSetting = z.output<typeof PromoPopup>;
+export interface PromoPopupDto extends Pick<PromoPopupSetting, "kind" | "buttonLabel" | "note"> {
+  /** The owner's own picture; null to show the products. */
+  readonly picture: { readonly id: string; readonly url: string; readonly alt: string } | null;
+}
+
 /** The owner's home page content, ready to render. */
 export interface HomeContentDto {
   /** Empty: the page shows its built-in banner. `phoneUrl` null: the wide picture, cropped. */
   readonly banners: readonly { readonly url: string; readonly phoneUrl: string | null; readonly alt: string }[];
+  /** Null while it is off. */
+  readonly popup: PromoPopupDto | null;
   readonly offer: { readonly eyebrow: string; readonly title: string; readonly text: string; readonly imageUrl: string | null };
   readonly reviews: readonly CustomerReview[];
 }

@@ -47,6 +47,7 @@ const CASES: Record<SettingKey, readonly [valid: unknown, invalid: unknown]> = {
   google_review_url: ["https://g.page/r/secretlife/review", "http://g.page/insecure"],
   social_links: [{ instagram: "https://instagram.com/secretlife", facebook: "", tiktok: "", youtube: "" }, { instagram: "javascript:alert(1)", facebook: "", tiktok: "", youtube: "" }],
   hero_banners: [[{ imageUploadId: BANNER_ID, phoneImageUploadId: null, alt: "Desk calendars" }], [{ imageUploadId: BANNER_ID, phoneImageUploadId: null, alt: "" }]],
+  promo_popup: [{ enabled: true, kind: "new_arrivals", imageUploadId: BANNER_ID, alt: "New frames", buttonLabel: "See them", note: "" }, { enabled: true, kind: "new_arrivals", imageUploadId: BANNER_ID, alt: "", buttonLabel: "See them", note: "" }],
   special_offer: [{ eyebrow: "", title: "Season sale", text: "", imageUploadId: null }, { eyebrow: "", title: "", text: "", imageUploadId: null }],
   customer_reviews: [[{ quote: "Beautiful frame", name: "Amanda P." }], [{ quote: "Beautiful frame", name: "" }]],
   bank_transfer_enabled: [false, "yes"],
@@ -153,7 +154,7 @@ describe("home page content", () => {
   const content = () => h.c.settings.home.content();
 
   it("has the standard offer and no customer comments until the owner adds them", async () => {
-    expect(await content()).toEqual({ banners: [], offer: { eyebrow: "Limited time", title: "Special offers", text: "", imageUrl: null }, reviews: [] });
+    expect(await content()).toEqual({ banners: [], popup: null, offer: { eyebrow: "Limited time", title: "Special offers", text: "", imageUrl: null }, reviews: [] });
   });
 
   it("gives visitors the owner's words, image and comments", async () => {
@@ -232,5 +233,29 @@ describe("the home page's top banners", () => {
   it("refuse a customer's photo", async () => {
     const photo = await h.f.makeUpload({ purpose: "photo" });
     await expect(update("hero_banners", [{ imageUploadId: photo.id, phoneImageUploadId: null, alt: "x" }])).rejects.toThrow(ValidationError);
+  });
+});
+
+describe("the home page's pop-up", () => {
+  const popup = { enabled: true, kind: "special_offers", alt: "Season sale", buttonLabel: "Shop the sale", note: "Ends Sunday" };
+  const shown = async () => (await h.c.settings.home.content()).popup;
+
+  it("is public only while it is on, with the owner's picture, or none to show the products", async () => {
+    const image = await h.f.makeUpload({ purpose: "category_image" });
+    const words = { kind: "special_offers", buttonLabel: "Shop the sale", note: "Ends Sunday" };
+    await update("promo_popup", { ...popup, imageUploadId: image.id });
+    expect(await shown()).toEqual({ ...words, picture: { id: image.id, url: `https://images.secretlife.test/${image.key}`, alt: "Season sale" } });
+    await testDb.db.update(uploads).set({ status: "deleted" }).where(eq(uploads.id, image.id));
+    expect(await shown()).toEqual({ ...words, picture: null });
+    await update("promo_popup", { ...popup, alt: "", imageUploadId: null });
+    expect(await shown()).toEqual({ ...words, picture: null });
+    await update("promo_popup", { ...popup, enabled: false, imageUploadId: null });
+    expect(await shown()).toBeNull();
+  });
+
+  it("needs a description for a picture, and refuses a customer's photo", async () => {
+    const [image, photo] = await Promise.all([h.f.makeUpload({ purpose: "category_image" }), h.f.makeUpload({ purpose: "photo" })]);
+    await expect(update("promo_popup", { ...popup, alt: " ", imageUploadId: image.id })).rejects.toThrow(ValidationError);
+    await expect(update("promo_popup", { ...popup, imageUploadId: photo.id })).rejects.toThrow(ValidationError);
   });
 });

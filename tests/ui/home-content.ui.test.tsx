@@ -6,8 +6,10 @@ import { CustomerReviews } from "@/features/home";
 import { HomeSection } from "@/features/settings";
 
 const IMAGE = { uploadId: "00000000-0000-4000-8000-000000000301", url: "/placeholders/sale.svg", name: "sale.jpg" };
+const POPUP = { enabled: false, kind: "new_arrivals" as const, imageUploadId: null, alt: "", buttonLabel: "New arrivals", note: "" };
 const values = {
   hero_banners: [],
+  promo_popup: POPUP,
   special_offer: { eyebrow: "Limited time", title: "Special offers", text: "", imageUploadId: null },
   customer_reviews: [{ quote: "Beautiful frame", name: "Amanda P." }],
 };
@@ -43,6 +45,7 @@ describe("Settings → Home page", () => {
       section: "home",
       values: {
         hero_banners: [],
+        promo_popup: POPUP,
         special_offer: { eyebrow: "Limited time", title: "Season sale", text: "", imageUploadId: IMAGE.uploadId },
         customer_reviews: [{ quote: "So quick", name: "Ravi" }, { quote: "Beautiful frame", name: "Amanda P." }],
       },

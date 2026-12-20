@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ProductCard } from "@/features/catalog";
-import { BannerCarousel, BANNERS, CustomerReviews } from "@/features/home";
+import { BannerCarousel, BANNERS, CustomerReviews, PromoPopup } from "@/features/home";
 import { catalogPages, type HomeView } from "@/server/http/catalog-pages";
 import { homeContent } from "@/server/http/home-content";
 import { homeMeta } from "@/server/modules/seo";
@@ -26,13 +26,16 @@ const STEPS = [
 const container = "mx-auto max-w-7xl px-5 md:px-10";
 
 export default async function HomePage() {
-  const [{ categories, newArrivals, topOffer }, { banners, offer, reviews }] = await Promise.all([catalogPages.home(), homeContent()]);
+  const [{ categories, newArrivals, topOffer }, { banners, popup, offer, reviews }] = await Promise.all([catalogPages.home(), homeContent()]);
   // The owner's featured occasions, or every occasion when none is featured. Wall art has its own button above.
   const all = categories.filter((c) => c.type === "occasion");
   const featured = all.filter((c) => c.featured);
   const occasions = featured.length > 0 ? featured : all;
+  const promoted = popup ? await catalogPages.highlights(popup.kind) : [];
   return (
     <>
+      {/* It never leads to an empty page: it waits for a new product or a live discount. */}
+      {popup && promoted.length > 0 && <PromoPopup popup={popup} products={promoted.map(({ id, slug, name, images, discountPct }) => ({ id, slug, name, discountPct, imageUrl: images[0]?.url ?? null }))} />}
       <BannerCarousel banners={banners.length > 0 ? banners : BANNERS} />
       <Intro />
       {occasions.length > 0 && <Occasions categories={occasions} />}

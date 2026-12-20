@@ -157,3 +157,4 @@ New palette, fonts, wordmark, header, footer and home page, applied to every sto
 - **Subscribe works:** double opt-in through Resend, unsubscribe links and one-click unsubscribe. Turnstile loads when someone uses the form; at most 30 sign-ups a day. New module `server/modules/marketing`, migration `0012`, job `campaign-emails`.
 - **Admin → Emails:** the owner writes, tests, sends and stops special-offer and new-arrival emails. The daily limit is in Settings → Notifications.
 - **Settings → Home page → Top banners:** upload one or many, describe, order, optional phone picture. The storefront shows them as a carousel with a thin tint and dots at the bottom right.
+- **Settings → Home page → Pop-up** (ADR 0031): new arrivals or special offers over the home page. It shows up to 9 products by itself, or the owner's picture, once per visitor until there is something new.

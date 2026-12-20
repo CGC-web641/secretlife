@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import type { Metadata } from "next";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,7 +12,7 @@ import { renderWithCart } from "./helpers";
 // title, a meta description and a clean canonical; a collection's intro and outro copy is in the
 // server-rendered HTML.
 
-const catalog = vi.hoisted(() => ({ home: vi.fn(), collection: vi.fn(), product: vi.fn(), related: vi.fn(), storeOptions: vi.fn(), slugs: vi.fn() }));
+const catalog = vi.hoisted(() => ({ home: vi.fn(), highlights: vi.fn(), collection: vi.fn(), product: vi.fn(), related: vi.fn(), storeOptions: vi.fn(), slugs: vi.fn() }));
 const content = vi.hoisted(() => ({ homeContent: vi.fn() }));
 vi.mock("@/server/http/home-content", () => content);
 vi.mock("@/server/http/catalog-pages", async (importOriginal) => ({ ...(await importOriginal<object>()), catalogPages: catalog }));
@@ -31,7 +31,7 @@ const BIRTHDAY: CategoryDto = {
 const found = <T,>(value: T): PageResult<T> => ({ kind: "found", value });
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
 
-const CONTENT: HomeContentDto = { banners: [], offer: { eyebrow: "Limited time", title: "Special offers", text: "", imageUrl: null }, reviews: [] };
+const CONTENT: HomeContentDto = { banners: [], popup: null, offer: { eyebrow: "Limited time", title: "Special offers", text: "", imageUrl: null }, reviews: [] };
 
 beforeEach(() => {
   content.homeContent.mockResolvedValue(CONTENT);
@@ -94,6 +94,7 @@ describe("storefront pages", () => {
 
     content.homeContent.mockResolvedValue({
       banners: [{ url: "/banners/owner.png", phoneUrl: null, alt: "Owner banner" }],
+      popup: null,
       offer: { eyebrow: "", title: "Season sale", text: "Two for one", imageUrl: "/placeholders/sale.svg" },
       reviews: [{ quote: "Beautiful frame", name: "Amanda P." }, { quote: "So quick", name: "Ravi" }],
     } satisfies HomeContentDto);
@@ -105,6 +106,29 @@ describe("storefront pages", () => {
     expect(offers.textContent).not.toContain("25%");
     expect(offers.querySelector("img")?.getAttribute("src")).toContain("sale.svg");
     expect(view.getByRole("region", { name: "Loved by our customers" }).textContent).toContain("Amanda P.");
+  });
+
+  it("show the owner's pop-up only while its page has something in it", async () => {
+    vi.useFakeTimers();
+    localStorage.clear();
+    const popup = { kind: "special_offers" as const, picture: null, buttonLabel: "Shop the sale", note: "" };
+    content.homeContent.mockResolvedValue({ ...CONTENT, popup });
+    const shown = async () => {
+      const view = render((await pages()).home.ui);
+      act(() => { vi.advanceTimersByTime(4000); });
+      const dialog = view.queryByRole("dialog", { name: "Special offers" });
+      view.unmount();
+      return dialog !== null;
+    };
+    try {
+      catalog.highlights.mockResolvedValue([]);
+      expect(await shown()).toBe(false);
+      catalog.highlights.mockResolvedValue([card("a", "Alpha Frame")]);
+      expect(await shown()).toBe(true);
+      expect(catalog.highlights).toHaveBeenCalledWith("special_offers");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("end the home page with the story and the three promises", async () => {

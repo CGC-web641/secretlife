@@ -9,7 +9,7 @@ import { ValidationError } from "@/server/lib/errors";
 import { parseInput } from "@/server/lib/validation";
 import { PRODUCTION_STEPS } from "@/shared/schemas/orders";
 import {
-  SECTION_KEYS, HeroBanners, SETTING_SCHEMAS, SpecialOffer, UpdateSettingInput, UpdateSettingsSectionInput,
+  SECTION_KEYS, HeroBanners, PromoPopup, SETTING_SCHEMAS, SpecialOffer, UpdateSettingInput, UpdateSettingsSectionInput,
   type SettingKey, type SettingsSaveResultDto, type SettingsSection, type SettingsViewDto,
 } from "@/shared/schemas/settings";
 import type { CatalogImageUrls, StoreSettingsRepository } from "./ports";
@@ -63,6 +63,7 @@ function auditable(key: SettingKey, value: unknown): unknown {
 function imageIds(key: SettingKey, value: unknown): readonly string[] {
   const present = (ids: readonly (string | null)[]): string[] => ids.filter((id) => id !== null);
   if (key === "special_offer") return present([SpecialOffer.parse(value).imageUploadId]);
+  if (key === "promo_popup") return present([PromoPopup.parse(value).imageUploadId]);
   if (key === "hero_banners") return present(HeroBanners.parse(value).flatMap((b) => [b.imageUploadId, b.phoneImageUploadId]));
   return [];
 }

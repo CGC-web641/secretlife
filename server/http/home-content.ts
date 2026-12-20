@@ -13,6 +13,6 @@ async function read(): Promise<HomeContentDto> {
   }
 }
 
-/** The owner's offers panel and customer comments. Cached for an hour; a settings save purges it at once. */
+/** The owner's banners, pop-up, offers panel and customer comments. Cached for an hour; a settings save purges it at once. */
 export const homeContent = (): Promise<HomeContentDto> =>
   unstable_cache(read, catalogCacheKey(["settings", "home-content"]), { tags: ["settings"], revalidate: 3600 })();

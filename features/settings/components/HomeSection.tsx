@@ -5,33 +5,37 @@ import { ArrowUp, Plus, Trash2 } from "lucide-react";
 import type { ImageLibraryItemDto } from "@/shared/catalog";
 import { MAX_CUSTOMER_REVIEWS, type CustomerReview, type SettingsValues } from "@/shared/schemas/settings";
 import { HeroBannersFields, type HeroBannerRow } from "./HeroBannersFields";
+import { PopupFields } from "./PopupFields";
 import { SectionCard, TextField, useSectionSave, type SaveSettingsSection } from "./parts";
 
 type Review = CustomerReview & { readonly key: number };
 type HomeSectionProps = {
-  readonly values: Pick<SettingsValues, "hero_banners" | "special_offer" | "customer_reviews">;
+  readonly values: Pick<SettingsValues, "hero_banners" | "promo_popup" | "special_offer" | "customer_reviews">;
   readonly library: readonly ImageLibraryItemDto[];
   /** Adds a new image to the library. */
   readonly imageUpload: React.ReactNode;
   readonly save: SaveSettingsSection;
 };
 
-/** The home page's top banners, offers panel and customer comments. */
+/** The home page's top banners, pop-up, offers panel and customer comments. */
 export function HomeSection({ values, library, imageUpload, save }: HomeSectionProps) {
   const { busy, errors, notice, submit } = useSectionSave("home", save);
   const [banners, setBanners] = useState<readonly HeroBannerRow[]>(values.hero_banners.map((banner, key) => ({ ...banner, key })));
+  const [popup, setPopup] = useState(values.promo_popup);
   const [offer, setOffer] = useState(values.special_offer);
   const [reviews, setReviews] = useState<readonly Review[]>(values.customer_reviews.map((review, key) => ({ ...review, key })));
   const set = (field: "eyebrow" | "title" | "text") => (e: React.ChangeEvent<HTMLInputElement>) => setOffer({ ...offer, [field]: e.target.value });
   const onSubmit = () => void submit({
     hero_banners: banners.map(({ imageUploadId, phoneImageUploadId, alt }) => ({ imageUploadId, phoneImageUploadId, alt })),
+    promo_popup: popup,
     special_offer: offer,
     // A row left completely empty is not a comment.
     customer_reviews: reviews.filter((r) => r.quote.trim() || r.name.trim()).map(({ quote, name }) => ({ quote, name })),
   });
   return (
-    <SectionCard id="home" title="Home page" description="The top banners, the special offers panel and the customer feedback shown on the home page." busy={busy} notice={notice} onSubmit={onSubmit}>
+    <SectionCard id="home" title="Home page" description="The top banners, the pop-up, the special offers panel and the customer feedback shown on the home page." busy={busy} notice={notice} onSubmit={onSubmit}>
       <HeroBannersFields banners={banners} onChange={setBanners} library={library} error={errors["hero_banners"]?.[0]} />
+      <PopupFields popup={popup} onChange={setPopup} library={library} error={errors["promo_popup"]?.[0]} />
       <fieldset className="space-y-4 border-t pt-4">
         <legend className="sr-only">Special offers banner</legend>
         <p aria-hidden className="text-sm font-medium">Special offers banner</p>

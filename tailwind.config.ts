@@ -28,8 +28,8 @@ const config: Config = {
         serif: ["var(--font-cormorant)", "Georgia", "serif"],
       },
       // The home banners' active dot: the ring fills for 6 seconds, then the next slide shows.
-      keyframes: { "slide-progress": { from: { strokeDashoffset: "1" }, to: { strokeDashoffset: "0" } } },
-      animation: { "slide-progress": "slide-progress 6s linear forwards" },
+      keyframes: { "slide-progress": { from: { strokeDashoffset: "1" }, to: { strokeDashoffset: "0" } }, "popup-in": { from: { opacity: "0", transform: "translateY(12px)" } } },
+      animation: { "slide-progress": "slide-progress 6s linear forwards", "popup-in": "popup-in 300ms ease-out" },
       letterSpacing: { widest2: "0.25em" },
     },
   },

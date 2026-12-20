@@ -18,6 +18,7 @@ export const SETTING_DEFAULTS: { readonly [K in SettingKey]: SettingValue<K> } =
   google_review_url: NOTIFICATION_DEFAULTS.googleReviewUrl,
   social_links: { instagram: null, facebook: null, tiktok: null, youtube: null },
   hero_banners: [],
+  promo_popup: { enabled: false, kind: "new_arrivals", imageUploadId: null, alt: "", buttonLabel: "New arrivals", note: "" },
   special_offer: { eyebrow: "Limited time", title: "Special offers", text: "", imageUploadId: null },
   // Real feedback only, so there is none until the owner adds it (compliance rule: no invented reviews).
   customer_reviews: [],

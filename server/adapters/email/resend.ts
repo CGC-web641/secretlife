@@ -29,6 +29,9 @@ export class ResendEmailAdapter implements EmailAdapter {
         html: message.html,
         text: message.text,
         ...(message.replyTo ? { reply_to: message.replyTo } : {}),
+        ...(message.unsubscribeUrl
+          ? { headers: { "List-Unsubscribe": `<${message.unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }
+          : {}),
       }),
     });
     if (!response.ok) throw new InternalError(`Resend responded with HTTP ${response.status}`);

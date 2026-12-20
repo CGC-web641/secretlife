@@ -54,7 +54,16 @@ export interface CustomerRepository {
   setEmail(tx: Tx, id: CustomerId, email: string, now: Date): Promise<boolean>;
   /** `version` null withdraws the opt-in. */
   setMarketingConsent(tx: Tx, id: CustomerId, version: string | null, now: Date): Promise<void>;
+  /** Active, verified accounts with a current marketing opt-in. */
+  listOptedIn(db: DbOrTx): Promise<readonly { readonly id: string; readonly email: string }[]>;
   anonymise(tx: Tx, id: CustomerId, replacement: AnonymisedCustomer, now: Date): Promise<void>;
+}
+
+/** Newsletter sign-ups of the same person (the marketing module owns the list). */
+export interface CustomerNewsletter {
+  stopFor(tx: Tx, email: string): Promise<void>;
+  forget(tx: Tx, email: string): Promise<void>;
+  exportFor(db: DbOrTx, email: string): Promise<Record<string, unknown> | null>;
 }
 
 export interface CustomerSessionRecord {

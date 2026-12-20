@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DeleteAccountForm, ExportDataForm, MarketingConsentForm } from "@/features/customer-account";
-import { WHATSAPP_URL } from "@/lib/site";
+import { shopWhatsappUrl } from "@/server/http/seo-pages";
 import { loadAsCustomer } from "@/server/http/next-customer";
 import { CURRENT_MARKETING_CONSENT } from "@/shared/legal/terms-versions";
 import { deleteAccountAction, exportDataAction, setMarketingConsentAction } from "../actions";
@@ -29,7 +29,7 @@ export default async function PrivacyPage() {
           This removes your name, email, addresses and sessions, and schedules your photos for deletion. We keep order
           records for accounting, with your name and address removed. It can&apos;t be undone.
         </p>
-        <DeleteAccountForm action={deleteAccountAction} whatsappUrl={WHATSAPP_URL} />
+        <DeleteAccountForm action={deleteAccountAction} whatsappUrl={await shopWhatsappUrl()} />
       </section>
     </div>
   );

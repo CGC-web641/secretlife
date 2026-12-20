@@ -10,6 +10,7 @@ import { DrizzleJobRunRepository, DrizzleSystemRetention } from "./infra/drizzle
 import { JobAdminService } from "./job-admin.service";
 import { JobRegistry } from "./job-registry";
 import { JobRunner } from "./job-runner";
+import { CampaignEmailsJob } from "./jobs/campaign-emails.job";
 import { DeadlineAlertsJob } from "./jobs/deadline-alerts.job";
 import { ExpireOrdersJob } from "./jobs/expire-orders.job";
 import { OutboxJob } from "./jobs/outbox.job";
@@ -58,7 +59,7 @@ export function createJobs(deps: Pick<JobsModuleDeps, "db" | "clock" | "services
     // extendDeps keeps `db` a getter: no connection until the job runs.
     new RetentionJob(extendDeps(deps, { system: new DrizzleSystemRetention() })),
     new DeadlineAlertsJob(s), new ProofRemindersJob(s), new ReviewRequestsJob(s), new SettlementCheckJob(s),
-    new SecurityAlertsJob(s),
+    new SecurityAlertsJob(s), new CampaignEmailsJob(s),
   ];
 }
 

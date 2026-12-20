@@ -99,9 +99,9 @@ async function withCatalog<T>(read: (catalog: Catalog) => Promise<T>): Promise<T
  * a deployment (`.next/cache` locally, OpenNext's incremental cache in production), so without a
  * new key the new code would read entries the old code wrote. 2: card `fromSaleCents` and product
  * `priceRange` (prompt 05). 4: the home view's `topOffer`
- * (3 was an unreleased shape of it).
+ * (3 was an unreleased shape of it). 5: the shop identity's `socialLinks` name their network.
  */
-export const CATALOG_CACHE_VERSION = "4";
+export const CATALOG_CACHE_VERSION = "6";
 
 /** The data-cache key for a catalogue read: the version first, then the read's own parts. */
 export const catalogCacheKey = (key: readonly string[]): string[] => [`v${CATALOG_CACHE_VERSION}`, ...key];

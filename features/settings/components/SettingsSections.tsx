@@ -23,9 +23,9 @@ export function StoreSection({ values, save }: Props) {
       <TextField label="WhatsApp number" inputMode="tel" required value={form.whatsapp_number} onChange={set("whatsapp_number")} hint="The shop's WhatsApp business number, e.g. 077 123 4567." error={errors["whatsapp_number"]?.[0]} />
       <TextField label="Google review link" type="url" value={form.google_review_url} onChange={set("google_review_url")} hint="Leave empty to stop review requests." error={errors["google_review_url"]?.[0]} />
       <fieldset className="space-y-3">
-        <legend className="text-sm font-medium">Social links (https only; leave empty to hide)</legend>
+        <legend className="text-sm font-medium">Social links (shown in the footer; leave empty to hide)</legend>
         {SOCIAL.map(([key, label]) => (
-          <TextField key={key} label={label} type="url" value={social[key] ?? ""} onChange={(e) => setSocial({ ...social, [key]: e.target.value })} />
+          <TextField key={key} label={label} type="url" placeholder={`https://www.${key}.com/…`} value={social[key] ?? ""} onChange={(e) => setSocial({ ...social, [key]: e.target.value })} />
         ))}
         <p className="text-xs text-red-700">{errors["social_links"]?.[0] ?? null}</p>
       </fieldset>

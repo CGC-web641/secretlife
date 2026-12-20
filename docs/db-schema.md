@@ -129,6 +129,12 @@ An edge labelled `restrict` blocks deleting the parent. An unlabelled edge casca
 |---|---|
 | `consents` | PDPA consent history: purpose (`marketing_email`, `gallery`, `gallery_children`), wording version, `granted_at`, `withdrawn_at`. Marketing consent is per account; gallery consents are per order (`order_id` required). Partial unique indexes allow one active consent per purpose and scope. |
 
+### Marketing: `marketing.ts`
+| Table | Purpose |
+|---|---|
+| `newsletter_subscribers` | Footer sign-ups: email (unique, lower-case), consent version and wording, `requested_at`, `confirmed_at`, `unsubscribed_at`. On the list ⇔ confirmed and not unsubscribed (ADR 0030). |
+| `email_campaigns` | The owner's special-offer and new-arrival emails: the words, optional image, number of recipients and how many were sent, `stopped_at`. Recipients are outbox rows. |
+
 ### System: `system.ts`
 | Table | Purpose |
 |---|---|

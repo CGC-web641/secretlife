@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Check, Wand2, MessageCircleHeart, Printer, Truck } from "lucide-react";
 import { loadOrderForCustomer } from "@/server/http/checkout-page";
 import { formatLkr } from "@/shared/format";
-import { WHATSAPP_URL } from "@/lib/site";
+import { shopWhatsappUrl } from "@/server/http/seo-pages";
 
 export const metadata: Metadata = { title: "Order confirmed", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
@@ -24,6 +24,7 @@ export default async function SuccessPage({ searchParams }: Props) {
   if (!/^SL[0-9]{1,10}$/.test(number)) notFound();
   const order = await loadOrderForCustomer(`/checkout/success?order=${number}`, number);
   if (!order) notFound();
+  const whatsapp = await shopWhatsappUrl();
   return (
     <section className="mx-auto max-w-2xl px-4 py-16 text-center">
       <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-sage-soft text-sage-deep"><Check size={28} /></div>
@@ -55,7 +56,7 @@ export default async function SuccessPage({ searchParams }: Props) {
       <div className="mt-12 flex flex-wrap justify-center gap-3">
         <Link href={`/account/orders/${order.number}`} className="btn-primary">View your order</Link>
         <Link href="/" className="btn-outline">Continue shopping</Link>
-        <a href={WHATSAPP_URL} className="btn-outline">Chat on WhatsApp</a>
+        <a href={whatsapp} className="btn-outline">Chat on WhatsApp</a>
       </div>
     </section>
   );

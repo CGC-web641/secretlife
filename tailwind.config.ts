@@ -15,6 +15,7 @@ const config: Config = {
         brass: "#A8875A", // hairline accents; as text only on ink
         line: "#E2D8CC", // borders
         sand: "#EAE1D6", // empty picture slots
+        whatsapp: "#25D366", // WhatsApp's own green: the chat button only
         // Admin panel accents and status colours.
         blush: { DEFAULT: "#E8505B", soft: "#FBE9EA", deep: "#B8323E" },
         sage: { DEFAULT: "#7FA86A", soft: "#EEF4EA", deep: "#4A7239" }, // "deep" is for text
@@ -26,6 +27,9 @@ const config: Config = {
         sans: ["var(--font-montserrat)", "system-ui", "sans-serif"],
         serif: ["var(--font-cormorant)", "Georgia", "serif"],
       },
+      // The home banners' active dot: the ring fills for 6 seconds, then the next slide shows.
+      keyframes: { "slide-progress": { from: { strokeDashoffset: "1" }, to: { strokeDashoffset: "0" } } },
+      animation: { "slide-progress": "slide-progress 6s linear forwards" },
       letterSpacing: { widest2: "0.25em" },
     },
   },

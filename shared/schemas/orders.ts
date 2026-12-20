@@ -133,7 +133,17 @@ export interface OrderTimelineEntryDto {
   readonly text: string | null;
 }
 
+/** A bank-transfer slip the customer sent. */
+export interface StaffBankSlipDto {
+  readonly uploadId: string;
+  readonly sentAt: string;
+  /** Signed for 10 minutes; null for a PDF, or when the file is gone (retention). */
+  readonly thumbUrl: string | null;
+}
+
 export interface StaffOrderDto extends OrderCardDto {
+  /** Newest first. Null when there is nothing to show: a card order, or personal data is masked. */
+  readonly bankSlips: readonly StaffBankSlipDto[] | null;
   readonly customer: { readonly name: string; readonly email: string; readonly phone: string };
   readonly shipping: {
     readonly address: string;

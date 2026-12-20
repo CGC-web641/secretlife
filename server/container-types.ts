@@ -15,7 +15,7 @@ import type { TransactionManager } from "@/server/db/transaction";
 import type { AuditLog } from "@/server/lib/audit/audit-log";
 import type { Hmac } from "@/server/lib/hmac";
 import type { Logger } from "@/server/lib/logger";
-import type { Outbox } from "@/server/lib/outbox/outbox";
+import type { BulkOutbox, Outbox } from "@/server/lib/outbox/outbox";
 import type { PublicAssetUrls } from "@/server/lib/public-asset-url";
 import type { SecretBox } from "@/server/lib/secret-box";
 import type { AuditServices } from "@/server/modules/audit";
@@ -29,6 +29,7 @@ import type { SecurityServices } from "@/server/modules/security";
 import type { SeoServices } from "@/server/modules/seo";
 import type { JobsServices } from "@/server/modules/jobs";
 import type { PasswordHasher } from "@/server/modules/identity-shared";
+import type { MarketingServices } from "@/server/modules/marketing";
 import type { NotificationsServices } from "@/server/modules/notifications";
 import type { OrdersServices } from "@/server/modules/orders";
 import type { PaymentsServices, PayHereConfig } from "@/server/modules/payments";
@@ -61,7 +62,7 @@ export interface Ports {
   /** In-memory security event counts, flushed to the database at most once a minute. */
   readonly securityCounters: SecurityCounters;
   readonly audit: AuditLog;
-  readonly outbox: Outbox;
+  readonly outbox: Outbox & BulkOutbox;
   /** AES-256-GCM with AUTH_ENCRYPTION_KEY (TOTP secrets, tokens in the outbox). */
   readonly secretBox: SecretBox;
   readonly hasher: PasswordHasher;
@@ -99,6 +100,7 @@ export interface Services {
   readonly payments: PaymentsServices;
   readonly proofs: ProofsServices;
   readonly notifications: NotificationsServices;
+  readonly marketing: MarketingServices;
   readonly jobs: JobsServices;
   readonly seo: SeoServices;
   readonly security: SecurityServices;

@@ -7,7 +7,7 @@ import { loadOrderForCustomer } from "@/server/http/checkout-page";
 import { loadOrderPortal } from "@/server/http/order-portal";
 import { requireCustomerPage } from "@/server/http/next-customer";
 import { OrderNumberInput } from "@/server/modules/orders";
-import { WHATSAPP_URL } from "@/lib/site";
+import { shopWhatsappUrl } from "@/server/http/seo-pages";
 import { submitBankSlipAction } from "@/app/(store)/account/actions";
 
 export const metadata: Metadata = { title: "Order details", robots: { index: false, follow: false } };
@@ -33,7 +33,7 @@ export default async function MyOrderPage({ params }: Props) {
       {slipOrderId && <BankSlipUpload orderNumber={order.number} orderId={slipOrderId} submitSlip={submitBankSlipAction} />}
       <OrderDetail
         order={order}
-        whatsappUrl={WHATSAPP_URL}
+        whatsappUrl={await shopWhatsappUrl()}
         proof={proof && { href: `/account/orders/${order.number}/proof`, waiting: proof.canDecide, version: proof.version }}
         refunds={refunds}
         receiptHref={`/account/orders/${order.number}/receipt`}

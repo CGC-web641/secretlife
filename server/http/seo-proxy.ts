@@ -13,7 +13,7 @@ export const NOINDEX_VALUE = "noindex, nofollow";
  * resets) and APIs. Matched on the path segment, so `/accountant` would not match `/account`.
  */
 export const PRIVATE_PREFIXES = [
-  "/admin", "/checkout", "/cart", "/account", "/proof", "/order", "/api",
+  "/admin", "/checkout", "/cart", "/account", "/proof", "/order", "/newsletter", "/api",
   "/login", "/register", "/verify-email", "/forgot-password", "/reset-password",
 ] as const;
 

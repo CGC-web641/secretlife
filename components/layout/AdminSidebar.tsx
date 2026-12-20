@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/ui/Logo";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FolderTree, Frame, SlidersHorizontal, PackageCheck, ExternalLink, UserRound, Settings } from "lucide-react";
+import { LayoutDashboard, FolderTree, Frame, SlidersHorizontal, PackageCheck, ExternalLink, UserRound, Mail, Settings } from "lucide-react";
 
 const items = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
@@ -11,11 +11,12 @@ const items = [
   { href: "/admin/categories", label: "Occasions", icon: FolderTree },
   { href: "/admin/options", label: "Sizes & Frames", icon: SlidersHorizontal },
   { href: "/admin/customers", label: "Customers", icon: UserRound, ownerOnly: true },
+  { href: "/admin/emails", label: "Emails", icon: Mail, ownerOnly: true },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
 type NavItem = (typeof items)[number];
-/** Designers never see the customer list (the page and service refuse them too). */
+/** Designers never see the customer list or marketing emails (the page and service refuse them too). */
 const visibleTo = (role: "owner" | "designer") => (item: NavItem): boolean => role === "owner" || !("ownerOnly" in item);
 
 export function Sidebar({ role }: { role: "owner" | "designer" }) {

@@ -9,6 +9,7 @@ import { createCustomersModule, type CustomersServices } from "@/server/modules/
 import { createDashboardModule, type DashboardServices } from "@/server/modules/dashboard";
 import { createHealthModule } from "@/server/modules/health";
 import { createJobsModule, type JobsServices } from "@/server/modules/jobs";
+import { createMarketingModule, type MarketingServices } from "@/server/modules/marketing";
 import { createNotificationsModule, type NotificationsServices } from "@/server/modules/notifications";
 import { createOrdersModule, type OrdersServices } from "@/server/modules/orders";
 import { createPaymentsModule, type PaymentsServices } from "@/server/modules/payments";
@@ -92,7 +93,7 @@ function wirePayments(
 
 function wireNotifications(
   ports: Ports,
-  m: { readonly auth: () => AuthServices; readonly orders: () => OrdersServices; readonly customers: () => CustomersServices; readonly proofs: () => ProofsServices; readonly settings: () => SettingsServices },
+  m: { readonly auth: () => AuthServices; readonly orders: () => OrdersServices; readonly customers: () => CustomersServices; readonly proofs: () => ProofsServices; readonly settings: () => SettingsServices; readonly marketing: () => MarketingServices },
 ): NotificationsServices {
   return createNotificationsModule(extendDeps(ports, {
     get guard() { return m.auth().guard; },
@@ -101,6 +102,22 @@ function wireNotifications(
     get customers() { return m.customers().forNotifications; },
     get proofs() { return m.proofs().forNotifications; },
     get settings() { return m.settings().forNotifications; },
+    get newsletter() { return m.marketing().newsletter; },
+  }));
+}
+
+/** Marketing reads its audience from customers and queues through the outbox notifications delivers. */
+function wireMarketing(
+  ports: Ports,
+  m: { readonly auth: () => AuthServices; readonly customers: () => CustomersServices; readonly settings: () => SettingsServices; readonly uploads: () => UploadsServices; readonly notifications: () => NotificationsServices },
+): MarketingServices {
+  return createMarketingModule(extendDeps(ports, {
+    get guard() { return m.auth().guard; },
+    get staff() { return m.auth().forNotifications; },
+    get customers() { return m.customers().forMarketing; },
+    get settings() { return m.settings().forNotifications; },
+    get images() { return m.uploads().access; },
+    get queue() { return m.notifications().jobMessages; },
   }));
 }
 
@@ -118,7 +135,7 @@ function wireJobs(
   m: {
     readonly auth: () => AuthServices; readonly notifications: () => NotificationsServices; readonly payments: () => PaymentsServices;
     readonly uploads: () => UploadsServices; readonly orders: () => OrdersServices; readonly proofs: () => ProofsServices;
-    readonly security: () => SecurityServices;
+    readonly security: () => SecurityServices; readonly marketing: () => MarketingServices;
   },
 ): JobsServices {
   return createJobsModule(extendDeps(ports, {
@@ -135,8 +152,23 @@ function wireJobs(
       get followUp() { return m.orders().followUp; },
       get reminders() { return m.proofs().reminders; },
       get securityAlerts() { return m.security().alerts; },
+      get campaigns() { return m.marketing().delivery; },
+      get newsletter() { return m.marketing().newsletter; },
     },
   }));
+}
+
+/** Notifications and marketing need each other (the confirmation email; the campaign queue). */
+function wireMessaging(
+  ports: Ports,
+  m: {
+    readonly auth: () => AuthServices; readonly orders: () => OrdersServices; readonly customers: () => CustomersServices; readonly proofs: () => ProofsServices;
+    readonly settings: () => SettingsServices; readonly uploads: () => UploadsServices;
+  },
+): { notifications: () => NotificationsServices; marketing: () => MarketingServices } {
+  const notifications: () => NotificationsServices = lazy(() => wireNotifications(ports, { ...m, marketing }));
+  const marketing: () => MarketingServices = lazy(() => wireMarketing(ports, { ...m, notifications }));
+  return { notifications, marketing };
 }
 
 /** The read-only owner views (prompt 13): the dashboard and the audit-log viewer. */
@@ -144,11 +176,12 @@ function wireJobs(
 function wireViews(
   ports: Ports,
   m: { readonly auth: () => AuthServices; readonly uploads: () => UploadsServices; readonly catalog: () => CatalogServices; readonly settings: () => SettingsServices },
-): { dashboard: () => DashboardServices; audit: () => AuditServices; seo: () => SeoServices } {
+): { dashboard: () => DashboardServices; audit: () => AuditServices; seo: () => SeoServices; security: () => SecurityServices } {
   return {
     dashboard: lazy(() => createDashboardModule(extendDeps(ports, { get guard() { return m.auth().guard; }, get thumbnails() { return m.uploads().proofMedia; } }))),
     audit: lazy(() => createAuditModule(extendDeps(ports, { get guard() { return m.auth().guard; } }))),
     seo: lazy(() => createSeoModule(extendDeps(ports, { get catalog() { return m.catalog().public; }, get settings() { return m.settings().forSeo; } }))),
+    security: lazy(() => createSecurityModule(ports)),
   };
 }
 
@@ -161,22 +194,21 @@ export function wireServices(ports: Ports): Services {
   const auth = lazy(() => createAuthModule(ports));
   const orders: () => OrdersServices = lazy(() => wireOrders(ports, { auth, uploads, settings, proofs }));
   const proofs: () => ProofsServices = lazy(() => wireProofs(ports, { auth, orders, uploads, settings }));
-  const customers = lazy(() => createCustomersModule(extendDeps(ports, { get orders() { return orders().forCustomers; }, get staff() { return auth().guard; } })));
+  const customers: () => CustomersServices = lazy(() => createCustomersModule(extendDeps(ports, { get orders() { return orders().forCustomers; }, get newsletter() { return marketing().newsletter; }, get staff() { return auth().guard; } })));
   // Catalog and settings each need a small port from the other; the getters resolve on first use.
   const catalog: () => CatalogServices = lazy(() =>
     createCatalogModule(extendDeps(ports, { get guard() { return auth().guard; }, get storeOptions() { return settings().options; }, get images() { return uploads().forCatalog; } })),
   );
   const settings: () => SettingsServices = lazy(() =>
-    createSettingsModule(extendDeps(ports, { get guard() { return auth().guard; }, get optionUsage() { return catalog().optionUsage; } })),
+    createSettingsModule(extendDeps(ports, { get guard() { return auth().guard; }, get optionUsage() { return catalog().optionUsage; }, get images() { return uploads().access; } })),
   );
   const pricing = lazy(() => createPricingModule(extendDeps(ports, { get catalog() { return catalog().prices; }, get settings() { return settings().options; } })));
   const uploads: () => UploadsServices = lazy(() => wireUploads(ports, { auth, orders, settings }));
   const payments: () => PaymentsServices = lazy(() => wirePayments(ports, { auth, customers, orders, uploads }));
   const checkout = lazy(() => wireCheckout(ports, { customers, orders, catalog, settings, pricing, uploads, payments }));
-  const notifications = lazy(() => wireNotifications(ports, { auth, orders, customers, proofs, settings }));
-  const { dashboard, audit, seo } = wireViews(ports, { auth, uploads, catalog, settings });
-  const security = lazy(() => createSecurityModule(ports));
-  const jobs = lazy(() => wireJobs(ports, { auth, notifications, payments, uploads, orders, proofs, security }));
+  const { notifications, marketing } = wireMessaging(ports, { auth, orders, customers, proofs, settings, uploads });
+  const { dashboard, audit, seo, security } = wireViews(ports, { auth, uploads, catalog, settings });
+  const jobs = lazy(() => wireJobs(ports, { auth, notifications, payments, uploads, orders, proofs, security, marketing }));
   return {
     get health() { return health(); },
     get auth() { return auth(); },
@@ -192,6 +224,7 @@ export function wireServices(ports: Ports): Services {
     get payments() { return payments(); },
     get proofs() { return proofs(); },
     get notifications() { return notifications(); },
+    get marketing() { return marketing(); },
     get jobs() { return jobs(); },
     get seo() { return seo(); },
     get security() { return security(); },

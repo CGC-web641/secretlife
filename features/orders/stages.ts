@@ -48,6 +48,7 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   "order.shipped": "Shipped",
   "order.cancelled": "Cancelled",
   "payment.succeeded": "Payment received",
+  "payment.slip_submitted": "Bank slip received",
   "payment.bank_verified": "Bank transfer verified",
   "payment.refunded": "Refunded",
   note: "Internal note",

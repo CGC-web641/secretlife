@@ -83,6 +83,10 @@ const CAPABILITIES: Record<string, Capability> = {
   "settings: edit view": { call: (rc) => h.c.settings.store.editView(rc), rules: OWNER_ONLY },
   "exports: orders CSV": { call: (rc) => h.c.orders.export.exportCsv(rc, { from: "2026-12-01", to: "2026-12-31" }), rules: OWNER_ONLY },
   "exports: audit CSV": { call: (rc) => h.c.audit.viewer.exportCsv(rc, {}), rules: OWNER_ONLY },
+  "marketing: overview": { call: (rc) => h.c.marketing.campaigns.overview(rc), rules: OWNER_ONLY },
+  "marketing: send test": { call: (rc) => h.c.marketing.campaigns.sendTest(rc, {}), rules: OWNER_ONLY },
+  "marketing: send campaign": { call: (rc) => h.c.marketing.campaigns.send(rc, {}), rules: OWNER_ONLY },
+  "marketing: stop campaign": { call: (rc) => h.c.marketing.campaigns.stop(rc, {}), rules: OWNER_ONLY },
   "customers admin: search": { call: (rc) => h.c.customers.admin.search(rc, {}), rules: OWNER_ONLY },
 };
 

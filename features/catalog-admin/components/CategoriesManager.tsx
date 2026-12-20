@@ -132,6 +132,7 @@ function CategoryForm({ draft: d, setDraft, library, readOnly, err }: {
           </select>
         </div>
         <FieldError id="cat-cover-err" message={err("imageUploadId")} />
+        <p className="mt-1 text-xs text-neutral-600">Portrait, 4:5 (for example 1200 × 1500 px). The name is written over the middle of the picture.</p>
         <div className="mt-2"><CatalogImageUpload purpose="category_image" disabled={readOnly} /></div>
       </div>
       <div><label htmlFor="cat-type" className="label">Type</label>

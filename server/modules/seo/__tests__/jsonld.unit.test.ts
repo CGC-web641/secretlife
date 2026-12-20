@@ -133,7 +133,7 @@ describe("collectionJsonLd", () => {
 
 describe("organizationGraph and faqJsonLd", () => {
   it("links Organization and WebSite and lists only the social profiles that are set", () => {
-    const graph = organizationGraph({ shopName: "Secret Life", supportEmail: "hello@secretlife.lk", whatsappNumber: "+94771234567", socialLinks: ["https://instagram.com/secretlife"] }, ORIGIN);
+    const graph = organizationGraph({ shopName: "Secret Life", supportEmail: "hello@secretlife.lk", whatsappNumber: "+94771234567", socialLinks: [{ network: "instagram", url: "https://instagram.com/secretlife" }] }, ORIGIN);
     expect(asJson(graph["@graph"])).toMatchObject([
       { "@type": "Organization", "@id": `${ORIGIN}/#organization`, name: "Secret Life", sameAs: ["https://instagram.com/secretlife"] },
       { "@type": "WebSite", publisher: { "@id": `${ORIGIN}/#organization` } },

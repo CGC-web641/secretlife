@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { WHATSAPP_URL } from "@/lib/site";
+import { seoPages } from "@/server/http/seo-pages";
+import { whatsappLink } from "@/shared/whatsapp";
 import { INFO_PAGES } from "@/features/info-pages";
 import { pageMeta } from "@/server/modules/seo";
 
@@ -35,13 +36,20 @@ export default async function InfoPage({ params }: Props) {
       <div className="mt-8 space-y-4 text-sm leading-7 text-stone">
         {p.body.map((b) => <p key={b}>{b}</p>)}
       </div>
-      {slug === "contact" && (
-        <div className="mt-10 flex flex-wrap gap-3">
-          <a href={WHATSAPP_URL} className="btn-primary">Chat on WhatsApp</a>
-          <a href="https://www.facebook.com/" className="btn-outline">Message on Facebook</a>
-        </div>
-      )}
+      {slug === "contact" && <ContactLinks />}
       <p className="mt-12 text-center"><Link href="/collections/personalised" className="text-xs uppercase tracking-[0.2em] link-underline">Browse personalised frames</Link></p>
     </article>
+  );
+}
+
+/** The number and Facebook page from the owner's settings; no Facebook button until a page is set. */
+async function ContactLinks() {
+  const shop = await seoPages.shop();
+  const facebook = shop.socialLinks.find((link) => link.network === "facebook");
+  return (
+    <div className="mt-10 flex flex-wrap gap-3">
+      <a href={whatsappLink(shop.whatsappNumber)} className="btn-primary">Chat on WhatsApp</a>
+      {facebook && <a href={facebook.url} className="btn-outline">Message on Facebook</a>}
+    </div>
   );
 }

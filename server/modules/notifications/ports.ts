@@ -36,6 +36,11 @@ export interface NotificationProofs {
   decisionNote(db: DbOrTx, proofId: string): Promise<string | null>;
 }
 
+export interface NotificationNewsletter {
+  /** Where a sign-up's confirmation goes and its signed link; null when there is nothing to confirm. */
+  confirmation(db: DbOrTx, subscriberId: string): Promise<{ readonly email: string; readonly confirmUrl: string } | null>;
+}
+
 export interface BankDetails {
   readonly bank: string;
   readonly branch: string;
@@ -95,6 +100,8 @@ export interface OutboxStore {
   postpone(db: DbOrTx, id: string, until: Date): Promise<void>;
   list(db: DbOrTx, options: { readonly status?: OutboxStatus | undefined; readonly before?: { readonly createdAt: Date; readonly id: string } | undefined; readonly limit: number }): Promise<OutboxRecord[]>;
   counts(db: DbOrTx): Promise<Record<OutboxStatus, number>>;
+  /** How many messages of `type` were finished at or after `since`. */
+  countSentSince(db: DbOrTx, type: string, since: Date): Promise<number>;
   /** A dead row back to pending with a fresh attempt count. False when it isn't dead. */
   revive(tx: Tx, id: string, now: Date): Promise<boolean>;
 }

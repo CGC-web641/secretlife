@@ -146,3 +146,14 @@ UI code isn't in the coverage scope; the ui and e2e suites guard it instead.
 
 ## Storefront refresh (2026-12-19, ADR 0028)
 New palette, fonts, wordmark, header, footer and home page, applied to every storefront page. The header's search button now works: it opens a name search that leads to `/search`. Data reads, routes and the menu's category list are unchanged; the home view gained `topOffer` and lost the two product lists it no longer shows.
+
+## Client review fixes (2026-12-20, ADR 0029)
+- **Admin:** payment slips show on bank-transfer orders. Settings has a Home page section (special offers banner, customer feedback).
+- **Fixed:** saved social links read back as empty, because the stored `null`s failed their own schema. The WhatsApp number and social links were hard-coded in the footer and five pages.
+- **Storefront:** 4:5 occasion covers with the name on the picture, customer feedback, our story, new promise strip, pill newsletter field, `whatsapp` colour token.
+- No new routes, server actions, tables or dependencies.
+
+## Newsletter, marketing emails and top banners (2026-12-20, ADR 0030)
+- **Subscribe works:** double opt-in through Resend, unsubscribe links and one-click unsubscribe. Turnstile loads when someone uses the form; at most 30 sign-ups a day. New module `server/modules/marketing`, migration `0012`, job `campaign-emails`.
+- **Admin → Emails:** the owner writes, tests, sends and stops special-offer and new-arrival emails. The daily limit is in Settings → Notifications.
+- **Settings → Home page → Top banners:** upload one or many, describe, order, optional phone picture. The storefront shows them as a carousel with a thin tint and dots at the bottom right.

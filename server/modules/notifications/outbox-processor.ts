@@ -9,7 +9,7 @@ import type { Outbox } from "@/server/lib/outbox/outbox";
 import type { SecretBox } from "@/server/lib/secret-box";
 import { JOB_MESSAGE_TYPES, PermanentDeliveryError, REDACTED, type CatalogEntry, type MessageCatalog, type MessageEnv } from "./catalog";
 import { afterFailure, PROCESSING_LEASE_MS, quietHoursEnd } from "./domain/schedule";
-import type { NotificationCustomers, NotificationOrders, NotificationProofs, NotificationSettingsSource, NotificationStaff, OutboxRecord, OutboxStore } from "./ports";
+import type { NotificationCustomers, NotificationNewsletter, NotificationOrders, NotificationProofs, NotificationSettingsSource, NotificationStaff, OutboxRecord, OutboxStore } from "./ports";
 
 export interface OutboxProcessorDeps {
   readonly db: DbOrTx;
@@ -27,6 +27,7 @@ export interface OutboxProcessorDeps {
   readonly customers: NotificationCustomers;
   readonly staff: NotificationStaff;
   readonly proofs: NotificationProofs;
+  readonly newsletter: NotificationNewsletter;
   readonly settings: NotificationSettingsSource;
 }
 
@@ -67,8 +68,8 @@ export class OutboxProcessor {
   }
 
   private async env(): Promise<MessageEnv> {
-    const { db, appUrl, alertEmail, orders, customers, staff, proofs, secretBox } = this.d;
-    return { db, appUrl, alertEmail, orders, customers, staff, proofs, secretBox, config: await this.d.settings.config(db) };
+    const { db, appUrl, alertEmail, orders, customers, staff, proofs, newsletter, secretBox } = this.d;
+    return { db, appUrl, alertEmail, orders, customers, staff, proofs, newsletter, secretBox, config: await this.d.settings.config(db) };
   }
 
   private async deliver(row: OutboxRecord, env: MessageEnv): Promise<DeliveryOutcome> {

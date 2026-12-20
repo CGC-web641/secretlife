@@ -89,10 +89,11 @@ describe("which actions require Turnstile", () => {
     "app/(store)/(customer-auth)/actions.ts": [
       "customer.register", "customer.verify_email.resend", "customer.password.resend", "customer.login", "customer.password.reset_request",
     ],
+    "app/(store)/newsletter/actions.ts": ["newsletter.subscribe"],
     "app/admin/(auth)/actions.ts": ["admin.login", "admin.password.reset_request"],
   };
 
-  it.each(Object.entries(HUMAN_ACTIONS))("%s: sign-up, sign-in, code resends and reset requests are human-checked on the auth budget", (file, names) => {
+  it.each(Object.entries(HUMAN_ACTIONS))("%s: sign-up, sign-in, code resends, reset requests and the newsletter are human-checked on the auth budget", (file, names) => {
     const source = readFileSync(file, "utf8");
     for (const name of names) {
       expect(source, name).toMatch(new RegExp(`name: "${name.replaceAll(".", "\\.")}", edge: "auth", human: true,`, "u"));

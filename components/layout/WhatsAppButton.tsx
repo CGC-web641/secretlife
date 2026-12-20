@@ -5,7 +5,7 @@ export function WhatsAppButton({ href }: { href: string }) {
   return (
     <aside aria-label="WhatsApp chat">
       <a href={href} target="_blank" rel="noopener noreferrer" aria-label="Chat with Secret Life on WhatsApp"
-        className="fixed bottom-6 right-5 z-30 grid h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 md:right-6">
+        className="fixed bottom-6 right-5 z-30 grid h-14 w-14 place-items-center rounded-full bg-whatsapp text-white shadow-lg transition hover:scale-105 md:right-6">
         <WhatsAppIcon size={30} />
       </a>
     </aside>

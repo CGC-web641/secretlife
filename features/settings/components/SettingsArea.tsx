@@ -1,14 +1,16 @@
 "use client";
 import Link from "next/link";
 import type { SettingsValues, SettingsViewDto } from "@/shared/schemas/settings";
+import type { ImageLibraryItemDto } from "@/shared/catalog";
+import { HomeSection } from "./HomeSection";
 import type { SaveSettingsSection } from "./parts";
 import { CheckoutSection, StoreSection } from "./SettingsSections";
 import { NotificationsSection, SecuritySection, StudioSection } from "./StudioSections";
 
-const JUMP = [["store", "Store"], ["checkout", "Checkout"], ["studio", "Studio"], ["notifications", "Notifications"], ["security", "Security"]] as const;
+const JUMP = [["store", "Store"], ["home", "Home page"], ["checkout", "Checkout"], ["studio", "Studio"], ["notifications", "Notifications"], ["security", "Security"]] as const;
 
 /** The owner's settings: every section editable. `view` must be the owner's edit view (all keys). */
-export function SettingsArea({ view, save }: { view: SettingsViewDto; save: SaveSettingsSection }) {
+export function SettingsArea({ view, library, imageUpload, save }: { view: SettingsViewDto; library: readonly ImageLibraryItemDto[]; imageUpload: React.ReactNode; save: SaveSettingsSection }) {
   // The edit view always carries every key (`StoreSettingsService.editView`).
   const values = view.values as SettingsValues;
   return (
@@ -17,6 +19,7 @@ export function SettingsArea({ view, save }: { view: SettingsViewDto; save: Save
         {JUMP.map(([id, label]) => <a key={id} href={`#${id}`} className="abtn-light">{label}</a>)}
       </nav>
       <StoreSection values={values} save={save} />
+      <HomeSection values={values} library={library} imageUpload={imageUpload} save={save} />
       <CheckoutSection values={values} save={save} />
       <StudioSection values={values} save={save} />
       <NotificationsSection values={values} save={save} alertEmailConfigured={view.info.alertEmailConfigured} />

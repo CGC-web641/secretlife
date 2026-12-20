@@ -182,7 +182,7 @@ All 🧑‍💼: canonical host redirect, DNSSEC, CAA, registrar lock + 2FA, SPF
 
 | Id | Risk | Why accepted | Revisit when |
 |---|---|---|---|
-| R-1 | `script-src 'unsafe-inline'` on static catalogue pages | Static/ISR pages can't carry a nonce, and Next can't hash its streamed inline scripts. These pages render no user HTML and handle no personal data. Every page that does has a nonce CSP. (ADR 0022) | Next supports hashed inline scripts, or a catalogue page shows user content. |
+| R-1 | `script-src 'unsafe-inline'` on static catalogue pages | Static/ISR pages can't carry a nonce, and Next can't hash its streamed inline scripts. These pages render no user HTML, and the only personal data they take is the footer's newsletter email (ADR 0030). Every page that does has a nonce CSP. (ADR 0022) | Next supports hashed inline scripts, or a catalogue page shows user content. |
 | R-2 | Hourly Postgres caps kept beside the edge limits on auth, checkout and uploads | Removing them would weaken a rate limit. They cost one write per request on low-volume, security-sensitive paths. (ADR 0023) | Never; they are the exact counters the guide asks for. |
 | R-3 | Edge limiter fails open if the binding is missing | A missing binding must not take the store down. Turnstile, the Postgres caps and Cloudflare's own WAF still apply. Logged as `edge_limit_unavailable`. | — |
 | R-4 | No React taint APIs (SEC-2.5) | Experimental; props are DTOs by construction (SEC-2.4) and server modules can't be imported into client files. | Taint becomes stable in React. |

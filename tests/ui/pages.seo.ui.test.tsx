@@ -4,6 +4,7 @@ import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CollectionView, HomeView, PageResult } from "@/server/http/catalog-pages";
 import type { CategoryDto, ProductCardDto, ProductDto } from "@/shared/catalog";
+import type { HomeContentDto } from "@/shared/schemas/settings";
 import { productDto } from "./catalog-fixtures";
 import { renderWithCart } from "./helpers";
 
@@ -12,6 +13,8 @@ import { renderWithCart } from "./helpers";
 // server-rendered HTML.
 
 const catalog = vi.hoisted(() => ({ home: vi.fn(), collection: vi.fn(), product: vi.fn(), related: vi.fn(), storeOptions: vi.fn(), slugs: vi.fn() }));
+const content = vi.hoisted(() => ({ homeContent: vi.fn() }));
+vi.mock("@/server/http/home-content", () => content);
 vi.mock("@/server/http/catalog-pages", async (importOriginal) => ({ ...(await importOriginal<object>()), catalogPages: catalog }));
 
 const card = (slug: string, name: string): ProductCardDto => ({
@@ -28,7 +31,10 @@ const BIRTHDAY: CategoryDto = {
 const found = <T,>(value: T): PageResult<T> => ({ kind: "found", value });
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
 
+const CONTENT: HomeContentDto = { banners: [], offer: { eyebrow: "Limited time", title: "Special offers", text: "", imageUrl: null }, reviews: [] };
+
 beforeEach(() => {
+  content.homeContent.mockResolvedValue(CONTENT);
   const home: HomeView = { categories: [BIRTHDAY], newArrivals: [card("a", "Alpha Frame")], topOffer: { discountPct: 25, image: null } };
   catalog.home.mockResolvedValue(home);
   catalog.collection.mockResolvedValue(found<CollectionView>({ slug: "birthday", name: "Birthday", description: BIRTHDAY.description, category: BIRTHDAY, products: [card("a", "Alpha Frame"), card("b", "Bravo Frame")] }));
@@ -78,6 +84,34 @@ describe("storefront pages", () => {
     const bare = render((await pages()).home.ui);
     expect(bare.queryByRole("region", { name: "New arrivals" })).toBeNull();
     expect(bare.queryByRole("region", { name: "Special offers" })).toBeNull();
+  });
+
+  it("use the owner's words and image in the offers panel, and hide customer feedback until there is some", async () => {
+    const plain = render((await pages()).home.ui);
+    expect(plain.queryByRole("region", { name: "Loved by our customers" })).toBeNull();
+    expect(plain.getByAltText(/2027 desk calendars/)).toBeTruthy(); // The built-in banner.
+    plain.unmount();
+
+    content.homeContent.mockResolvedValue({
+      banners: [{ url: "/banners/owner.png", phoneUrl: null, alt: "Owner banner" }],
+      offer: { eyebrow: "", title: "Season sale", text: "Two for one", imageUrl: "/placeholders/sale.svg" },
+      reviews: [{ quote: "Beautiful frame", name: "Amanda P." }, { quote: "So quick", name: "Ravi" }],
+    } satisfies HomeContentDto);
+    const view = render((await pages()).home.ui);
+    expect(view.getByAltText("Owner banner")).toBeTruthy();
+    expect(view.queryByAltText(/2027 desk calendars/)).toBeNull();
+    const offers = view.getByRole("region", { name: "Season sale" });
+    expect(offers.textContent).toContain("Two for one");
+    expect(offers.textContent).not.toContain("25%");
+    expect(offers.querySelector("img")?.getAttribute("src")).toContain("sale.svg");
+    expect(view.getByRole("region", { name: "Loved by our customers" }).textContent).toContain("Amanda P.");
+  });
+
+  it("end the home page with the story and the three promises", async () => {
+    const { getByRole, queryByText } = render((await pages()).home.ui);
+    expect(getByRole("region", { name: /place of secret hearts/ })).toBeTruthy();
+    expect([...getByRole("region", { name: "Our promise" }).querySelectorAll("li")].map((li) => li.textContent)).toEqual(["Premium archival prints", "Island-wide delivery", "Personalised experience"]);
+    expect(queryByText("Two free revisions")).toBeNull();
   });
 
   it("each have exactly one h1", async () => {

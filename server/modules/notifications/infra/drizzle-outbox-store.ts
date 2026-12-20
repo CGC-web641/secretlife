@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray, lt, lte, notInArray, or, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lt, lte, notInArray, or, type SQL } from "drizzle-orm";
 import type { DbOrTx, Tx } from "@/server/db/client";
 import { outbox } from "@/server/db/schema";
 import { OUTBOX_STATUSES, type OutboxStatus } from "@/shared/schemas/notifications";
@@ -50,6 +50,11 @@ export class DrizzleOutboxStore implements OutboxStore {
     const out = Object.fromEntries(OUTBOX_STATUSES.map((s) => [s, 0])) as Record<OutboxStatus, number>;
     for (const row of rows) out[row.status] = row.n;
     return out;
+  }
+
+  async countSentSince(db: DbOrTx, type: string, since: Date): Promise<number> {
+    const [row] = await db.select({ n: count() }).from(outbox).where(and(eq(outbox.type, type), gte(outbox.sentAt, since)));
+    return row?.n ?? 0;
   }
 
   async revive(tx: Tx, id: string, now: Date): Promise<boolean> {

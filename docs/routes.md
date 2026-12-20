@@ -14,7 +14,7 @@ Before anything else, every server action and route handler passes the **edge li
 | `report` | 30 / min per IP | `POST /api/csp-report` |
 | `exempt` | none | only `POST /api/payhere/notify` (md5sig) and `POST /api/cron/[job]` (bearer secret) |
 
-**Turnstile** (`human: true`, verified in `runAction` before the session lookup and any query; failure → `HUMAN_CHECK_FAILED`): customer `registerAction`, `loginAction`, `resendVerifyCodeAction`, `resendResetCodeAction`, `requestPasswordResetAction`; staff `loginAction`, `requestPasswordResetAction`. Never on checkout.
+**Turnstile** (`human: true`, verified in `runAction` before the session lookup and any query; failure → `HUMAN_CHECK_FAILED`): customer `registerAction`, `loginAction`, `resendVerifyCodeAction`, `resendResetCodeAction`, `requestPasswordResetAction`, `subscribeAction`; staff `loginAction`, `requestPasswordResetAction`. Never on checkout.
 
 The per-route "Rate limit" columns below list the **extra** Postgres counters that run after the edge budget.
 
@@ -113,6 +113,7 @@ The browser asks for a signed PUT URL, uploads the file **straight to R2** (the 
 | POST | `/api/uploads/sign` | public (photo → visitor's cart, created if missing) · customer (photo or slip → own order; another customer's order is 404) | yes | 60 / h per IP; 30 / h per cart | 4 KiB | `private, no-store` | Pending row (deleted after 24 h if never completed), key `{env}/{purpose}/{yyyy}/{mm}/{uuid}`, 5-minute signed PUT. 400 type or size, 409 quota (settings `upload_limits`, defaults in `domain/upload-policy.ts`). |
 | POST | `/api/uploads/complete` | the uploader only (same cart, or the order's customer); others 403 | yes | covered by sign | 4 KiB | `private, no-store` | Size check, magic bytes (first 4 KiB), dimensions 200–12,000 px, re-encode (EXIF/GPS stripped), 400 px WebP thumbnail, sha256. A failure rejects the row, deletes the object and returns 400 with a message for the customer. Idempotent. `quality.lowResolution` when `printSize` is sent (150 dpi). |
 | POST | `/api/uploads/cart` | the signed cart cookie (no cookie: nothing changes) | yes | edge `api` | 20 KiB | `private, no-store` | `{ keep, discard }` upload ids: kept photos stay 7 days from now, discarded ones are due in an hour. Only verified photos of that cart change; others are ignored (ADR 0027). |
+| POST, GET | `/api/newsletter/unsubscribe/[token]` | the signed token (HMAC) | no (mail apps call it) | edge `api` | body never read | `private, no-store` | One-click unsubscribe (RFC 8058). POST stops all marketing email to that person, 404 for a wrong token. GET changes nothing: 303 to the page with the button (ADR 0030). |
 | POST | `/api/admin/uploads/sign` | staff: proofs designer or owner; catalogue images owner | yes | 60 / h per IP | 4 KiB | `private, no-store` | Same as the store route, staff cookie only. Never accepts the cart owner. |
 | POST | `/api/admin/uploads/complete` | the staff member who started the upload | yes | covered by sign | 4 KiB | `private, no-store` | Catalogue images are re-encoded to WebP (≤ 2000 px) and moved to the public bucket (ADR 0012). |
 | ACTION | `getMediaDownloadUrlAction` (`/admin/orders`: lightbox originals) | staff (designer, owner) | yes | none | 16 KiB | no-store | 10-minute signed link named `SL2052_item1_photo1.jpg` (or `SL2052_slip.pdf`), audited `media.downloaded`. Catalogue images return their public URL. |
@@ -138,7 +139,7 @@ Staff actions on `/admin/orders`, defined in `app/admin/(panel)/orders/actions.t
 | Method | Path / action | Auth | Same-origin | Rate limit | Body limit | Cache | Notes |
 |---|---|---|---|---|---|---|---|
 | ACTION | `listOrdersAction` | staff (designer, owner) | yes | none | 16 KiB | no-store | One stage, sorted by needed-by date (no date last), then oldest first; keyset cursor; `q` searches number, name, phone (any format) and city. Counts per stage for the tabs. Designers see masked names outside the studio stages. |
-| ACTION | `getOrderAction` | staff (designer, owner) | yes | none | 16 KiB | no-store | Full order: items, 10-minute thumbnail links, add-ons, payment, checklist, shipment, timeline, couriers, `allowedNextStages`. Designers get masked contact details for unpaid and cancelled orders, and for orders shipped more than 30 days ago. 404 unknown. |
+| ACTION | `getOrderAction` | staff (designer, owner) | yes | none | 16 KiB | no-store | Full order: items, 10-minute thumbnail links, add-ons, payment, checklist, shipment, timeline, couriers, the bank-transfer slips the customer sent (hidden while details are masked), `allowedNextStages`. Designers get masked contact details for unpaid and cancelled orders, and for orders shipped more than 30 days ago. 404 unknown. |
 | ACTION | `startDesignAction` | staff | yes | none | 16 KiB | no-store | `new → designing`. Audit + order event. |
 | ACTION | `recordChangesAction` | staff | yes | none | 16 KiB | no-store | `proof_sent → designing` with the customer's request (10–1000 chars). |
 | ACTION | `recordApprovalAction` | staff | yes | none | 16 KiB | no-store | `proof_sent → production` with how the customer approved (5–1000 chars). |
@@ -178,11 +179,15 @@ Owner actions live in `app/admin/(panel)/messages/actions.ts` and `app/admin/(pa
 |---|---|---|---|---|---|---|---|
 | ACTION | `listMessagesAction` (`/admin/messages`) | owner | yes | none | 16 KiB | no-store | Strict `MessageListInput`: optional `status`, optional `before` cursor `{ createdAt, id }` (keyset; ties broken by id). 50 a page, newest first, with counts per status. Each row: type, status, attempts, order number, last error (class and short reason), queued / next try / sent times. Never the payload or a recipient. |
 | ACTION | `retryMessageAction` (`/admin/messages`) | owner | yes | none | 16 KiB | no-store | `{ id }`. Only a `dead` message: back to `pending` with 0 attempts, audited `messages.retried`; anything else (or unknown) → 409. `notifies: true`, so the outbox is flushed after the response. |
+| ACTION | `testCampaignAction`, `sendCampaignAction`, `stopCampaignAction` (`/admin/emails`) | owner | yes | edge `write`/`api`; tests 10 an hour | 16 KiB | no-store | Strict `CampaignContent` / `SendCampaignInput` / `StopCampaignInput`. Test: one copy to the signed-in owner. Send: one outbox row per recipient, once per `id`; audited with the count only. Stop: emails not sent yet are dropped. |
+| ACTION | `subscribeAction` (every storefront page) | public | yes | edge `auth` + **Turnstile**; 10/h per IP, 3/day per address, 30/day in all | 16 KiB | no-store | Strict `SubscribeInput`. Queues a confirmation email; the same answer for every address. |
+| ACTION | `subscribeCheckAction` (every storefront page) | public | yes | edge `api` | 16 KiB | no-store | No input. The public Turnstile site key, or null when it's off. Called when someone starts using the Subscribe form. |
+| ACTION | `confirmSubscriptionAction`, `unsubscribeAction` (`/newsletter/confirm/[token]`, `/newsletter/unsubscribe/[token]`) | the signed token | yes | edge `write` | 16 KiB | no-store | `{ done }`: false when the link isn't valid any more. |
 | ~~ACTION~~ | ~~`updateNotificationSettingsAction`~~ | n/a | n/a | n/a | n/a | n/a | **Removed in prompt 13**: these keys are now edited in `/admin/settings` (Store and Studio sections) through `updateSettingsSectionAction`. Was: strict `NotificationSettingsInput`: support email (trimmed, lower-cased), WhatsApp number (Sri Lankan mobile → E.164), Google review link (https or empty = off), quiet hours on/off, free revisions 0–20. All saved in one transaction; audited `settings.notifications_updated` with the keys, not the values. |
 
 **Outbox flush.** Actions marked `notifies: true` (checkout `createOrder`, slip submission, proof decisions, account email/password changes and resets, staff invite and password reset, admin login, cancel, ship, refund, bank verification, proof send, message retry) and the PayHere notify route call `flushOutboxSoon()` after a successful response: `after()` runs the outbox processor for up to 5 messages with a system actor and never throws. It's best-effort; the job runner (prompt 12) is the durable path.
 
-**Pages:** `/admin/messages` calls `requireAdminPage(["owner"])`. `/admin/settings/notifications` still calls `requireAdminPage(["owner"])`, then answers a permanent redirect to `/admin/settings#store` (prompt 13).
+**Pages:** `/admin/emails` and `/admin/messages` call `requireAdminPage(["owner"])`. `/admin/settings/notifications` still calls `requireAdminPage(["owner"])`, then answers a permanent redirect to `/admin/settings#store` (prompt 13).
 
 ## Payments (prompt 08)
 
@@ -220,7 +225,7 @@ Actions live in `app/admin/(panel)/settings/actions.ts` and `app/admin/(panel)/c
 |---|---|---|---|---|---|---|---|
 | PAGE | `/admin` | owner, designer | n/a (read) | none | none | data cached 60 s per role + range, tag `dashboard` | `?range=7d|30d|month|custom&from&to` (strict `DashboardInput`; custom ≤ 366 days; an invalid query falls back to 7 days). Designers get `null` for every financial figure (revenue, paid orders, AOV, sales chart, payment mix, conversion, customer KPIs, product revenue). |
 | PAGE | `/admin/settings` | owner (all sections, editable) · designer (read-only studio summary) | n/a | none | none | dynamic | Sections Store / Checkout / Studio / Notifications / Security. |
-| ACTION | `updateSettingsSectionAction` (`/admin/settings`) | owner | yes | none | 16 KiB | no-store | Strict `UpdateSettingsSectionInput` `{ section, values }`; each key validated by its own Zod schema (`shared/schemas/settings.ts`), keys from another section → 400. Only changed keys are written, in one transaction, each audited `settings.updated` (entity = key) with before/after; the bank account number is masked (`•••• 6789`) in the audit and in every read view. Purges the `settings`, `store-options` and `checkout-options` cache tags. |
+| ACTION | `updateSettingsSectionAction` (`/admin/settings`) | owner | yes | none | 16 KiB | no-store | Strict `UpdateSettingsSectionInput` `{ section, values }`; each key validated by its own Zod schema (`shared/schemas/settings.ts`), keys from another section → 400. Only changed keys are written, in one transaction, each audited `settings.updated` (entity = key) with before/after; customer comments are audited as a count only; the bank account number is masked (`•••• 6789`) in the audit and in every read view. Purges the `settings`, `store-options` and `checkout-options` cache tags. |
 | PAGE | `/admin/settings/audit` | owner | n/a | none | none | dynamic | Filters (GET form): actor type, actor id, action prefix, entity type, entity id, from/to (Colombo dates). Keyset paging (`?cursor=`), 50 a page (`limit` up to 100), newest first; a JSON diff of before/after per row. |
 | ACTION | `exportAuditAction` (`/admin/settings/audit`) | owner | yes | none | 16 KiB | no-store | Strict `AuditExportInput`: `from`/`to` required, at most 92 days, at most 10 000 rows (`truncated` flag). CSV cells starting with `= + - @` tab or CR are prefixed with `'` (`server/lib/csv.ts`). The export is itself audited `audit.exported` with the range, filters and row count. |
 | PAGE | `/admin/customers` | owner | n/a | none | none | dynamic | Search name/email (`ILIKE`, wildcards escaped), status filter, keyset paging, 25 a page (`limit` up to 100). |
@@ -251,7 +256,7 @@ Slug redirects (renamed or archived products and categories) stay in the pages: 
 
 <!-- route-inventory:start (generated by `npm run routes:write`; do not edit) -->
 
-### Route handlers (13)
+### Route handlers (14)
 
 | Path | Methods | Guard | Edge | Schema |
 |---|---|---|---|---|
@@ -263,13 +268,14 @@ Slug redirects (renamed or archived products and categories) stay in the pages: 
 | `/api/csp-report` | POST | public: browsers send CSP violation reports anonymously | `report` | ReportingApi / LegacyReport (lenient on purpose: browsers add fields; only three are kept, cleaned) |
 | `/api/health/deep` | GET | Authorization: Bearer CRON_SECRET (constant-time), for the external uptime monitor | `api` | n/a (no body) |
 | `/api/health` | GET | public: uptime check; answers only ok/degraded | `api` | n/a (no body) |
+| `/api/newsletter/unsubscribe/[token]` | POST, GET | the signed token in the path (HMAC); NewsletterService only stops that recipient's emails | `api` | none (the body is never read; the token is checked against its signature) |
 | `/api/payhere/notify` | POST | PayHere md5sig, verified before any work (payments module) | `exempt` | NotifySchema |
 | `/api/uploads/cart` | POST | the signed cart cookie; CartPhotoService only changes that cart's own photos | `operation === "sign" ? "write" : "api"` | CartPhotosInput |
 | `/api/uploads/complete` | POST | customer session or the signed cart cookie; UploadCompletionService checks ownership | `operation === "sign" ? "write" : "api"` | CompleteUploadInput |
 | `/api/uploads/sign` | POST | customer session or the signed cart cookie; UploadRequestService checks ownership | `operation === "sign" ? "write" : "api"` | RequestUploadInput |
 | `/feeds/products.xml` | GET | public: the product feed for Google Merchant Center and Meta | `none (cached)` | n/a (no body) |
 
-### Server actions (80)
+### Server actions (87)
 
 | Action | Auth | Edge | Schema | Turnstile | File |
 |---|---|---|---|---|---|
@@ -296,6 +302,10 @@ Slug redirects (renamed or archived products and categories) stay in the pages: 
 | `customer.privacy.export` | customer | `api` | `EmptyInput` |  | `app/(store)/account/actions.ts` |
 | `customer.privacy.delete` | customer | `api` | `DeleteAccountInput` |  | `app/(store)/account/actions.ts` |
 | `payments.submit_slip` | customer | `write` | `SubmitBankSlipInput` |  | `app/(store)/account/actions.ts` |
+| `newsletter.subscribe` | public | `auth` | `SubscribeInput` | yes | `app/(store)/newsletter/actions.ts` |
+| `newsletter.check` | public | `api` | `EmptyInput` |  | `app/(store)/newsletter/actions.ts` |
+| `newsletter.confirm` | public | `write` | `NewsletterTokenInput` |  | `app/(store)/newsletter/actions.ts` |
+| `newsletter.unsubscribe` | public | `write` | `NewsletterTokenInput` |  | `app/(store)/newsletter/actions.ts` |
 | `proofs.decide` | customer | `api` | `ProofTokenDecisionInput` |  | `app/(store)/proof/actions.ts` |
 | `proofs.decide_for_order` | customer | `api` | `ProofOrderDecisionInput` |  | `app/(store)/proof/actions.ts` |
 | `admin.login` | public | `auth` | `LoginInput` | yes | `app/admin/(auth)/actions.ts` |
@@ -315,6 +325,9 @@ Slug redirects (renamed or archived products and categories) stay in the pages: 
 | `customers.set_disabled` | staff | `api` | `SetCustomerDisabledInput` |  | `app/admin/(panel)/customers/actions.ts` |
 | `customers.export_data` | staff | `api` | `AdminCustomerIdInput` |  | `app/admin/(panel)/customers/actions.ts` |
 | `customers.delete` | staff | `api` | `AdminDeleteCustomerInput` |  | `app/admin/(panel)/customers/actions.ts` |
+| `campaign.test` | staff | `write` | `CampaignContent` |  | `app/admin/(panel)/emails/actions.ts` |
+| `campaign.send` | staff | `write` | `SendCampaignInput` |  | `app/admin/(panel)/emails/actions.ts` |
+| `campaign.stop` | staff | `api` | `StopCampaignInput` |  | `app/admin/(panel)/emails/actions.ts` |
 | `messages.list` | staff | `api` | `MessageListInput` |  | `app/admin/(panel)/messages/actions.ts` |
 | `messages.retry` | staff | `api` | `RetryMessageInput` |  | `app/admin/(panel)/messages/actions.ts` |
 | `settings.size.save` | staff | `api` | `SaveFrameSizeInput` |  | `app/admin/(panel)/options/actions.ts` |

@@ -85,6 +85,13 @@
       "when": 1797656209000,
       "tag": "0011_photo_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797783911174,
+      "tag": "0012_black_talos",
+      "breakpoints": true
     }
   ]
 }

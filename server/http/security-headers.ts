@@ -21,7 +21,7 @@ export interface CspPolicy {
   readonly r2: boolean;
   /** The card-payment form posts to PayHere's hosted checkout. */
   readonly payhere: boolean;
-  /** Pages that render the Turnstile widget (prompt 17 step 3). */
+  /** Pages that can render the Turnstile widget: the sign-in forms, and the shop footer's newsletter form (ADR 0030). */
   readonly turnstile: boolean;
 }
 
@@ -53,10 +53,12 @@ export function policyFor(pathname: string): CspPolicy {
   if (isHumanCheckPath(pathname)) return policy("human", { turnstile: true });
   if (under(pathname, "/admin")) return policy("admin", { r2: true });
   if (under(pathname, "/checkout")) return policy("checkout", { r2: true, payhere: true });
-  if (under(pathname, "/account") || under(pathname, "/proof")) return policy("account", { r2: true });
+  // Below: pages with the shop footer, whose newsletter form loads Turnstile once someone uses it.
+  if (under(pathname, "/account") || under(pathname, "/proof")) return policy("account", { r2: true, turnstile: true });
   // The product page's configurator uploads customer photos straight to R2.
-  if (pathname.startsWith("/products/")) return policy("catalog", { nonce: false, r2: true });
-  if (isCatalogPage(pathname)) return policy("catalog", { nonce: false });
+  if (pathname.startsWith("/products/")) return policy("catalog", { nonce: false, r2: true, turnstile: true });
+  if (isCatalogPage(pathname)) return policy("catalog", { nonce: false, turnstile: true });
+  if (under(pathname, "/newsletter")) return policy("store", { turnstile: true });
   return policy("store", {});
 }
 

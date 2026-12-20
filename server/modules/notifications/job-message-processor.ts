@@ -42,30 +42,36 @@ export class JobMessageProcessor {
 
   /**
    * Claims up to `limit` due messages of `type` and runs `handle` on each, outside any transaction.
-   * System work, called by the job runner.
+   * System work, called by the job runner. `alertOnDead: false` for bulk work, where one alert per
+   * message would flood the owner.
    * @throws InternalError when `type` isn't a job message type.
    */
-  async drain(type: string, handle: JobMessageHandler, options: { readonly limit: number }): Promise<DrainResult> {
+  async drain(type: string, handle: JobMessageHandler, options: { readonly limit: number; readonly alertOnDead?: boolean }): Promise<DrainResult> {
     if (!JOB_MESSAGE_TYPES.includes(type)) throw new InternalError(`${type} is not a job message type`);
     const now = this.d.clock.now();
     const leaseUntil = new Date(now.getTime() + PROCESSING_LEASE_MS);
     const rows = await this.d.tx.run((tx) => this.d.store.claimDue(tx, { now, limit: options.limit, leaseUntil, skipTypes: [], onlyTypes: [type] }));
     const result = { done: 0, retrying: 0, dead: 0 };
-    for (const row of rows) result[await this.run(row, handle)] += 1;
+    for (const row of rows) result[await this.run(row, handle, options.alertOnDead ?? true)] += 1;
     return result;
   }
 
-  private async run(row: OutboxRecord, handle: JobMessageHandler): Promise<keyof DrainResult> {
+  /** How many messages of `type` were finished at or after `since` (the campaigns' daily limit). System work. */
+  async doneSince(type: string, since: Date): Promise<number> {
+    return this.d.store.countSentSince(this.d.db, type, since);
+  }
+
+  private async run(row: OutboxRecord, handle: JobMessageHandler, alertOnDead: boolean): Promise<keyof DrainResult> {
     try {
       await handle(row.payload);
       await this.d.store.markSent(this.d.db, row.id, { now: this.d.clock.now(), payload: row.payload });
       return "done";
     } catch (error) {
-      return this.fail(row, error);
+      return this.fail(row, error, alertOnDead);
     }
   }
 
-  private async fail(row: OutboxRecord, error: unknown): Promise<"retrying" | "dead"> {
+  private async fail(row: OutboxRecord, error: unknown, alertOnDead: boolean): Promise<"retrying" | "dead"> {
     const now = this.d.clock.now();
     const attempts = row.attempts + 1;
     const outcome = afterFailure(attempts, now);
@@ -77,7 +83,7 @@ export class JobMessageProcessor {
     }
     await this.d.tx.run(async (tx) => {
       await this.d.store.markFailed(tx, row.id, { attempts, status: "dead", nextAttemptAt: now, lastError });
-      await this.d.outbox.enqueue(tx, { type: "alert.outbox_dead", payload: { messageId: row.id, messageType: row.type }, dedupeKey: `alert.outbox_dead:${row.id}` });
+      if (alertOnDead) await this.d.outbox.enqueue(tx, { type: "alert.outbox_dead", payload: { messageId: row.id, messageType: row.type }, dedupeKey: `alert.outbox_dead:${row.id}` });
     });
     return "dead";
   }

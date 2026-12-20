@@ -59,6 +59,12 @@ export interface StoreSettingsRepository {
   setJson(tx: Tx, key: string, value: unknown, meta: { readonly now: Date; readonly by: string | null }): Promise<void>;
 }
 
+/** Catalogue images by upload id. Implemented by the uploads module (it owns the files). */
+export interface CatalogImageUrls {
+  /** The public URL, or null unless it is a verified catalogue image (never a customer's file). */
+  catalogImageUrl(uploadId: string): Promise<string | null>;
+}
+
 /**
  * Which products use a size or colour. Implemented by the catalog module (it owns the product
  * tables) and handed in by the composition root.

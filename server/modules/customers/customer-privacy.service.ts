@@ -27,7 +27,7 @@ export class CustomerPrivacyService {
     return data;
   }
 
-  /** Turns the marketing email opt-in on or off, keeping the full history in `consents`. */
+  /** Turns the marketing email opt-in on or off, keeping the full history in `consents`. Off stops the newsletter to the same address too. */
   async setMarketingConsent(rc: RequestContext, consent: boolean): Promise<void> {
     const customer = await this.current(rc);
     await this.d.tx.run(async (tx) => {
@@ -35,6 +35,8 @@ export class CustomerPrivacyService {
       await this.d.consents.withdrawMarketing(tx, customer.id, now);
       if (consent) {
         await this.d.consents.grantMarketing(tx, { id: this.d.random.uuid(), customerId: customer.id, version: CURRENT_MARKETING_CONSENT.version, wording: CURRENT_MARKETING_CONSENT.text, now });
+      } else {
+        await this.d.newsletter.stopFor(tx, customer.email);
       }
       await this.d.customers.setMarketingConsent(tx, customer.id, consent ? CURRENT_MARKETING_CONSENT.version : null, now);
       const action = consent ? "customer.consent.marketing_granted" : "customer.consent.marketing_withdrawn";

@@ -84,6 +84,11 @@ describe("productJsonLd", () => {
     expect(JSON.stringify(wallArt.offers)).not.toContain("hasMerchantReturnPolicy");
   });
 
+  it("marks every offer OutOfStock when wall art is sold out", () => {
+    const out = productJsonLd(productDto({ kind: "wall_art", stock: { soldOut: true, quantity: null } }), { origin: ORIGIN, delivery: DELIVERY });
+    expect(asJson(out.offers)).toMatchObject([{ availability: "https://schema.org/OutOfStock" }, { availability: "https://schema.org/OutOfStock" }]);
+  });
+
   it("marks every offer OutOfStock when the product isn't purchasable", () => {
     const out = productJsonLd(productDto({ available: false, colours: [] }), { origin: ORIGIN, delivery: DELIVERY });
     expect(asJson(out.offers)).toMatchObject([{ availability: "https://schema.org/OutOfStock" }, { availability: "https://schema.org/OutOfStock" }]);

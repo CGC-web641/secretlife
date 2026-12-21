@@ -138,7 +138,7 @@ async function upsertProduct(ctx: SeedContext, p: mock.Product, sort: number): P
   const values = {
     name: p.name, kind: p.kind === "wall-art" ? ("wall_art" as const) : ("personalised" as const),
     description: p.description, included: p.included, photoSlots: p.photoSlots, textFields: p.textFields,
-    discountPct: p.discountPct ?? null, isNew: p.isNew, status: p.status, sort, updatedAt: ctx.clock.now(),
+    discountPct: p.discountPct ?? null, isNew: p.isNew, stockQuantity: p.stockQuantity ?? null, soldOut: p.soldOut ?? false, status: p.status, sort, updatedAt: ctx.clock.now(),
   };
   const [row] = await ctx.tx
     .insert(products)

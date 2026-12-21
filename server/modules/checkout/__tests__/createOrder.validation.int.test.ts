@@ -128,4 +128,16 @@ describe("createOrder validation", () => {
   it("refuses an outdated terms version", async () => {
     await rejectsWith(create(h.input([await h.line()], { termsVersion: "2020-01-01" })), "acceptTerms");
   });
+
+
+  it("refuses a sold-out item even when the browser skipped the cart check, and takes it once back in stock", async () => {
+    const { product, size, colour } = await h.product({ kind: "wall_art", photoSlots: 0, textFields: [], name: "Sage Print", stockQuantity: 5, soldOut: true });
+    const item = { productId: product.id, sizeId: size.id, colourId: colour.id, qty: 1, photoUploadIds: [], personalisation: {} };
+    const good = await h.line();
+    const error = await create(h.input([good, item])).then(() => null, (e: unknown) => e);
+    expect((error as ValidationError).fieldErrors).toEqual({ "items.1.productId": ["Sage Print is sold out. Remove it from your cart to continue."] });
+    await expectNothingWritten(good.photoUploadIds);
+    await testDb.db.update(products).set({ soldOut: false }).where(eq(products.id, product.id));
+    await expect(create(h.input([good, item]))).resolves.toBeDefined();
+  });
 });

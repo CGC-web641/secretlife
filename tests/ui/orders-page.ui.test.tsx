@@ -45,6 +45,7 @@ function fakeActions(order: StaffOrderDto, overrides: Partial<OrderActionSet> = 
     recordChanges: vi.fn(() => ok(moved)),
     recordApproval: vi.fn(() => ok({ ...moved, stage: "production" as const })),
     toggleCheck: vi.fn(({ step, done }) => ok({ orderId: order.id, step, done })),
+    markReady: vi.fn(() => ok({ ...moved, stage: "ready_to_ship" as const })),
     ship: vi.fn(() => ok({ ...moved, stage: "shipped" as const })),
     cancel: vi.fn(() => ok({ ...moved, stage: "cancelled" as const, refundSuggested: true })),
     addNote: vi.fn(({ text }) => ok({ id: "note-1", type: "note", at: "2026-12-10T05:00:00.000Z", actorType: "admin", text })),
@@ -110,13 +111,25 @@ describe("Admin orders board", () => {
     expect((await screen.findByRole("status")).textContent).toContain("refund it from the payment panel");
   });
 
+  it("marks an order ready after a confirmation that says the customer is emailed", async () => {
+    const user = userEvent.setup();
+    const actions = renderBoard(detail(card({ allowedNextStages: ["designing", "ready_to_ship"] })));
+    await openOrder(user);
+    await user.click(screen.getByRole("button", { name: "Ready to ship" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText(/handed to our courier within the next 2–3 days/)).toBeTruthy();
+    expect(actions.markReady).not.toHaveBeenCalled();
+    await user.click(dialog.getByRole("button", { name: "Mark as ready" }));
+    expect(actions.markReady).toHaveBeenCalledWith({ orderId: ID });
+  });
+
   it("keeps Mark as shipped disabled until every production step is ticked", async () => {
     const user = userEvent.setup();
     const actions = renderBoard(detail(card({ stage: "production", allowedNextStages: ["shipped", "cancelled"] })));
     await openOrder(user);
     const ship = () => screen.getByRole("button", { name: "Mark as shipped" });
     expect(ship()).toHaveProperty("disabled", true);
-    expect(screen.getByText("Tick every step to ship (0/4 done).")).toBeTruthy();
+    expect(screen.getByText("Tick every step to finish the order (0/4 done).")).toBeTruthy();
     for (const step of ["Printed", "Framed", "Quality checked"]) await user.click(screen.getByRole("checkbox", { name: step }));
     expect(ship()).toHaveProperty("disabled", true);
     await user.click(screen.getByRole("checkbox", { name: "Packed" }));

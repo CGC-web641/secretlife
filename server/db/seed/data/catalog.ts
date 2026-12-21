@@ -26,7 +26,7 @@ export type Category = {
   description: string;
   image: string;
   visible: boolean;
-  featured: boolean; // shown on the home page "Shop by Occasion" grid
+  featured: boolean; // shown on the home page, in its main category's section
 };
 
 export type Product = {
@@ -42,6 +42,8 @@ export type Product = {
   colourIds: string[]; // available frame colours
   photoSlots: number; // how many photos the customer must upload (0 for wall art)
   textFields: TextField[]; // personalisation text the customer can enter
+  stockQuantity?: number; // wall art only
+  soldOut?: boolean; // wall art only
   discountPct?: number | undefined; // set => on special offer
   isNew: boolean;
   status: "active" | "draft";
@@ -83,7 +85,9 @@ export const categories: Category[] = [
   { id: "c3", name: "Graduation", slug: "graduation", type: "occasion", description: "Honour every achievement.", image: "/placeholders/f-graduate-black.svg", visible: true, featured: true },
   { id: "c4", name: "Wedding", slug: "wedding", type: "occasion", description: "Your big day, beautifully preserved.", image: "/placeholders/f-wedding-white.svg", visible: true, featured: true },
   { id: "c5", name: "Baby & Family", slug: "baby-family", type: "occasion", description: "Little moments that matter most.", image: "/placeholders/f-baby-oak.svg", visible: true, featured: true },
-  { id: "c6", name: "Wall Art", slug: "wall-art", type: "collection", description: "Ready-made prints to style your walls.", image: "/placeholders/a-abstract-oak.svg", visible: true, featured: true },
+  { id: "c6", name: "Living Room Wall Art", slug: "living-room-wall-art", type: "collection", description: "Ready-made prints to style your living room.", image: "/placeholders/a-abstract-oak.svg", visible: true, featured: true },
+  { id: "c8", name: "Kitchen Wall Art", slug: "kitchen-wall-art", type: "collection", description: "Fresh, calm prints for kitchens and dining rooms.", image: "/placeholders/a-botanical-oak.svg", visible: true, featured: true },
+  { id: "c9", name: "Baby Wall Art", slug: "baby-wall-art", type: "collection", description: "Gentle prints for nurseries and children's rooms.", image: "/placeholders/a-landscape-walnut.svg", visible: true, featured: true },
   { id: "c7", name: "For Someone Special", slug: "someone-special", type: "occasion", description: "Gifts that say what words can't.", image: "/placeholders/f-names-black.svg", visible: false, featured: false },
 ];
 
@@ -130,22 +134,22 @@ export const products: Product[] = [
     description: "Capture your little one's first moments with their name, birth date and weight printed beside the photo.",
     included: ["Soft pastel layout", "Name, date and weight printed", "Free digital proof"],
     sizePrices: sp("s1", "s2", "s3"), colourIds: ["white", "oak"], photoSlots: 2, textFields: ["names", "date", "message"], isNew: false, status: "active", createdAt: "2026-08-20" },
-  { id: "p8", slug: "sage-botanical-print", name: "Sage Botanical Wall Art", kind: "wall-art", categoryIds: ["c6"],
+  { id: "p8", slug: "sage-botanical-print", name: "Sage Botanical Wall Art", kind: "wall-art", categoryIds: ["c6", "c8"], stockQuantity: 12,
     images: ["/placeholders/a-botanical-oak.svg", "/placeholders/a-botanical-white.svg"],
     description: "A calm botanical line print in sage tones, ready to hang. Great for living rooms and bedrooms.",
     included: ["Museum-grade print", "Framed and ready to hang"],
     sizePrices: sp("s2", "s3", "s5"), colourIds: ["oak", "white", "black"], photoSlots: 0, textFields: [], isNew: true, status: "active", createdAt: "2026-12-02" },
-  { id: "p9", slug: "terracotta-arch-print", name: "Terracotta Arch Wall Art", kind: "wall-art", categoryIds: ["c6"],
+  { id: "p9", slug: "terracotta-arch-print", name: "Terracotta Arch Wall Art", kind: "wall-art", categoryIds: ["c6"], stockQuantity: 5,
     images: ["/placeholders/a-abstract-oak.svg", "/placeholders/a-abstract-black.svg"],
     description: "Warm mid-century shapes in terracotta and blush. Pairs beautifully with the Sage Botanical print.",
     included: ["Museum-grade print", "Framed and ready to hang"],
     sizePrices: sp("s2", "s3", "s5", "s6"), colourIds: ["oak", "black"], photoSlots: 0, textFields: [], discountPct: 25, isNew: false, status: "active", createdAt: "2026-10-05" },
-  { id: "p10", slug: "ella-sunset-print", name: "Ella Sunset Wall Art", kind: "wall-art", categoryIds: ["c6"],
+  { id: "p10", slug: "ella-sunset-print", name: "Ella Sunset Wall Art", kind: "wall-art", categoryIds: ["c6", "c9"],
     images: ["/placeholders/a-landscape-walnut.svg", "/placeholders/a-landscape-black.svg"],
     description: "Golden-hour hills inspired by Ella. A warm, minimal landscape for any room.",
     included: ["Museum-grade print", "Framed and ready to hang"],
     sizePrices: sp("s3", "s5", "s6"), colourIds: ["walnut", "black"], photoSlots: 0, textFields: [], isNew: true, status: "draft", createdAt: "2026-12-03" },
-  { id: "p11", slug: "golden-hour-abstract-print", name: "Golden Hour Abstract Wall Art", kind: "wall-art", categoryIds: ["c6"],
+  { id: "p11", slug: "golden-hour-abstract-print", name: "Golden Hour Abstract Wall Art", kind: "wall-art", categoryIds: ["c6"], stockQuantity: 3, soldOut: true,
     images: ["/placeholders/a-abstract-black.svg", "/placeholders/a-landscape-black.svg"],
     description: "A bold, warm abstract in terracotta and blush with a matte black frame — a modern statement for any room.",
     included: ["Museum-grade print", "Framed and ready to hang"],

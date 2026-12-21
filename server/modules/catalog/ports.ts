@@ -37,6 +37,8 @@ export interface ProductRecord {
   readonly isNew: boolean;
   readonly discountPct: number | null;
   readonly discountEndsAt: Date | null;
+  readonly stockQuantity: number | null;
+  readonly soldOut: boolean;
   readonly seoTitle: string | null;
   readonly seoDescription: string | null;
   readonly sort: number;
@@ -54,6 +56,7 @@ export interface ProductCardRecord {
   readonly isNew: boolean;
   readonly discountPct: number | null;
   readonly discountEndsAt: Date | null;
+  readonly soldOut: boolean;
   readonly sort: number;
   readonly createdAt: Date;
   /** First two images, in order. */
@@ -110,7 +113,7 @@ export interface ProductLinks {
 
 export interface ProductRepository {
   listAll(db: DbOrTx): Promise<(ProductRecord & ProductLinks)[]>;
-  find(db: DbOrTx, id: string): Promise<ProductRecord | null>;
+  find(tx: Tx, id: string): Promise<ProductRecord | null>;
   slugTaken(db: DbOrTx, slug: string, exceptId: string | null): Promise<boolean>;
   nextSort(tx: Tx): Promise<number>;
   save(tx: Tx, record: ProductRecord): Promise<void>;

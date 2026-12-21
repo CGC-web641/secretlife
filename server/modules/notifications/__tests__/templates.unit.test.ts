@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { alreadyRegisteredEmail, emailChangedEmail, otpEmail, passwordChangedEmail } from "../templates/account";
 import {
-  orderCancelledEmail, orderReceivedEmail, orderShippedEmail, paymentFailedEmail, paymentRefundedEmail, paymentSucceededEmail,
+  orderCancelledEmail, orderReadyEmail, orderReceivedEmail, orderShippedEmail, paymentFailedEmail, paymentRefundedEmail, paymentSucceededEmail,
   proofReminderEmail, proofSentEmail, reviewRequestEmail, type CustomerView,
 } from "../templates/customer";
 import { checkedHref, cleanSubject, escapeHtml, renderEmail, type RenderedEmail } from "../templates/email";
@@ -29,6 +29,7 @@ const TEMPLATES: Readonly<Record<string, () => RenderedEmail>> = {
   "payment.refunded": () => paymentRefundedEmail({ ...view(), amountCents: 50_000 }),
   "proof.sent": () => proofSentEmail({ ...view(), version: 2, proofUrl: `${APP}/proof/abc` }),
   "proof.reminder": () => proofReminderEmail(view()),
+  "order.ready_to_ship": () => orderReadyEmail(view()),
   "order.shipped": () => orderShippedEmail(view()),
   "order.cancelled": () => orderCancelledEmail({ ...view(), refundSuggested: true }),
   "review.request": () => reviewRequestEmail({ ...view(), reviewUrl: "https://g.page/r/secretlife/review" }),

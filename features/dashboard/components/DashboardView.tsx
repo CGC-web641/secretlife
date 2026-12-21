@@ -59,9 +59,9 @@ function Pipeline({ counts }: { counts: DashboardOverviewDto["pipeline"] }) {
   return (
     <section aria-labelledby="pipeline-title" className="card mt-6 p-5">
       <div className="flex items-center justify-between"><h2 id="pipeline-title" className="font-semibold">Order pipeline</h2><Link href="/admin/orders" className="inline-flex min-h-10 items-center text-sm font-medium hover:underline">Open orders</Link></div>
-      <ol className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <ol className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {PIPELINE_STAGES.map((id, i) => (
-          <li key={id} className={i === PIPELINE_STAGES.length - 1 ? "col-span-2 sm:col-span-1" : ""}>
+          <li key={id}>
             <Link href={`/admin/orders?stage=${id}`} className="block rounded-lg border p-4 transition hover:border-ink">
               <p className="text-xs text-neutral-600">{i + 1}. {stageMeta(id).short}</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums">{counts[id]}<span className="sr-only"> order{counts[id] === 1 ? "" : "s"}</span></p>

@@ -54,6 +54,7 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   "proof.approval_recorded": "Proof approved",
   "proof.changes_requested": "You asked for changes",
   "proof.changes_recorded": "Changes requested",
+  "order.ready_to_ship": "Order ready",
   "order.shipped": "Shipped",
   "order.cancelled": "Order cancelled",
 };
@@ -101,6 +102,7 @@ export function OrderDetail({ order, whatsappUrl, proof, refunds, receiptHref }:
     <div className="space-y-8">
       <p className="text-sm text-stone">Placed {formatDateTime(order.placedAt)} · {STAGE_LABELS[order.stage]} · {PAYMENT_LABELS[order.paymentMethod]}</p>
       {proof && <ProofCallout proof={proof} />}
+      {order.stage === "ready_to_ship" && <p className="border border-line bg-paper p-5 text-sm">Your order is ready. It will be handed to our courier within the next 2–3 days.</p>}
       {order.shipment && <Tracking shipment={order.shipment} />}
       <section aria-labelledby="timeline"><h2 id="timeline" className="eyebrow mb-3">Timeline</h2>
         <ol className="space-y-2 border-l border-stone/40 pl-4 text-sm">

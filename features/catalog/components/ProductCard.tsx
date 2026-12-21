@@ -18,6 +18,7 @@ export function ProductCard({ p, eager = false, className = "" }: { p: ProductCa
         {second && <Image src={second.url} alt="" fill sizes={SIZES} className="object-cover opacity-0 transition duration-700 group-hover:opacity-100" />}
         <div className="absolute left-3 top-3 flex flex-col items-start gap-1">
           {p.discountPct !== null && <span className="bg-burgundy px-2 py-1 text-[10px] uppercase tracking-[0.15em] text-ivory">-{p.discountPct}%</span>}
+          {p.soldOut && <span className="bg-ink px-2 py-1 text-[10px] uppercase tracking-[0.15em] text-ivory">Sold out</span>}
           {p.isNew && <span className="bg-paper px-2 py-1 text-[10px] uppercase tracking-[0.15em]">New</span>}
         </div>
         {p.kind === "personalised" && (

@@ -197,4 +197,23 @@ describe("listing", () => {
     expect(options.delivery).toEqual({ feeCents: 40_000, freeThresholdCents: 1_200_000 });
     expect(options.sizes.length).toBeGreaterThan(0);
   });
+
+  it("shows wall art stock as the owner set it, and never the quantity of a sold-out product", async () => {
+    const print = (stockQuantity: number | null, soldOut: boolean) => h.product({ details: { kind: "wall_art", photoSlots: 0, stockQuantity, soldOut } });
+    const inStock = await print(5, false);
+    const noneLeft = await print(0, false);
+    const soldOut = await print(5, true);
+    const frame = await h.product();
+    const stockOf = async (slug: string) => {
+      const found = await pub().getProductBySlug(slug);
+      return "product" in found ? found.product.stock : undefined;
+    };
+    expect(await stockOf(inStock.slug)).toEqual({ soldOut: false, quantity: 5 });
+    expect(await stockOf(noneLeft.slug)).toEqual({ soldOut: true, quantity: null });
+    expect(await stockOf(soldOut.slug)).toEqual({ soldOut: true, quantity: null });
+    expect(await stockOf(frame.slug)).toBeNull();
+    const cards = (await pub().listProducts()).items;
+    expect(cards.filter((c) => c.soldOut).map((c) => c.slug).toSorted()).toEqual([noneLeft.slug, soldOut.slug].toSorted());
+    expect(JSON.stringify(cards)).not.toContain("uantity");
+  });
 });

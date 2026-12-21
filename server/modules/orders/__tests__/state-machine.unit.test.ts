@@ -18,12 +18,18 @@ const SPEC: readonly (readonly [OrderStage, OrderStage, readonly StageActor[]])[
   ["designing", "proof_sent", ["designer", "owner"]],
   ["proof_sent", "designing", ["customer", "designer", "owner"]],
   ["proof_sent", "production", ["customer", "designer", "owner"]],
+  // "Ready to ship" (ADR 0033); from new and designing for orders with only wall art.
+  ["production", "ready_to_ship", ["designer", "owner"]],
+  ["new", "ready_to_ship", ["designer", "owner"]],
+  ["designing", "ready_to_ship", ["designer", "owner"]],
+  ["ready_to_ship", "shipped", ["designer", "owner"]],
   ["production", "shipped", ["designer", "owner"]],
   ["awaiting_payment", "cancelled", ["owner"]],
   ["new", "cancelled", ["owner"]],
   ["designing", "cancelled", ["owner"]],
   ["proof_sent", "cancelled", ["owner"]],
   ["production", "cancelled", ["owner"]],
+  ["ready_to_ship", "cancelled", ["owner"]],
 ];
 const ACTORS: readonly (StageActor | null)[] = ["owner", "designer", "customer", "system", null];
 
@@ -59,12 +65,18 @@ describe("order state machine", () => {
     ["owner", "proof_sent", ["designing", "production", "cancelled"]],
     ["designer", "proof_sent", ["designing", "production"]],
     ["customer", "proof_sent", ["designing", "production"]],
-    ["owner", "production", ["shipped", "cancelled"]],
-    ["designer", "production", ["shipped"]],
+    ["owner", "production", ["ready_to_ship", "shipped", "cancelled"]],
+    ["designer", "production", ["ready_to_ship", "shipped"]],
+    ["owner", "ready_to_ship", ["shipped", "cancelled"]],
     ["system", "awaiting_payment", []],
     [null, "new", []],
   ] as const)("offers %s on a %s order: %j", (actor, stage, next) => {
     expect(allowedNextStages({ stage }, actor)).toEqual(next);
+  });
+
+  it("offers Ready to ship before production only when everything is wall art", () => {
+    expect(allowedNextStages({ stage: "new", wallArtOnly: true }, "designer")).toEqual(["designing", "ready_to_ship"]);
+    expect(allowedNextStages({ stage: "new", wallArtOnly: false }, "designer")).toEqual(["designing"]);
   });
 
   it("never offers the payment confirmation in the UI (the payments module makes it)", () => {

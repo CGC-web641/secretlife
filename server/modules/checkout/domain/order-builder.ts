@@ -45,6 +45,7 @@ export function buildOrderItems(
       colourHex: colour.hex,
       unitPriceCents: line.unitPriceCents,
       qty: item.qty,
+      stockTaken: null,
       personalisation: item.personalisation,
       instructions: item.instructions,
       photos: item.photoUploadIds.map((uploadId) => ({ id: newId(), uploadId })),

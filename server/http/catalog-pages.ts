@@ -68,7 +68,8 @@ async function specialView(catalog: Catalog, special: SpecialCollection): Promis
 
 /**
  * A collection page: the built-in filters (personalised, new arrivals, special offers), then a
- * visible category (or its renamed slug), then the built-in wall-art filter if no category has it.
+ * visible category (or its renamed slug). "wall-art" is the whole main category: it always lists
+ * every wall art product, with the words of the owner's category of that slug if there is one.
  */
 export function lookupCollection(catalog: Catalog, slug: string): Promise<PageResult<CollectionView>> {
   if (!isWellFormedSlug(slug)) return Promise.resolve(NOT_FOUND);
@@ -77,7 +78,8 @@ export function lookupCollection(catalog: Catalog, slug: string): Promise<PageRe
     try {
       const found = await catalog.getCategoryBySlug(slug);
       if ("redirect" in found) return { kind: "redirect", location: found.redirect };
-      const { category, products } = found;
+      const { category } = found;
+      const products = slug === "wall-art" ? await allProducts(catalog, "wall-art") : found.products;
       return { kind: "found", value: { slug, name: category.name, description: category.description, category, products } };
     } catch (error) {
       if (error instanceof NotFoundError && slug === "wall-art") return specialView(catalog, "wall-art");
@@ -101,9 +103,9 @@ async function withCatalog<T>(read: (catalog: Catalog) => Promise<T>): Promise<T
  * new key the new code would read entries the old code wrote. 2: card `fromSaleCents` and product
  * `priceRange` (prompt 05). 4: the home view's `topOffer`
  * (3 was an unreleased shape of it). 5: the shop identity's `socialLinks` name their network.
- * 6 and 7: the home content's `banners` and `popup`.
+ * 6 and 7: the home content's `banners` and `popup`. 8: card `soldOut` and product `stock`.
  */
-export const CATALOG_CACHE_VERSION = "7";
+export const CATALOG_CACHE_VERSION = "8";
 
 /** The data-cache key for a catalogue read: the version first, then the read's own parts. */
 export const catalogCacheKey = (key: readonly string[]): string[] => [`v${CATALOG_CACHE_VERSION}`, ...key];

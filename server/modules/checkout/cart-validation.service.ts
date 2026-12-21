@@ -4,7 +4,7 @@ import type { RequestContext } from "@/server/domain/request-context";
 import { ValidationError } from "@/server/lib/errors";
 import { parseInput } from "@/server/lib/validation";
 import { ValidateCartInput, type CartProblem, type CartValidationDto } from "@/shared/schemas/checkout";
-import type { CheckoutCatalog, CheckoutQuotes } from "./ports";
+import type { CheckoutCatalog, CheckoutProductRecord, CheckoutQuotes } from "./ports";
 
 export interface CartValidationDeps {
   readonly db: DbOrTx;
@@ -16,12 +16,21 @@ export interface CartValidationDeps {
 type Line = ReturnType<typeof ValidateCartInput.parse>["items"][number];
 const OPTION_FIELDS = ["productId", "sizeId", "colourId"] as const;
 
+/** Lines of the same product share its stock: `earlier` is what the lines above already ask for. */
+function stockProblems(qty: number, earlier: number, product: CheckoutProductRecord | undefined): CartProblem[] {
+  if (!product) return [];
+  if (product.soldOut) return [{ type: "sold_out" }];
+  if (product.stockQuantity === null) return [];
+  const available = Math.max(0, product.stockQuantity - earlier);
+  return qty > available ? [{ type: "not_enough_stock", available }] : [];
+}
+
 /** Step 1 of checkout: warns about cart problems before the customer fills in delivery details. */
 export class CartValidationService {
   constructor(private readonly d: CartValidationDeps) {}
 
   /**
-   * Checks each line: product, size and colour still on sale, every photo slot filled, and the unit
+   * Checks each line: product, size and colour still on sale and in stock, every photo slot filled, and the unit
    * price unchanged since the item was added (`{ oldUnit, newUnit }`). Reads only; nothing is charged.
    * Signed-in customers (flood control is the edge limiter's `api` budget).
    * @throws UnauthorizedError, ValidationError (malformed input), RateLimitedError.
@@ -36,7 +45,8 @@ export class CartValidationService {
         const slots = product?.kind === "personalised" ? product.photoSlots : 0;
         const filled = item.photoUploadIds.filter((photo) => photo !== null).length;
         const missing: CartProblem[] = product && filled < slots ? [{ type: "missing_photos", missing: slots - filled }] : [];
-        return { index, problems: [...(await this.priceProblems(item)), ...missing] };
+        const earlier = items.slice(0, index).reduce((sum, other) => (other.productId === item.productId ? sum + other.qty : sum), 0);
+        return { index, problems: [...stockProblems(item.qty, earlier, product), ...(await this.priceProblems(item)), ...missing] };
       }),
     );
     return { ok: lines.every((line) => line.problems.length === 0), lines };

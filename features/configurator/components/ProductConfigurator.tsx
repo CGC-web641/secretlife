@@ -4,7 +4,7 @@ import { Check, Minus, Plus, Ruler, ShieldCheck, Sparkles } from "lucide-react";
 import { useCart } from "@/features/cart";
 import { FrameSizeGuide } from "@/features/catalog";
 import { PhotoDropzone, type UploadedPhoto, type UploadTarget } from "@/features/uploads";
-import { sizeDims, TEXT_FIELD_LABELS, type ProductDto, type TextField } from "@/shared/catalog";
+import { sizeDims, TEXT_FIELD_LABELS, type ProductDto, type StockDto, type TextField } from "@/shared/catalog";
 import { MAX_QTY, previewLine, previewUnitPrice } from "@/shared/pricing-display";
 import { formatLkr } from "@/shared/format";
 
@@ -34,6 +34,7 @@ export function ProductConfigurator({ product }: { product: ProductDto }) {
   const priced = { sizePriceCents: size?.priceCents ?? 0, colourSurchargeCents: colour?.surchargeCents ?? 0, discountPct: product.discountPct };
   const { base, price } = previewUnitPrice(priced.sizePriceCents, priced.colourSurchargeCents, priced.discountPct);
   const lineTotal = previewLine({ ...priced, qty }).lineTotalCents;
+  const maxQty = Math.min(MAX_QTY, product.stock?.quantity ?? MAX_QTY);
   const purchasable = product.available && size !== undefined && colour !== undefined;
   const personalised = product.kind === "personalised";
   const uploaded = photos.filter(Boolean).length;
@@ -60,6 +61,8 @@ export function ProductConfigurator({ product }: { product: ProductDto }) {
         <span className={product.discountPct !== null ? "text-burgundy" : "text-ink"}>{formatLkr(price)}</span>
         {product.discountPct !== null && <span className="bg-burgundy px-2 py-1 text-[10px] uppercase tracking-[0.15em] text-white">-{product.discountPct}%</span>}
       </p>
+
+      {product.stock && <StockLabel stock={product.stock} />}
 
       <hr className="my-7" />
       <p className="text-[15px] leading-7 text-stone">{product.description}</p>
@@ -134,12 +137,14 @@ export function ProductConfigurator({ product }: { product: ProductDto }) {
         <div className="inline-flex items-center border">
           <button type="button" className="grid h-full w-11 place-items-center" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Decrease quantity"><Minus size={15} /></button>
           <span className="w-8 text-center" aria-live="polite" aria-label={`Quantity ${qty}`}>{qty}</span>
-          <button type="button" className="grid h-full w-11 place-items-center" onClick={() => setQty(Math.min(MAX_QTY, qty + 1))} disabled={qty >= MAX_QTY} aria-label="Increase quantity"><Plus size={15} /></button>
+          <button type="button" className="grid h-full w-11 place-items-center" onClick={() => setQty(Math.min(maxQty, qty + 1))} disabled={qty >= maxQty} aria-label="Increase quantity"><Plus size={15} /></button>
         </div>
         {purchasable
           ? <button type="button" onClick={addToCart} className="btn-primary flex-1 px-2 text-[11px] tracking-[0.06em] sm:px-4 sm:text-xs sm:tracking-[0.22em]">Add to cart · <span className="ml-1.5 whitespace-nowrap normal-case">{formatLkr(lineTotal)}</span></button>
           : <p className="flex flex-1 items-center justify-center border border-stone/40 px-4 text-sm text-stone" role="status">Currently unavailable</p>}
       </div>
+
+      {purchasable && product.stock?.soldOut && <p className="mt-3 text-sm text-stone">You can keep this in your cart, but you can&apos;t check out with it until it&apos;s back in stock.</p>}
 
       <ul className="mt-6 space-y-2 text-sm text-stone">
         {personalised && <li className="flex items-center gap-2"><Sparkles size={15} className="shrink-0 text-burgundy" />Proof within 24 hours · printed in 2–3 days after approval</li>}
@@ -148,5 +153,15 @@ export function ProductConfigurator({ product }: { product: ProductDto }) {
 
       <FrameSizeGuide open={guide} onClose={() => setGuide(false)} sizes={sizes} />
     </div>
+  );
+}
+
+/** The owner's label, with the quantity while there is one to show. */
+function StockLabel({ stock }: { stock: StockDto }) {
+  if (stock.soldOut) return <p className="mt-3 text-xs font-medium uppercase tracking-[0.18em] text-burgundy">Sold out</p>;
+  return (
+    <p className="mt-3 text-xs uppercase tracking-[0.18em] text-sage-deep">
+      <span className="font-medium">In stock</span>{stock.quantity ? ` · ${stock.quantity} available` : ""}
+    </p>
   );
 }

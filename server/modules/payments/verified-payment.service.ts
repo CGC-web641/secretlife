@@ -7,7 +7,7 @@ import type { RequestContext } from "@/server/domain/request-context";
 import { InternalError } from "@/server/lib/errors";
 import type { OutboxMessage } from "@/server/lib/outbox/outbox";
 import { alert, type PaymentJournal } from "./journal";
-import type { AttemptRecord, PaymentOrder, PaymentOrderStore, PaymentRepository } from "./ports";
+import type { AttemptRecord, PaymentOrder, PaymentOrderStock, PaymentOrderStore, PaymentRepository } from "./ports";
 import { isNotifyCode, NOT_SHIPPED, NOTIFY_TRANSITIONS, type NotifyCode } from "./state";
 
 /** A payment report whose origin is proven: a notify with a valid signature, or a Retrieval API answer. */
@@ -32,6 +32,7 @@ export interface VerifiedPaymentDeps {
   readonly clock: Clock;
   readonly random: Random;
   readonly orders: PaymentOrderStore;
+  readonly stock: PaymentOrderStock;
   readonly payments: PaymentRepository;
   readonly journal: PaymentJournal;
 }
@@ -86,6 +87,7 @@ export class VerifiedPaymentService {
   async handleChargeback(tx: Tx, rc: RequestContext, attempt: AttemptRecord, order: PaymentOrder): Promise<void> {
     const now = this.d.clock.now();
     const cancelled = await this.d.orders.changeStage(tx, order.id, { from: NOT_SHIPPED, to: "cancelled" }, { now, cancelledReason: "Payment charged back" });
+    if (cancelled) await this.d.stock.release(tx, order.id);
     await this.d.journal.record(tx, rc, {
       order, type: "payment.chargeback_handled", details: { payhereOrderId: attempt.payhereOrderId, orderCancelled: cancelled },
       messages: [alert(order, "chargeback")],
@@ -105,13 +107,20 @@ export class VerifiedPaymentService {
     }
     if (a.code === "-3") await this.handleChargeback(tx, rc, a.attempt, a.order);
     else if (t.stage) await this.d.orders.changeStage(tx, a.order.id, t.stage, { now });
-    if (a.code === "2" && a.order.stage === "cancelled") await this.d.journal.flagForReview(tx, rc, { order: a.order, reason: "paid_after_cancel", details: { payhereOrderId: a.attempt.payhereOrderId } });
+    if (a.code === "2") await this.checkPaidOrder(tx, rc, a);
     await this.d.journal.record(tx, rc, {
       order: a.order, type: `payment.${t.label}`,
       details: { payhereOrderId: a.attempt.payhereOrderId, attemptNo: a.attempt.attemptNo, source: a.source },
       messages: this.messages(a),
     });
     return "applied";
+  }
+
+  /** Money arrived for a cancelled order, or after its wall art was sold to someone else: the owner decides. */
+  private async checkPaidOrder(tx: Tx, rc: RequestContext, { order, attempt }: Applying): Promise<void> {
+    const details = { payhereOrderId: attempt.payhereOrderId };
+    if (order.stage === "cancelled") await this.d.journal.flagForReview(tx, rc, { order, reason: "paid_after_cancel", details });
+    else if (!(await this.d.stock.retake(tx, order.id))) await this.d.journal.flagForReview(tx, rc, { order, reason: "paid_but_out_of_stock", details });
   }
 
   private messages(a: Applying): OutboxMessage[] {

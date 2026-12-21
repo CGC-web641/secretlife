@@ -9,6 +9,7 @@ import { PhotoDropzone } from "@/features/uploads";
 import { TEXT_FIELD_LABELS, type AddOnDto, type DeliverySettingsDto } from "@/shared/catalog";
 import { formatLkr } from "@/shared/format";
 import { CURRENT_TERMS } from "@/shared/legal/terms-versions";
+import type { CartProblem } from "@/shared/schemas/checkout";
 import { loadDraft, saveDraft } from "./checkout-draft";
 import { DeliveryStep } from "./DeliveryStep";
 import { PayOption, Review, type PayMethod } from "./fields";
@@ -84,7 +85,7 @@ export function CheckoutFlow(props: CheckoutFlowProps) {
 function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, allowSample = false, paymentMethods }: CheckoutFlowProps) {
   const { addOns, delivery } = options;
   const router = useRouter();
-  const { lines, orderKey, update, replaceAll, clear } = useCart();
+  const { lines, orderKey, update, remove, replaceAll, clear } = useCart();
   const [draft] = useState(() => loadDraft({ step: 0, form: initialForm(prefill), extras: [], payment: paymentMethods[0] ?? "bank", proofVia: "whatsapp" }, prefill.email, orderKey, paymentMethods));
   const [step, setStep] = useState(() => reachableStep(draft.step, lines, draft.form));
   const [tried, setTried] = useState(false);
@@ -96,7 +97,7 @@ function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, 
   const canPay = paymentMethods.length > 0;
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [lineProblems, setLineProblems] = useState<Record<string, string[]>>({});
+  const [lineProblems, setLineProblems] = useState<Record<string, readonly CartProblem[]>>({});
   const [submitErrors, setSubmitErrors] = useState<readonly string[]>([]);
   const hasLines = lines.length > 0;
   useEffect(() => {
@@ -129,13 +130,19 @@ function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, 
       setSubmitErrors([result.error.message]);
       return false;
     }
-    const byKey: Record<string, string[]> = {};
+    const byKey: Record<string, readonly CartProblem[]> = {};
     for (const line of result.data.lines) {
       const key = lines[line.index]?.key;
-      if (key && line.problems.length > 0) byKey[key] = line.problems.map(problemText);
+      if (key && line.problems.length > 0) byKey[key] = line.problems;
     }
     setLineProblems(byKey);
     return result.data.lines.every((line) => !line.problems.some(isBlocking));
+  };
+
+  /** The customer accepted the number left: the warning goes, and "Continue" checks again. */
+  const lowerQty = (key: string, qty: number) => {
+    update(key, { qty });
+    setLineProblems((all) => ({ ...all, [key]: (all[key] ?? []).filter((p) => p.type !== "not_enough_stock") }));
   };
 
   const next = async () => {
@@ -213,7 +220,7 @@ function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, 
               <p role="alert" data-error className="mt-5 flex items-center gap-2 border border-burgundy/40 bg-burgundy/5 px-4 py-3 text-sm text-burgundy"><AlertCircle size={16} className="shrink-0" /> Please add {missingTotal} more photo{missingTotal > 1 ? "s" : ""} to continue. The items that still need photos are outlined below.</p>
             )}
             <div className="mt-6 space-y-6">
-              {lines.map((l) => <LinePhotos key={l.key} l={l} onChange={(patch) => update(l.key, patch)} highlight={tried} problems={lineProblems[l.key] ?? []} />)}
+              {lines.map((l) => <LinePhotos key={l.key} l={l} onChange={(patch) => update(l.key, patch)} onRemove={() => remove(l.key)} onLowerQty={(qty) => lowerQty(l.key, qty)} highlight={tried} problems={lineProblems[l.key] ?? []} />)}
             </div>
             <fieldset className="mt-8 border p-5">
               <legend className="px-2 text-xs uppercase tracking-[0.2em]">Send my design proof via</legend>
@@ -317,7 +324,17 @@ function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, 
   );
 }
 
-function LinePhotos({ l, onChange, highlight, problems }: { l: CartLine; onChange: (p: Partial<CartLine>) => void; highlight: boolean; problems: readonly string[] }) {
+interface LinePhotosProps {
+  readonly l: CartLine;
+  readonly onChange: (p: Partial<CartLine>) => void;
+  readonly onRemove: () => void;
+  readonly onLowerQty: (qty: number) => void;
+  readonly highlight: boolean;
+  readonly problems: readonly CartProblem[];
+}
+
+function LinePhotos({ l, onChange, onRemove, onLowerQty, highlight, problems }: LinePhotosProps) {
+  const left = problems.reduce((n, p) => (p.type === "not_enough_stock" ? p.available : n), 0);
   const missing = missingPhotos(l);
   const flagged = (highlight && missing > 0) || problems.length > 0;
   return (
@@ -332,7 +349,9 @@ function LinePhotos({ l, onChange, highlight, problems }: { l: CartLine; onChang
               {missing ? `${l.photoSlots - missing} of ${l.photoSlots} photos added${highlight && missing ? `. Add ${missing} more to continue.` : ""}` : "All photos added ✓"}
             </p>
           )}
-          {problems.length > 0 && <ul role="alert" className="mt-2 space-y-1 text-xs text-burgundy">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
+          {problems.length > 0 && <ul role="alert" className="mt-2 space-y-1 text-xs text-burgundy">{problems.map(problemText).map((text) => <li key={text}>{text}</li>)}</ul>}
+          {left > 0 && <button type="button" onClick={() => onLowerQty(left)} className="mr-4 mt-1 py-2 text-xs link-underline" aria-label={`Change ${l.name} to ${left}`}>Change to {left}</button>}
+          {problems.length > 0 && <button type="button" onClick={onRemove} className="mt-1 py-2 text-xs link-underline" aria-label={`Remove ${l.name}`}>Remove</button>}
         </div>
       </header>
       {l.kind === "wall_art" ? (

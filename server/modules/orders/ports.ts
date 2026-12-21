@@ -3,7 +3,7 @@ import type { DbOrTx, Tx } from "@/server/db/client";
 import type { CustomerId } from "@/server/domain/ids";
 import type { Cursor } from "@/server/lib/pagination";
 
-export type OrderStage = "awaiting_payment" | "new" | "designing" | "proof_sent" | "production" | "shipped" | "cancelled";
+export type OrderStage = "awaiting_payment" | "new" | "designing" | "proof_sent" | "production" | "ready_to_ship" | "shipped" | "cancelled";
 
 export interface CustomerOrderRow {
   readonly id: string;

@@ -3,7 +3,7 @@ import type { ProductCardDto } from "@/shared/catalog";
 import { allProducts, biggestOffer, highlights } from "@/server/http/catalog-pages";
 
 const card = (id: string): ProductCardDto => ({
-  id, slug: id, name: id, kind: "wall_art", images: [], photoSlots: 0, isNew: false, discountPct: null, fromPriceCents: 1, fromSaleCents: 1, categoryIds: [], createdAt: "2026-12-01T00:00:00.000Z",
+  id, slug: id, name: id, kind: "wall_art", images: [], photoSlots: 0, isNew: false, discountPct: null, fromPriceCents: 1, fromSaleCents: 1, soldOut: false, categoryIds: [], createdAt: "2026-12-01T00:00:00.000Z",
 });
 
 describe("allProducts", () => {

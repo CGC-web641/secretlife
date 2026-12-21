@@ -54,6 +54,7 @@ export function productDto(slug: string): ProductDto {
     isNew: p.isNew, discountPct: p.discountPct ?? null, discountEndsAt: null,
     images: p.images.map((url) => ({ url, alt: p.name })), categories: [],
     sizes, colours, available: sizes.length > 0 && colours.length > 0,
+    stock: p.kind === "wall-art" ? { soldOut: p.soldOut ?? false, quantity: p.soldOut ? null : (p.stockQuantity ?? null) } : null,
     priceRange: priceRange(sizes.map((x) => x.priceCents), colours.map((x) => x.surchargeCents), p.discountPct ?? null),
     seoTitle: null, seoDescription: null, updatedAt: p.createdAt,
   };

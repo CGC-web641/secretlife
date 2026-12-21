@@ -19,7 +19,7 @@ vi.mock("@/server/http/catalog-pages", async (importOriginal) => ({ ...(await im
 
 const card = (slug: string, name: string): ProductCardDto => ({
   id: `id-${slug}`, slug, name, kind: "personalised", images: [{ url: "/placeholders/frame.svg", alt: name }], photoSlots: 1, isNew: true,
-  discountPct: null, fromPriceCents: 349_000, fromSaleCents: 349_000, categoryIds: [], createdAt: "2026-12-01T00:00:00.000Z",
+  discountPct: null, fromPriceCents: 349_000, fromSaleCents: 349_000, soldOut: false, categoryIds: [], createdAt: "2026-12-01T00:00:00.000Z",
 });
 
 const BIRTHDAY: CategoryDto = {
@@ -72,6 +72,19 @@ describe("storefront pages", () => {
     const linked = [...container.querySelectorAll('a[href^="/collections/"]')].map((a) => a.getAttribute("href")?.split("/")[2] ?? "");
     expect(linked.filter((slug) => ![...builtIn, "weddings"].includes(slug))).toEqual([]);
     expect(getByRole("region", { name: "Shop by occasion" }).querySelector("a")?.getAttribute("href")).toBe("/collections/weddings");
+  });
+
+  it("give Wall Art its own section between How it works and Special offers", async () => {
+    const wallArt = (slug: string, name: string, featured = false): CategoryDto => ({ ...BIRTHDAY, id: slug, slug, name, type: "collection", featured });
+    const home = (await catalog.home()) as HomeView;
+    catalog.home.mockResolvedValue({ ...home, categories: [BIRTHDAY, wallArt("wall-art", "Wall Art", true), wallArt("baby-wall-art", "Baby Wall Art"), wallArt("kitchen-wall-art", "Kitchen Wall Art")] });
+    const { container, getByRole } = render((await pages()).home.ui);
+    const names = (region: string) => [...getByRole("region", { name: region }).querySelectorAll("a")].map((a) => a.textContent);
+    expect(names("Shop by occasion")).toEqual(["Birthday"]);
+    // The old catch-all "Wall Art" category isn't a tile beside its own subcategories.
+    expect(names("Shop wall art")).toEqual(["Baby Wall Art", "Kitchen Wall Art"]);
+    const order = [...container.querySelectorAll("section[aria-labelledby]")].map((s) => s.getAttribute("aria-labelledby"));
+    expect(order.slice(order.indexOf("how"), order.indexOf("offers") + 1)).toEqual(["how", "wall-art", "offers"]);
   });
 
   it("show New arrivals and Special offers on the home page only when there is something in them", async () => {

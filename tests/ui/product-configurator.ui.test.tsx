@@ -111,4 +111,38 @@ describe("ProductConfigurator", () => {
     expect(screen.getByLabelText("Quantity 10")).toBeTruthy();
     expect(more.hasAttribute("disabled")).toBe(true);
   });
+
+
+  it("labels wall art in stock with its quantity, and frames with nothing", () => {
+    const { unmount } = renderWithCart(<ProductConfigurator product={{ ...product("sage-botanical-print"), stock: { soldOut: false, quantity: 5 } }} />);
+    expect(screen.getByText("In stock").parentElement?.textContent).toBe("In stock · 5 available");
+    unmount();
+    renderWithCart(<ProductConfigurator product={product("classic-photo-frame")} />);
+    expect(screen.queryByText("In stock")).toBeNull();
+  });
+
+  it("stops the quantity at what is left", async () => {
+    const user = userEvent.setup();
+    renderWithCart(<ProductConfigurator product={{ ...product("sage-botanical-print"), stock: { soldOut: false, quantity: 2 } }} />);
+    const more = screen.getByRole("button", { name: "Increase quantity" });
+    for (let i = 0; i < 3; i++) await user.click(more);
+    expect(screen.getByLabelText("Quantity 2")).toBeTruthy();
+    expect(more.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("shows only the label when there is no quantity", () => {
+    const quantity = null;
+    renderWithCart(<ProductConfigurator product={{ ...product("sage-botanical-print"), stock: { soldOut: false, quantity } }} />);
+    expect(screen.getByText("In stock").parentElement?.textContent).toBe("In stock");
+  });
+
+  it("lets a sold-out print into the cart and says it can't be checked out yet", async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithCart(<ProductConfigurator product={{ ...product("sage-botanical-print"), stock: { soldOut: true, quantity: null } }} />);
+    expect(screen.getByText("Sold out")).toBeTruthy();
+    expect(screen.queryByText(/available/)).toBeNull();
+    expect(screen.getByText(/can't check out with it/)).toBeTruthy();
+    await user.click(priceLine());
+    expect(cartLines(container)).toHaveLength(1);
+  });
 });

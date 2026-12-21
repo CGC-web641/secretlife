@@ -139,3 +139,22 @@ describe("unknown keys", () => {
     expect(ok(schema, value)).toBe(false);
   });
 });
+
+describe("stock", () => {
+  const details = (kind: "personalised" | "wall_art", stock: object) => ({ name: "Print", slug: "print", kind, description: "", photoSlots: kind === "wall_art" ? 0 : 1, ...stock });
+
+  it("accepts any count with either label on wall art", () => {
+    for (const stock of [{}, { stockQuantity: 0, soldOut: false }, { stockQuantity: 8, soldOut: true }, { stockQuantity: null, soldOut: true }]) {
+      expect(ok(ProductDetailsInput, details("wall_art", stock))).toBe(true);
+    }
+  });
+
+  it.each([-1, 1.5, 100_001])("rejects a quantity of %s", (stockQuantity) => {
+    expect(ok(ProductDetailsInput, details("wall_art", { stockQuantity }))).toBe(false);
+  });
+
+  it("belongs to wall art only", () => {
+    expect(ok(ProductDetailsInput, details("personalised", { stockQuantity: 3 }))).toBe(false);
+    expect(ok(ProductDetailsInput, details("personalised", { soldOut: true }))).toBe(false);
+  });
+});

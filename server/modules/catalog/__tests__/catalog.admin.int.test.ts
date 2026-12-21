@@ -1,4 +1,6 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { products as productsTable } from "@/server/db/schema";
 import { ConflictError, NotFoundError, ValidationError } from "@/server/lib/errors";
 import { createTestDb, type TestDb } from "@/tests/setup/test-db";
 import { categoryFieldsOf, createCatalogHarness, detailsOf, LONG_DESCRIPTION, type CatalogHarness } from "./catalog-harness";
@@ -174,6 +176,26 @@ describe("products", () => {
     expect([copy.status, copy.name, copy.categoryIds, copy.sizes, copy.colourIds, copy.images.map((i) => i.uploadId)]).toEqual([
       "draft", "Family Frame (copy)", original.categoryIds, original.sizes, original.colourIds, original.images.map((i) => i.uploadId),
     ]);
+  });
+
+  it("keeps the owner's sold-out label and quantity apart, and starts a copy without stock", async () => {
+    const p = await h.product({ details: { kind: "wall_art", photoSlots: 0, stockQuantity: 7 } });
+    const stock = async (id: string) => h.adminProduct(id).then((x) => [x.stockQuantity, x.soldOut]);
+    expect(await stock(p.id)).toEqual([7, false]);
+    await products().update(h.owner, { id: p.id, details: { ...detailsOf(await h.adminProduct(p.id)), soldOut: true } });
+    expect(await stock(p.id)).toEqual([7, true]);
+    expect(await stock((await products().duplicate(h.owner, { id: p.id })).id)).toEqual([null, false]);
+  });
+
+  it("keeps the stock an order changed while the form was open, unless the owner typed a new number", async () => {
+    const p = await h.product({ details: { kind: "wall_art", photoSlots: 0, stockQuantity: 7 } });
+    const opened = detailsOf(await h.adminProduct(p.id));
+    await testDb.db.update(productsTable).set({ stockQuantity: 4 }).where(eq(productsTable.id, p.id));
+    const left = async () => (await h.adminProduct(p.id)).stockQuantity;
+    await products().save(h.owner, { id: p.id, details: { ...opened, name: "New name" }, stockQuantityWas: 7 });
+    expect(await left()).toBe(4);
+    await products().save(h.owner, { id: p.id, details: { ...opened, stockQuantity: 20 }, stockQuantityWas: 7 });
+    expect(await left()).toBe(20);
   });
 
   it("returns verified catalogue images for the picker", async () => {

@@ -6,6 +6,7 @@ import type { PublicAssetUrls } from "@/server/lib/public-asset-url";
 import { SPECIAL_COLLECTIONS, type CategoryDto, type ProductCardDto, type ProductDto, type ProductSort, type SpecialCollection, type StoreOptionsDto } from "@/shared/catalog";
 import { SlugSchema } from "@/shared/schemas/catalog";
 import { fromPrice, unitPrice } from "@/server/modules/pricing";
+import { isSoldOut } from "./domain/stock";
 import { cardPrices, DEFAULT_LIST_LIMIT, listProducts, liveDiscount, MAX_LIST_LIMIT, type Purchasable } from "./domain/product-listing";
 import type { CatalogReadRepository, CategoryRecord, ProductCardRecord, ProductDetailRecord, ProductRecord, StoreOptionsSource } from "./ports";
 
@@ -27,6 +28,12 @@ export interface ListProductsQuery {
   readonly sort?: ProductSort | undefined;
   readonly cursor?: string | undefined;
   readonly limit?: number | undefined;
+}
+
+/** The quantity stays on the server while the product is sold out. */
+function stockOf(p: ProductRecord): ProductDto["stock"] {
+  if (p.kind !== "wall_art") return null;
+  return isSoldOut(p) ? { soldOut: true, quantity: null } : { soldOut: false, quantity: p.stockQuantity };
 }
 
 const isSlug = (slug: string): boolean => SlugSchema.safeParse(slug).success;
@@ -158,6 +165,7 @@ export class CatalogPublicService {
       images: detail.images.map((i) => ({ url: this.d.assets.url(i.key), alt: i.alt })),
       categories: detail.categories, sizes: detail.sizes, colours: detail.colours,
       available: detail.sizes.length > 0 && detail.colours.length > 0,
+      stock: stockOf(p),
       priceRange: priceRange(detail, discountPct),
       seoTitle: p.seoTitle, seoDescription: p.seoDescription, updatedAt: p.updatedAt.toISOString(),
     };
@@ -168,7 +176,7 @@ export class CatalogPublicService {
     return {
       id: c.id, slug: c.slug, name: c.name, kind: c.kind, photoSlots: c.photoSlots, isNew: c.isNew,
       images: c.images.map((i) => ({ url: this.d.assets.url(i.key), alt: i.alt })),
-      discountPct: liveDiscount(c, this.d.clock.now()), fromPriceCents: baseCents, fromSaleCents: saleCents,
+      discountPct: liveDiscount(c, this.d.clock.now()), fromPriceCents: baseCents, fromSaleCents: saleCents, soldOut: c.soldOut,
       categoryIds: c.categoryIds, createdAt: c.createdAt.toISOString(),
     };
   }

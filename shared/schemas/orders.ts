@@ -4,7 +4,7 @@ import { isIsoDate } from "@/shared/colombo-date";
 // Staff order workflow (prompt 09): inputs for the admin orders board and the DTOs it renders.
 // Strict schemas, shared by the server actions and the forms. Client-safe.
 
-export const ORDER_STAGES = ["awaiting_payment", "new", "designing", "proof_sent", "production", "shipped", "cancelled"] as const;
+export const ORDER_STAGES = ["awaiting_payment", "new", "designing", "proof_sent", "production", "ready_to_ship", "shipped", "cancelled"] as const;
 export type OrderStage = (typeof ORDER_STAGES)[number];
 
 /** The production checklist; every step must be done before an order ships. */

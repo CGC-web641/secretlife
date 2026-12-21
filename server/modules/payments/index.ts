@@ -14,7 +14,7 @@ import { DrizzlePaymentRepository } from "./infra/drizzle-payment.repository";
 import { PaymentJournal } from "./journal";
 import { PayHereNotifyHandler } from "./notify";
 import { OfflinePaymentService } from "./offline-payment.service";
-import type { PaymentCustomerGuard, PaymentOrderStore, PaymentStaffGuard, PayHereConfig, SlipUploads } from "./ports";
+import type { PaymentCustomerGuard, PaymentOrderStock, PaymentOrderStore, PaymentStaffGuard, PayHereConfig, SlipUploads } from "./ports";
 import { CustomerRefundsService } from "./customer-refunds.service";
 import { PaymentExpiryService } from "./expiry.service";
 import { ReconciliationService } from "./reconciliation.service";
@@ -72,6 +72,8 @@ export interface PaymentsModuleDeps {
   readonly config: PayHereConfig;
   /** From the orders module. */
   readonly orders: PaymentOrderStore;
+  /** From the orders module: the wall art its orders hold. */
+  readonly stock: PaymentOrderStock;
   /** From the uploads module. */
   readonly slips: SlipUploads;
   /** From the auth module. */

@@ -2,13 +2,14 @@
 import Image from "next/image";
 import { X } from "lucide-react";
 import { Toggle } from "@/components/ui/admin";
-import { sizeDims, TEXT_FIELDS, TEXT_FIELD_LABELS, type AdminCategoryDto, type AdminOptionsDto, type ImageLibraryItemDto } from "@/shared/catalog";
+import { CATEGORY_OF_KIND, sizeDims, TEXT_FIELDS, TEXT_FIELD_LABELS, type AdminCategoryDto, type AdminOptionsDto, type ImageLibraryItemDto, type ProductKind } from "@/shared/catalog";
 import { formatLkr } from "@/shared/format";
 import { LIMITS } from "@/shared/schemas/catalog";
 import type { ProductDraft } from "./product-draft";
-import { ProductOccasions } from "./ProductOccasions";
+import { ProductCategory } from "./ProductCategory";
 import { FieldError, SeoFields, SlugChangeNotice, slugify } from "./seo-fields";
 import { CatalogImageUpload } from "./CatalogImageUpload";
+import { StockFields } from "./StockFields";
 
 type Props = {
   p: ProductDraft; set: (p: ProductDraft) => void; readOnly: boolean; err: (field: string) => string | undefined;
@@ -16,24 +17,21 @@ type Props = {
 };
 const toggleIn = <T,>(arr: readonly T[], v: T): T[] => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
+/** Moves the draft to the other main category; the subcategories it had there no longer apply. */
+function withKind(p: ProductDraft, kind: ProductKind, categories: readonly AdminCategoryDto[]): ProductDraft {
+  const wallArt = kind === "wall_art";
+  const fits = (id: string) => categories.some((c) => c.id === id && c.type === CATEGORY_OF_KIND[kind]);
+  return { ...p, kind, photoSlots: wallArt ? 0 : Math.max(1, p.photoSlots), textFields: wallArt ? [] : p.textFields, categoryIds: p.categoryIds.filter(fits) };
+}
+
 /** The product editor. Publishing (status Active) needs an image, a size, a colour and an 80-character description. */
 export function ProductForm({ p, set, readOnly, err, categories, options, library }: Props) {
   const personalised = p.kind === "personalised";
   return (
     <fieldset disabled={readOnly} className="space-y-8">
-      <Section title="Product type">
-        <div className="grid gap-3 md:grid-cols-2">
-          {([["personalised", "Personalised frame", "Customer uploads photos; you design, print and frame."], ["wall_art", "Wall art", "Ready-made print. No photos needed."]] as const).map(([k, t, d]) => (
-            <button type="button" key={k} onClick={() => set({ ...p, kind: k, photoSlots: k === "wall_art" ? 0 : Math.max(1, p.photoSlots), textFields: k === "wall_art" ? [] : p.textFields })}
-              aria-pressed={p.kind === k} className={`rounded-lg border p-4 text-left ${p.kind === k ? "border-ink ring-2 ring-ink/10" : "border-neutral-200"}`}>
-              <p className="text-sm font-medium">{t}</p><p className="mt-1 text-xs text-neutral-600">{d}</p>
-            </button>
-          ))}
-        </div>
-      </Section>
-      <ProductOccasions categories={categories} selected={p.categoryIds} active={p.status === "active"} onChange={(categoryIds) => set({ ...p, categoryIds })} error={err("categoryIds")} />
+      <ProductCategory kind={p.kind} onKind={(kind) => { if (kind !== p.kind) set(withKind(p, kind, categories)); }} categories={categories} selected={p.categoryIds} active={p.status === "active"} onChange={(categoryIds) => set({ ...p, categoryIds })} error={err("categoryIds")} />
       <BasicInfo {...{ p, set, err, readOnly }} />
-      {personalised && <Personalisation {...{ p, set, err }} />}
+      {personalised ? <Personalisation {...{ p, set, err }} /> : <StockFields {...{ p, set, err }} />}
       <Images {...{ p, set, err, library }} />
       <SizesAndColours {...{ p, set, err, options }} />
       <Section title="Special offer">

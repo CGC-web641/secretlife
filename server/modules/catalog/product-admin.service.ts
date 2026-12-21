@@ -5,7 +5,7 @@ import type { AuditLog } from "@/server/lib/audit/audit-log";
 import type { PublicAssetUrls } from "@/server/lib/public-asset-url";
 import { parseInput } from "@/server/lib/validation";
 import type { AdminProductDto, ImageLibraryItemDto, ProductSaveResultDto } from "@/shared/catalog";
-import { IdInput, ProductDetailsInput, SaveProductInput, SetStatusInput, UpdateProductInput } from "@/shared/schemas/catalog";
+import { IdInput, ProductDetailsInput, SaveProductInput, SetStatusInput, UpdateProductInput, type ProductDetails, type SaveProductData } from "@/shared/schemas/catalog";
 import type { CatalogWrites } from "./catalog-writes";
 import type { CatalogImageSource, ProductLinks, ProductRecord, ProductRepository } from "./ports";
 import type { ProductWriter } from "./product-writer";
@@ -27,6 +27,12 @@ const audited = (p: ProductRecord): Omit<ProductRecord, "createdAt" | "updatedAt
   const { createdAt: _c, updatedAt: _u, discountEndsAt, ...rest } = p;
   return { ...rest, discountEndsAt: discountEndsAt?.toISOString() ?? null };
 };
+
+/** An untouched quantity stays as orders left it; a number the owner typed is a new count and wins. */
+function detailsToSave({ details, stockQuantityWas }: SaveProductData, before: ProductRecord | null): ProductDetails {
+  const untouched = before?.kind === details.kind && stockQuantityWas !== undefined && details.stockQuantity === stockQuantityWas;
+  return before && untouched ? { ...details, stockQuantity: before.stockQuantity } : details;
+}
 
 /** Products in the admin panel: details, status, duplicate and the form's one-step save. Owner writes; designers read. */
 export class ProductAdminService {
@@ -86,7 +92,7 @@ export class ProductAdminService {
     await this.setStatus(rc, { id, status: "archived" });
   }
 
-  /** Copies a product (details and links) as a new draft with a free "-copy" slug. Owner only. */
+  /** Copies a product (details and links, not its stock) as a new draft with a free "-copy" slug. Owner only. */
   async duplicate(rc: RequestContext, raw: unknown): Promise<{ readonly id: string; readonly slug: string }> {
     const { id } = parseInput(IdInput, raw);
     return this.d.writes.run(rc, async (tx) => {
@@ -107,7 +113,7 @@ export class ProductAdminService {
   }
 
   /**
-   * The product form's save: details, occasions, sizes, colours, images and the wanted status, all
+   * The product form's save: details, subcategories, sizes, colours, images and the wanted status, all
    * in one transaction (nothing changes if publishing fails). Owner only.
    * @throws NotFoundError, ValidationError (field errors, keyed like the input).
    */
@@ -116,7 +122,7 @@ export class ProductAdminService {
     return this.d.writes.run(rc, async (tx) => {
       const before = input.id ? await this.d.writer.existing(tx, input.id) : null;
       const categoriesBefore = before ? await this.d.writer.categorySlugs(tx, before.id) : [];
-      const { after, redirectedFrom } = await this.d.writer.writeDetails(tx, before, input.details);
+      const { after, redirectedFrom } = await this.d.writer.writeDetails(tx, before, detailsToSave(input, before));
       await this.d.writer.writeLinks(tx, after.id, input);
       const saved = await this.d.writer.writeStatus(tx, after, input.status);
       await this.d.audit.record(tx, rc, {
@@ -143,7 +149,7 @@ export class ProductAdminService {
     return {
       id: p.id, slug: p.slug, name: p.name, kind: p.kind, status: p.status, description: p.description, included: p.included,
       photoSlots: p.photoSlots, textFields: p.textFields, isNew: p.isNew, discountPct: p.discountPct,
-      discountEndsAt: p.discountEndsAt?.toISOString() ?? null, seoTitle: p.seoTitle, seoDescription: p.seoDescription,
+      discountEndsAt: p.discountEndsAt?.toISOString() ?? null, stockQuantity: p.stockQuantity, soldOut: p.soldOut, seoTitle: p.seoTitle, seoDescription: p.seoDescription,
       categoryIds: p.categoryIds, sizes: p.sizes, colourIds: p.colourIds,
       images: p.images.map((i) => ({ uploadId: i.uploadId, alt: i.alt, url: this.d.assets.url(i.key) })),
       createdAt: p.createdAt.toISOString(), updatedAt: p.updatedAt.toISOString(),

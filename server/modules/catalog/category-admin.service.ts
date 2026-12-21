@@ -28,7 +28,7 @@ export interface CategoryAdminDeps {
 type CategoryFields = Omit<CategoryRecord, "id" | "sort" | "imageKey">;
 const SLUG_TAKEN = { slug: ["Another category already uses this URL handle."] };
 
-/** Occasions and collections in the admin panel. Owner writes; designers read. */
+/** Subcategories of the two main categories, Occasion and Wall Art, in the admin panel. Owner writes; designers read. */
 export class CategoryAdminService {
   constructor(private readonly d: CategoryAdminDeps) {}
 
@@ -97,7 +97,7 @@ export class CategoryAdminService {
     await this.patch(rc, id, "catalog.category.visibility_changed", (c) => ({ ...c, visible, featured: visible ? c.featured : false }));
   }
 
-  /** Features a visible category on the home page ("Shop by Occasion"). Owner only. @throws ValidationError when hidden. */
+  /** Features a visible category on the home page (in its main category's section). Owner only. @throws ValidationError when hidden. */
   async setFeatured(rc: RequestContext, raw: unknown): Promise<void> {
     const { id, featured } = parseInput(SetFeaturedInput, raw);
     await this.patch(rc, id, "catalog.category.featured_changed", (c) => {

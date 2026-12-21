@@ -24,6 +24,8 @@ const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
 export const WHATSAPP_TEMPLATES = {
   /** The designer's own message, then the proof link. */
   proofSent: (v: { readonly message: string; readonly link: string }): string => `${v.message}\n\n${v.link}`,
+  ready: (v: { readonly name: string; readonly number: string }): string =>
+    `Hi ${firstName(v.name)}! Your Secret Life order #${v.number} is ready. It will be handed to our courier within the next 2–3 days.`,
   shipped: (v: { readonly name: string; readonly number: string; readonly courier: string; readonly tracking: string; readonly trackingUrl: string | null }): string =>
     `Hi ${firstName(v.name)}! Your Secret Life order #${v.number} is on its way with ${v.courier} 💕\nTracking number: ${v.tracking}${v.trackingUrl ? `\n${v.trackingUrl}` : ""}`,
   bankPaymentReminder: (v: { readonly name: string; readonly number: string }): string =>
@@ -46,6 +48,9 @@ export function staffWhatsappAction(order: StaffWhatsappOrder): { readonly label
   if (order.stage === "shipped" && order.shipment) {
     const text = WHATSAPP_TEMPLATES.shipped({ ...who, courier: order.shipment.courier, tracking: order.shipment.tracking, trackingUrl: order.shipment.trackingUrl ?? null });
     return { label: "WhatsApp tracking details", href: whatsappLink(order.customer.phone, text) };
+  }
+  if (order.stage === "ready_to_ship") {
+    return { label: "WhatsApp that it's ready", href: whatsappLink(order.customer.phone, WHATSAPP_TEMPLATES.ready(who)) };
   }
   if (order.paymentMethod === "bank" && order.paymentStatus === "pending") {
     return { label: "WhatsApp payment reminder", href: whatsappLink(order.customer.phone, WHATSAPP_TEMPLATES.bankPaymentReminder(who)) };

@@ -7,7 +7,7 @@ import { BannerCarousel, BANNERS, CustomerReviews, PromoPopup } from "@/features
 import { catalogPages, type HomeView } from "@/server/http/catalog-pages";
 import { homeContent } from "@/server/http/home-content";
 import { homeMeta } from "@/server/modules/seo";
-import type { CategoryDto, ProductCardDto } from "@/shared/catalog";
+import type { CategoryDto, CategoryType, ProductCardDto } from "@/shared/catalog";
 import type { HomeContentDto } from "@/shared/schemas/settings";
 
 export const metadata: Metadata = homeMeta();
@@ -27,10 +27,8 @@ const container = "mx-auto max-w-7xl px-5 md:px-10";
 
 export default async function HomePage() {
   const [{ categories, newArrivals, topOffer }, { banners, popup, offer, reviews }] = await Promise.all([catalogPages.home(), homeContent()]);
-  // The owner's featured occasions, or every occasion when none is featured. Wall art has its own button above.
-  const all = categories.filter((c) => c.type === "occasion");
-  const featured = all.filter((c) => c.featured);
-  const occasions = featured.length > 0 ? featured : all;
+  const occasions = homeTiles(categories, "occasion");
+  const wallArt = homeTiles(categories, "collection");
   const promoted = popup ? await catalogPages.highlights(popup.kind) : [];
   return (
     <>
@@ -38,9 +36,10 @@ export default async function HomePage() {
       {popup && promoted.length > 0 && <PromoPopup popup={popup} products={promoted.map(({ id, slug, name, images, discountPct }) => ({ id, slug, name, discountPct, imageUrl: images[0]?.url ?? null }))} />}
       <BannerCarousel banners={banners.length > 0 ? banners : BANNERS} />
       <Intro />
-      {occasions.length > 0 && <Occasions categories={occasions} />}
+      {occasions.length > 0 && <CategoryTiles id="occasions" eyebrow="Shop the collections" title="Shop by occasion" categories={occasions} className="pb-4 pt-4 md:pb-10 md:pt-8" />}
       {newArrivals.length > 0 && <NewArrivals products={newArrivals} />}
       <HowItWorks />
+      {wallArt.length > 0 && <CategoryTiles id="wall-art" eyebrow="Ready to hang" title="Shop wall art" categories={wallArt} className="pt-16 md:pt-28" />}
       {topOffer && <Offers offer={topOffer} content={offer} />}
       <CustomerReviews reviews={reviews} />
       <OurStory />
@@ -83,10 +82,22 @@ function Promises() {
   );
 }
 
-function Occasions({ categories }: { categories: readonly CategoryDto[] }) {
+/**
+ * One main category's subcategories for the home page: the featured ones, or all when none is
+ * featured. A category at /collections/wall-art stands for all wall art, so it isn't a tile beside its own parts.
+ */
+function homeTiles(categories: readonly CategoryDto[], type: CategoryType): readonly CategoryDto[] {
+  const all = categories.filter((c) => c.type === type);
+  const parts = all.filter((c) => c.slug !== "wall-art");
+  const tiles = parts.length > 0 ? parts : all;
+  const featured = tiles.filter((c) => c.featured);
+  return featured.length > 0 ? featured : tiles;
+}
+
+function CategoryTiles({ id, eyebrow, title, categories, className }: { id: string; eyebrow: string; title: string; categories: readonly CategoryDto[]; className: string }) {
   return (
-    <section className="wide pb-4 pt-4 md:pb-10 md:pt-8" aria-labelledby="occasions">
-      <SectionHeading id="occasions" eyebrow="Shop the collections" title="Shop by occasion" />
+    <section className={`wide ${className}`} aria-labelledby={id}>
+      <SectionHeading id={id} eyebrow={eyebrow} title={title} />
       <div className="picture-grid gap-y-3 md:gap-y-6 xl:gap-y-[38px]">
         {categories.map((c) => (
           <Link key={c.id} href={`/collections/${c.slug}`} className="group relative grid aspect-[4/5] place-items-center overflow-hidden bg-sand text-ivory">

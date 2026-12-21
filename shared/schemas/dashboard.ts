@@ -9,6 +9,8 @@ import type { OrderStage } from "./orders";
 export const DASHBOARD_CACHE_TAG = "dashboard";
 /** For a server action's `invalidates`: the write changes the overview's figures. */
 export const INVALIDATES_DASHBOARD: readonly string[] = [DASHBOARD_CACHE_TAG];
+/** For writes that can also take or return wall art stock: the shop shows the new quantity (ADR 0033). */
+export const INVALIDATES_ORDER_STOCK: readonly string[] = [DASHBOARD_CACHE_TAG, "catalog"];
 
 export const DASHBOARD_RANGES = ["7d", "30d", "month", "custom"] as const;
 export type DashboardRange = (typeof DASHBOARD_RANGES)[number];

@@ -30,6 +30,7 @@ const METHODS: Record<string, { readonly call: Call; readonly ownerOnly: boolean
   recordApprovalReceived: { call: (rc, orderId) => h.c.orders.workflow.recordApprovalReceived(rc, { orderId, evidenceNote: "Approved on WhatsApp" }), ownerOnly: false },
   toggleProductionCheck: { call: (rc, orderId) => h.c.orders.workflow.toggleProductionCheck(rc, { orderId, step: "printed", done: true }), ownerOnly: false },
   addInternalNote: { call: (rc, orderId) => h.c.orders.workflow.addInternalNote(rc, { orderId, text: "note" }), ownerOnly: false },
+  markReady: { call: (rc, orderId) => h.c.orders.shipping.markReady(rc, { orderId }), ownerOnly: false },
   ship: { call: (rc, orderId) => h.c.orders.shipping.ship(rc, { orderId, courier: "Domex", tracking: "DX123456", notifyCustomer: false }), ownerOnly: false },
   photoZip: { call: (rc, orderId) => h.c.orders.export.photoZip(rc, { orderId }), ownerOnly: false },
   cancel: { call: (rc, orderId) => h.c.orders.workflow.cancel(rc, { orderId, reason: "Customer asked" }), ownerOnly: true },

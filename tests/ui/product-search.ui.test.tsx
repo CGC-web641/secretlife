@@ -7,7 +7,7 @@ import { navigation } from "../setup/navigation-mock";
 
 const card = (name: string): ProductCardDto => ({
   id: name, slug: name.toLowerCase().replaceAll(" ", "-"), name, kind: "personalised", images: [], photoSlots: 1, isNew: false,
-  discountPct: null, fromPriceCents: 349_000, fromSaleCents: 349_000, categoryIds: [], createdAt: "2026-12-01T00:00:00.000Z",
+  discountPct: null, fromPriceCents: 349_000, fromSaleCents: 349_000, soldOut: false, categoryIds: [], createdAt: "2026-12-01T00:00:00.000Z",
 });
 const PRODUCTS = ["Golden Hour Frame", "Graduation Keepsake", "Café Wall Print", "Wall Collage Frame"].map(card);
 const names = () => screen.queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);

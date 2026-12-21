@@ -12,13 +12,15 @@ import { RetryPaymentInput } from "@/shared/schemas/payments";
 import { checkoutFields, type CheckoutFormOrder } from "./checkout-form";
 import type { PaymentJournal } from "./journal";
 import { formatAmount } from "./payhere";
-import type { AttemptRecord, PaymentCustomerGuard, PaymentOrderStore, PaymentRepository, PayHereConfig } from "./ports";
+import type { AttemptRecord, PaymentCustomerGuard, PaymentOrder, PaymentOrderStock, PaymentOrderStore, PaymentRepository, PayHereConfig } from "./ports";
 import type { PaymentStatus } from "./state";
 
 /** Five card retries an hour per order. */
 export const RETRY_RATE_LIMIT: RateLimitRule = { limit: 5, windowSeconds: 3600 };
 const RETRYABLE: readonly PaymentStatus[] = ["failed", "cancelled", "expired"];
 const CARD_WINDOW_MS = 24 * 3_600_000;
+
+const isOverdue = (order: PaymentOrder, now: Date): boolean => order.paymentStatus === "expired" || (order.expiresAt !== null && order.expiresAt <= now);
 
 export type PayHereForm = Extract<CheckoutNext, { type: "payhere" }>;
 
@@ -36,6 +38,7 @@ export interface CardPaymentDeps {
   readonly random: Random;
   readonly rateLimiter: RateLimiter;
   readonly orders: PaymentOrderStore;
+  readonly stock: PaymentOrderStock;
   readonly payments: PaymentRepository;
   readonly journal: PaymentJournal;
   readonly guard: PaymentCustomerGuard;
@@ -64,9 +67,9 @@ export class CardPaymentService {
 
   /**
    * The owner pays again after a failed, cancelled or expired payment: a new attempt for the same
-   * total. An expired order gets another 24 hours. Customer only; 5 an hour per order.
+   * total. An order past its time to pay gets another 24 hours, if its wall art is still in stock. Customer only; 5 an hour per order.
    * @throws UnauthorizedError, NotFoundError (not theirs or not a card order), ConflictError
-   *   (paid, pending or cancelled), RateLimitedError.
+   *   (paid, pending, cancelled or sold out since), RateLimitedError.
    */
   async retryCardPayment(rc: RequestContext, raw: unknown): Promise<PayHereForm> {
     const customer = this.d.guard.requireCustomer(rc);
@@ -79,7 +82,8 @@ export class CardPaymentService {
     await enforceRateLimit(this.d.rateLimiter, `payment-retry:order:${order.id}`, RETRY_RATE_LIMIT);
     return this.d.tx.run(async (tx) => {
       const now = this.d.clock.now();
-      if (order.paymentStatus === "expired") await this.d.orders.setExpiry(tx, order.id, new Date(now.getTime() + CARD_WINDOW_MS), now);
+      if (!(await this.d.stock.retake(tx, order.id))) throw new ConflictError("Some items in this order have sold out since. Please place a new order.");
+      if (isOverdue(order, now)) await this.d.orders.setExpiry(tx, order.id, new Date(now.getTime() + CARD_WINDOW_MS), now);
       const form = await this.newAttempt(tx, order);
       await this.d.journal.record(tx, rc, { order, type: "payment.retry_started", details: { payhereOrderId: form.fields["order_id"] } });
       return form;

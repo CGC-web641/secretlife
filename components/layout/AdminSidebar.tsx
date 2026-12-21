@@ -8,7 +8,7 @@ const items = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/orders", label: "Orders", icon: PackageCheck },
   { href: "/admin/products", label: "Frames & Wall Art", icon: Frame },
-  { href: "/admin/categories", label: "Occasions", icon: FolderTree },
+  { href: "/admin/categories", label: "Categories", icon: FolderTree },
   { href: "/admin/options", label: "Sizes & Frames", icon: SlidersHorizontal },
   { href: "/admin/customers", label: "Customers", icon: UserRound, ownerOnly: true },
   { href: "/admin/emails", label: "Emails", icon: Mail, ownerOnly: true },

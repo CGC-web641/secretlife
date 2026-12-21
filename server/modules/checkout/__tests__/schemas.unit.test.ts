@@ -27,7 +27,7 @@ const errorsOf = (value: unknown): string[] => {
 };
 
 const product = (overrides: Partial<CheckoutProductRecord> = {}): CheckoutProductRecord =>
-  ({ id: ID, name: "Frame", slug: "frame", kind: "personalised", photoSlots: 2, textFields: ["names", "date", "message", "title"], ...overrides });
+  ({ id: ID, name: "Frame", slug: "frame", kind: "personalised", photoSlots: 2, textFields: ["names", "date", "message", "title"], soldOut: false, stockQuantity: null, ...overrides });
 
 describe("checkout schema", () => {
   it("accepts a valid order and normalises the phone", () => {

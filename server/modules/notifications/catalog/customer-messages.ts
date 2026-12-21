@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { outboxTokenContext } from "@/server/lib/outbox/outbox";
 import {
-  orderCancelledEmail, orderExpiredEmail, orderReceivedEmail, orderShippedEmail, paymentFailedEmail, paymentRefundedEmail, paymentSucceededEmail,
+  orderCancelledEmail, orderExpiredEmail, orderReadyEmail, orderReceivedEmail, orderShippedEmail, paymentFailedEmail, paymentRefundedEmail, paymentSucceededEmail,
   proofReminderEmail, proofSentEmail, reviewRequestEmail, type CustomerView,
 } from "../templates/customer";
 import { staffPaymentEmail } from "../templates/staff";
@@ -86,6 +86,15 @@ export const proofReminder = defineMessage({
   render: proofReminderEmail,
 });
 
+/** Staff pressed "Ready to ship". */
+export const orderReady = defineMessage({
+  type: "order.ready_to_ship", audience: "customer",
+  payload: OrderRef,
+  load: customerView,
+  recipients: toCustomer,
+  render: orderReadyEmail,
+});
+
 export const orderShipped = defineMessage({
   type: "order.shipped", audience: "customer",
   payload: OrderRef.extend({ courier: z.string().min(1), tracking: z.string().min(1) }),
@@ -115,4 +124,4 @@ export const reviewRequest = defineMessage({
   render: reviewRequestEmail,
 });
 
-export const CUSTOMER_MESSAGES = [orderReceived, paymentSucceeded, paymentFailed, orderExpired, paymentRefunded, proofSent, proofReminder, orderShipped, orderCancelled, reviewRequest] as const;
+export const CUSTOMER_MESSAGES = [orderReceived, paymentSucceeded, paymentFailed, orderExpired, paymentRefunded, proofSent, proofReminder, orderReady, orderShipped, orderCancelled, reviewRequest] as const;

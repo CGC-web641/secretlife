@@ -81,8 +81,8 @@ An edge labelled `restrict` blocks deleting the parent. An unlabelled edge casca
 ### Catalogue: `catalog.ts`
 | Table | Purpose |
 |---|---|
-| `categories` | Occasions and collections (slug, SEO fields, visibility, sort). |
-| `products` | Personalised frames and wall art: photo slots (0 for wall art, at least 1 for personalised), text fields, real `discount_pct` 1–90, status, SEO fields. `included` must be a JSON array. |
+| `categories` | Subcategories of the two main categories in `type`: `occasion` (Occasion) and `collection` (Wall Art) (slug, SEO fields, visibility, sort). |
+| `products` | Personalised frames and wall art: photo slots (0 for wall art, at least 1 for personalised), text fields, real `discount_pct` 1–90, status, SEO fields. Wall art only: `stock_quantity` (≥ 0, optional) lowered by orders, and `sold_out`, which blocks checkout. A quantity of 0 blocks it too. `included` must be a JSON array. |
 | `product_categories` | Many-to-many link between products and categories. |
 | `product_images` | Product gallery. Links to an `uploads` row and requires `alt` text. |
 | `frame_sizes`, `frame_colours` | Size and colour options. Labels and names are unique; colours are `#rrggbb`. |
@@ -95,7 +95,7 @@ An edge labelled `restrict` blocks deleting the parent. An unlabelled edge casca
 | Table | Purpose |
 |---|---|
 | `orders` | `number` is `SL` plus a sequence starting at 2052. Each order has a customer (`restrict`), a phone (`+947XXXXXXXX`), a contact and shipping snapshot, payment method, status and stage, and totals with a `CHECK` that they add up and are above 0. It records the accepted terms version, time and exact text (Electronic Transactions Act). Payment method is `card` or `bank` (cash on delivery was removed in migration 0004, ADR 0015). A cancellation needs a reason. |
-| `order_items` | Snapshot of product, size and colour names and the unit price at order time, plus personalisation JSON. |
+| `order_items` | Snapshot of product, size and colour names and the unit price at order time, plus personalisation JSON. `stock_taken` is the wall art the line holds (null = not counted, 0 = returned; ADR 0033). |
 | `order_item_photos` | Customer photos per item slot, pointing to `uploads`. |
 | `order_add_ons` | Snapshot of add-on name and price. |
 | `order_events` | Order timeline. Append-only: migration `0003` adds a trigger that rejects `UPDATE`. |

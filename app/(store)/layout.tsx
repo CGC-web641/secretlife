@@ -15,7 +15,7 @@ import { subscribeAction, subscribeCheckAction } from "./newsletter/actions";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   // Shop name, contact and social profiles come from the owner's settings (cached, `settings` tag).
-  // The header menu lists the visible categories, like the home page's occasion strip.
+  // The header menu lists the visible occasions, like the home page, and Wall Art as one link.
   const [{ delivery }, shop, categories] = await Promise.all([catalogPages.storeOptions(), seoPages.shop(), catalogPages.categories()]);
   const whatsapp = whatsappLink(shop.whatsappNumber);
   return (

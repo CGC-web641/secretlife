@@ -11,7 +11,7 @@ export interface CheckedLine {
 }
 
 /**
- * Checks one cart line against its product (prompt 07): exactly one photo per slot (wall art takes
+ * Checks one cart line against its product (prompt 07): not sold out, exactly one photo per slot (wall art takes
  * none), personalisation keys limited to the product's text fields, and every required field filled.
  * Returns field errors keyed like `items.0.photoUploadIds`; empty when the line is fine.
  */
@@ -20,6 +20,7 @@ export function lineProblems(line: CheckedLine, product: CheckoutProductRecord, 
   const add = (field: string, message: string): void => {
     (errors[`${path}.${field}`] ??= []).push(message);
   };
+  if (product.soldOut) add("productId", `${product.name} is sold out. Remove it from your cart to continue.`);
   const photos = photoProblem(line, product);
   if (photos) add("photoUploadIds", photos);
   for (const key of Object.keys(line.personalisation)) {

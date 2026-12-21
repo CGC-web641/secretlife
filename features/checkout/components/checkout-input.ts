@@ -96,6 +96,10 @@ export function problemText(problem: CartProblem): string {
   switch (problem.type) {
     case "unavailable":
       return problem.message;
+    case "sold_out":
+      return "This item is sold out. Remove it from your cart to continue.";
+    case "not_enough_stock":
+      return problem.available > 0 ? `Only ${problem.available} left. Lower the quantity to continue.` : "There are no more left. Remove this item to continue.";
     case "missing_photos":
       return `Add ${problem.missing} more photo${problem.missing === 1 ? "" : "s"}.`;
     case "price_changed":

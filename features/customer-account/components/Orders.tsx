@@ -4,7 +4,7 @@ import { formatLkr } from "@/shared/format";
 
 // Server-rendered order views for the account area. Data arrives as DTOs through props.
 
-export type OrderStageView = "awaiting_payment" | "new" | "designing" | "proof_sent" | "production" | "shipped" | "cancelled";
+export type OrderStageView = "awaiting_payment" | "new" | "designing" | "proof_sent" | "production" | "ready_to_ship" | "shipped" | "cancelled";
 
 /** What each stage means to the customer. */
 export const STAGE_LABELS: Readonly<Record<OrderStageView, string>> = {
@@ -13,6 +13,7 @@ export const STAGE_LABELS: Readonly<Record<OrderStageView, string>> = {
   designing: "Being designed",
   proof_sent: "Proof ready for you",
   production: "Printing and framing",
+  ready_to_ship: "Ready",
   shipped: "On its way",
   cancelled: "Cancelled",
 };

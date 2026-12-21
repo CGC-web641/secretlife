@@ -1,5 +1,5 @@
 "use server";
-import { INVALIDATES_DASHBOARD } from "@/shared/schemas/dashboard";
+import { INVALIDATES_DASHBOARD, INVALIDATES_ORDER_STOCK } from "@/shared/schemas/dashboard";
 import { performAction } from "@/server/http/next-admin";
 import type { ActionResult } from "@/shared/action-result";
 import {
@@ -49,7 +49,7 @@ export async function getMediaDownloadUrlAction(input: unknown): Promise<ActionR
 /** The bank transfer is in the account → paid, stage new. Owner only. */
 export async function verifyBankPaymentAction(input: unknown): Promise<ActionResult<PaymentStateDto>> {
   return performAction({
-    name: "payments.verify_bank", invalidates: INVALIDATES_DASHBOARD, notifies: true, schema: VerifyBankPaymentInput, auth: "staff",
+    name: "payments.verify_bank", invalidates: INVALIDATES_ORDER_STOCK, notifies: true, schema: VerifyBankPaymentInput, auth: "staff",
     handler: ({ container, rc }, data) => container.payments.offline.verifyBankPayment(rc, data),
   }, input);
 }
@@ -103,14 +103,19 @@ export async function toggleProductionCheckAction(input: unknown): Promise<Actio
   return performAction({ name: "orders.toggle_check", schema: ProductionCheckInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.workflow.toggleProductionCheck(rc, data) }, input);
 }
 
-/** production → shipped, with the courier and tracking number. */
+/** The order is done: → ready_to_ship, and the customer is emailed. */
+export async function markOrderReadyAction(input: unknown): Promise<ActionResult<StageChangeDto>> {
+  return performAction({ name: "orders.mark_ready", invalidates: INVALIDATES_DASHBOARD, notifies: true, schema: OrderIdInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.shipping.markReady(rc, data) }, input);
+}
+
+/** ready_to_ship or production → shipped, with the courier and tracking number. */
 export async function shipOrderAction(input: unknown): Promise<ActionResult<StageChangeDto>> {
   return performAction({ name: "orders.ship", invalidates: INVALIDATES_DASHBOARD, notifies: true, schema: ShipInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.shipping.ship(rc, data) }, input);
 }
 
 /** Cancels an order that hasn't shipped. Owner only. */
 export async function cancelOrderAction(input: unknown): Promise<ActionResult<CancelResultDto>> {
-  return performAction({ name: "orders.cancel", invalidates: INVALIDATES_DASHBOARD, notifies: true, schema: CancelOrderInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.workflow.cancel(rc, data) }, input);
+  return performAction({ name: "orders.cancel", invalidates: INVALIDATES_ORDER_STOCK, notifies: true, schema: CancelOrderInput, auth: "staff", handler: ({ container, rc }, data) => container.orders.workflow.cancel(rc, data) }, input);
 }
 
 /** An internal note on the order's timeline (never shown to the customer). */

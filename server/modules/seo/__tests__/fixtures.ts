@@ -25,6 +25,7 @@ export function productDto(overrides: Partial<ProductDto> = {}): ProductDto {
     ],
     colours: [{ id: "k1", name: "Black", hex: "#111111", surchargeCents: 0 }, { id: "k2", name: "Oak", hex: "#a0522d", surchargeCents: 50_000 }],
     available: true,
+    stock: null,
     priceRange: { lowCents: 349_000, highCents: 599_000 },
     seoTitle: null,
     seoDescription: null,

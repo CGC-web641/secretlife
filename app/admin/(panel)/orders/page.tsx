@@ -5,7 +5,7 @@ import { loadAsAdmin, requireAdminPage } from "@/server/http/next-admin";
 import type { OrderStage } from "@/shared/schemas/orders";
 import {
   addOrderNoteAction, cancelOrderAction, exportOrdersAction, getMediaDownloadUrlAction, getOrderAction, listOrdersAction, orderPhotosAction,
-  listProofsAction, recordApprovalAction, recordChangesAction, refundAction, retryRetrievalAction, sendProofAction, shipOrderAction, startDesignAction,
+  listProofsAction, markOrderReadyAction, recordApprovalAction, recordChangesAction, refundAction, retryRetrievalAction, sendProofAction, shipOrderAction, startDesignAction,
   toggleProductionCheckAction, verifyBankPaymentAction,
 } from "./actions";
 
@@ -13,7 +13,7 @@ const PAYMENT_ACTIONS = { verifyBankPayment: verifyBankPaymentAction, refund: re
 
 const ORDER_ACTIONS: OrderActionSet = {
   list: listOrdersAction, get: getOrderAction, startDesign: startDesignAction, recordChanges: recordChangesAction, recordApproval: recordApprovalAction,
-  toggleCheck: toggleProductionCheckAction, ship: shipOrderAction, cancel: cancelOrderAction, addNote: addOrderNoteAction, photos: orderPhotosAction,
+  toggleCheck: toggleProductionCheckAction, markReady: markOrderReadyAction, ship: shipOrderAction, cancel: cancelOrderAction, addNote: addOrderNoteAction, photos: orderPhotosAction,
   mediaUrl: getMediaDownloadUrlAction, exportCsv: exportOrdersAction,
 };
 

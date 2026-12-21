@@ -18,6 +18,10 @@ export interface CheckoutProductRecord {
   readonly kind: "personalised" | "wall_art";
   readonly photoSlots: number;
   readonly textFields: readonly string[];
+  /** The owner's label, or no pieces left. The product can wait in a cart but can't be ordered. */
+  readonly soldOut: boolean;
+  /** Pieces left; null = not counted. */
+  readonly stockQuantity: number | null;
 }
 
 export interface CheckoutSizeRecord {
@@ -43,6 +47,12 @@ export interface CheckoutCatalog {
     readonly sizes: readonly CheckoutSizeRecord[];
     readonly colours: readonly CheckoutColourRecord[];
   }>;
+}
+
+/** Takes wall art off the shelf for a new order (ADR 0033). Implemented by the catalog module. */
+export interface CheckoutStock {
+  /** Takes the pieces, or as many as are left; products that aren't counted are missing from the answer. */
+  takeUpTo(tx: Tx, wanted: readonly { readonly productId: string; readonly qty: number }[]): Promise<ReadonlyMap<string, number>>;
 }
 
 export interface CheckoutSettings {
@@ -153,6 +163,8 @@ export interface NewOrderItemRecord {
   readonly colourHex: string;
   readonly unitPriceCents: number;
   readonly qty: number;
+  /** Pieces taken from the product's stock; null when it isn't counted. */
+  readonly stockTaken: number | null;
   readonly personalisation: Readonly<Record<string, string>>;
   readonly instructions: string | null;
   /** Photos in slot order (slot 1 first); `id` is the new order_item_photos row id. */

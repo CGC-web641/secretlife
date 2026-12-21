@@ -3,7 +3,7 @@ import type { AdminRole } from "@/server/domain/request-context";
 import type { OrderStage } from "@/shared/schemas/orders";
 
 /** Stages a designer works on: they see the customer's details in full. */
-export const ACTIVE_STAGES: readonly OrderStage[] = ["new", "designing", "proof_sent", "production"];
+export const ACTIVE_STAGES: readonly OrderStage[] = ["new", "designing", "proof_sent", "production", "ready_to_ship"];
 /** A designer still sees a shipped order's details for this long (delivery problems, remakes). */
 export const DESIGNER_SHIPPED_WINDOW_MS = 30 * 24 * 60 * 60_000;
 
@@ -18,7 +18,7 @@ export interface ContactDetails {
 
 /**
  * Whether a staff member sees this order's personal data (security guide §11, prompt 09). Owners
- * always do. Designers do for orders in the studio (new → production) and for 30 days after
+ * always do. Designers do for orders in the studio (new → ready to ship) and for 30 days after
  * shipping; not for unpaid, cancelled or older shipped orders.
  */
 export function seesPersonalData(role: AdminRole, order: { readonly stage: OrderStage; readonly shippedAt: Date | null }, now: Date): boolean {
@@ -54,7 +54,7 @@ export function maskContact(contact: ContactDetails): ContactDetails {
 export const CUSTOMER_EVENT_TYPES: ReadonlySet<string> = new Set([
   "order.created", "payment.succeeded", "payment.slip_submitted", "payment.bank_verified", "payment.refunded",
   "order.design_started", "proof.sent", "proof.approved", "proof.changes_requested", "proof.approval_recorded", "proof.changes_recorded",
-  "order.shipped", "order.cancelled",
+  "order.ready_to_ship", "order.shipped", "order.cancelled",
 ]);
 
 /** "45/2, Temple Road" → "45/2•••••••••••••": the first few characters, the rest hidden. */

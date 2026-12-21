@@ -10,7 +10,7 @@ import { parseInput } from "@/server/lib/validation";
 import type { PaymentMethod } from "@/shared/schemas/checkout";
 import { StaffOrderInput, SubmitBankSlipInput, VerifyBankPaymentInput, type PaymentStateDto } from "@/shared/schemas/payments";
 import type { PaymentJournal } from "./journal";
-import type { PaymentCustomerGuard, PaymentOrder, PaymentOrderStore, PaymentRepository, PaymentStaffGuard, SlipUploads } from "./ports";
+import type { PaymentCustomerGuard, PaymentOrder, PaymentOrderStock, PaymentOrderStore, PaymentRepository, PaymentStaffGuard, SlipUploads } from "./ports";
 import { PAYMENT_TRANSITIONS, STAGE_TRANSITIONS, type PaymentStatus } from "./state";
 
 /** Slip submissions per order per hour. */
@@ -25,6 +25,7 @@ export interface OfflinePaymentDeps {
   readonly random: Random;
   readonly rateLimiter: RateLimiter;
   readonly orders: PaymentOrderStore;
+  readonly stock: PaymentOrderStock;
   readonly payments: Pick<PaymentRepository, "insertBankVerification">;
   readonly slips: SlipUploads;
   readonly journal: PaymentJournal;
@@ -82,6 +83,8 @@ export class OfflinePaymentService {
       if (!paid) throw new ConflictError("This payment was verified already.");
       const moved = await this.d.orders.changeStage(tx, order.id, STAGE_TRANSITIONS.confirmed, { now });
       await this.d.journal.record(tx, rc, { order, type: "payment.bank_verified", details: { uploadId: slipUploadId }, messages: [succeeded(order, "bank")] });
+      // Paid after the order expired: its wall art may be sold by now, and the owner decides what to do.
+      if (!(await this.d.stock.retake(tx, order.id))) await this.d.journal.flagForReview(tx, rc, { order, reason: "paid_but_out_of_stock" });
       return state(order, "paid", moved ? "new" : order.stage);
     });
   }

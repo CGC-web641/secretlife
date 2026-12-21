@@ -45,6 +45,7 @@ function wireCheckout(
     get addressBook() { return m.customers().addresses; },
     get orders() { return m.orders().forCheckout; },
     get catalog() { return m.catalog().forCheckout; },
+    get stock() { return m.catalog().stock; },
     get settings() { return m.settings().forCheckout; },
     get quotes() { return m.pricing().quotes; },
     get photos() { return m.uploads().lifecycle; },
@@ -54,7 +55,7 @@ function wireCheckout(
 }
 
 /** Payments needs the order store, the slip lookup and both realms' guards. */
-function wireOrders(ports: Ports, m: { readonly auth: () => AuthServices; readonly uploads: () => UploadsServices; readonly settings: () => SettingsServices; readonly proofs: () => ProofsServices }): OrdersServices {
+function wireOrders(ports: Ports, m: { readonly auth: () => AuthServices; readonly catalog: () => CatalogServices; readonly uploads: () => UploadsServices; readonly settings: () => SettingsServices; readonly proofs: () => ProofsServices }): OrdersServices {
   return createOrdersModule(extendDeps(ports, {
     get guard() { return m.auth().guard; },
     get media() { return m.uploads().access; },
@@ -62,6 +63,7 @@ function wireOrders(ports: Ports, m: { readonly auth: () => AuthServices; readon
     get settings() { return m.settings().forOrders; },
     get proofs() { return m.proofs().forOrders; },
     get files() { return m.uploads().proofMedia; },
+    get productStock() { return m.catalog().stock; },
     get reviewLink() { return m.settings().forNotifications; },
   }));
 }
@@ -85,6 +87,7 @@ function wirePayments(
       return ports.payhereConfig;
     },
     get orders() { return m.orders().forPayments; },
+    get stock() { return m.orders().stock; },
     get slips() { return m.uploads().forPayments; },
     get staff() { return m.auth().guard; },
     get customers() { return m.customers().guard; },
@@ -192,7 +195,7 @@ function wireViews(
 export function wireServices(ports: Ports): Services {
   const health = lazy(() => createHealthModule(ports).health);
   const auth = lazy(() => createAuthModule(ports));
-  const orders: () => OrdersServices = lazy(() => wireOrders(ports, { auth, uploads, settings, proofs }));
+  const orders: () => OrdersServices = lazy(() => wireOrders(ports, { auth, catalog, uploads, settings, proofs }));
   const proofs: () => ProofsServices = lazy(() => wireProofs(ports, { auth, orders, uploads, settings }));
   const customers: () => CustomersServices = lazy(() => createCustomersModule(extendDeps(ports, { get orders() { return orders().forCustomers; }, get newsletter() { return marketing().newsletter; }, get staff() { return auth().guard; } })));
   // Catalog and settings each need a small port from the other; the getters resolve on first use.

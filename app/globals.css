@@ -22,7 +22,9 @@
   .link-underline { @apply underline underline-offset-4 decoration-1 hover:text-burgundy; }
   /* Rows of 4:5 pictures (occasions, products) run almost edge to edge, and share one grid so every cover is the same size. */
   .wide { @apply mx-auto max-w-[1920px] px-5 md:px-10 xl:px-[60px]; }
-  .picture-grid { @apply grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-4 md:gap-x-6 xl:gap-x-[38px]; }
+  /* Two in a row on phones, four from 768 px. Flex, not grid, so a row that isn't full sits in the middle. */
+  .picture-grid { @apply flex flex-wrap justify-center gap-x-3 gap-y-10 md:gap-x-6 xl:gap-x-[38px]; }
+  .picture-grid > * { @apply w-[calc((100%-12px)/2)] min-w-0 shrink-0 md:w-[calc((100%-72px)/4)] xl:w-[calc((100%-114px)/4)]; }
   /* admin */
   .card { @apply bg-white rounded-xl border border-neutral-200; }
   .input { @apply min-h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 disabled:bg-neutral-50 disabled:text-neutral-500; }

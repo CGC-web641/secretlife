@@ -168,3 +168,6 @@ New palette, fonts, wordmark, header, footer and home page, applied to every sto
 ## Orders take stock, and Ready to ship (2026-12-21, ADR 0033)
 - **Stock:** placing an order lowers the wall art quantity, and nobody can order more than is left. Cancelled and unpaid orders give it back. At 0 the shop shows "Sold out". Migration `0014_orders_take_stock`.
 - **Ready to ship:** a button on finished orders. The order moves to a new `ready_to_ship` stage and the customer is emailed that it goes to the courier within 2–3 days. New action `markOrderReadyAction`.
+
+## Centred card rows (2026-12-22)
+- A row of occasion, wall art or product cards that isn't full now sits in the middle instead of on the left. One change to `.picture-grid`, so it covers the home page, collections, search and related products. Card sizes are the same.

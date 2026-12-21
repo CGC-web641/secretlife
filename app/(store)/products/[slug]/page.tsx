@@ -64,9 +64,9 @@ export default async function ProductPage({ params }: Props) {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-5 py-16 md:px-10 md:pb-24" aria-label="Related products">
+      <section className="wide py-16 md:pb-24" aria-label="Related products">
         <SectionHeading eyebrow="More to love" title="You may also like" />
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
+        <div className="picture-grid">
           {related.map((r) => <ProductCard key={r.id} p={r} />)}
         </div>
       </section>

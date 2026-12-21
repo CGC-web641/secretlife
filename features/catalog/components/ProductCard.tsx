@@ -4,15 +4,18 @@ import { formatLkr } from "@/shared/format";
 import type { ProductCardDto } from "@/shared/catalog";
 import { cardPrice } from "../pricing";
 
+/** Matches `.picture-grid`: two in a row on phones, four from 768 px, up to 422 px each. */
+const SIZES = "(min-width:1920px) 422px, (min-width:768px) 25vw, 50vw";
+
 /** `eager` = this card is above the fold. Cards use loading="eager" rather than `preload`: in a grid, which card is the LCP depends on the viewport, so preloading one triggers "preloaded but not used" warnings. */
 export function ProductCard({ p, eager = false, className = "" }: { p: ProductCardDto; eager?: boolean; className?: string }) {
   const { base, price } = cardPrice(p);
   const [first, second] = p.images;
   return (
     <Link href={`/products/${p.slug}`} className={`group block ${className}`}>
-      <div className="relative aspect-square overflow-hidden border border-line bg-paper">
-        {first && <Image src={first.url} alt={first.alt} fill loading={eager ? "eager" : undefined} sizes="(min-width:1024px) 25vw, 50vw" className="object-cover transition duration-700 group-hover:opacity-0" />}
-        {second && <Image src={second.url} alt="" fill sizes="(min-width:1024px) 25vw, 50vw" className="object-cover opacity-0 transition duration-700 group-hover:opacity-100" />}
+      <div className="relative aspect-[4/5] overflow-hidden border border-line bg-paper">
+        {first && <Image src={first.url} alt={first.alt} fill loading={eager ? "eager" : undefined} sizes={SIZES} className="object-cover transition duration-700 group-hover:opacity-0" />}
+        {second && <Image src={second.url} alt="" fill sizes={SIZES} className="object-cover opacity-0 transition duration-700 group-hover:opacity-100" />}
         <div className="absolute left-3 top-3 flex flex-col items-start gap-1">
           {p.discountPct !== null && <span className="bg-burgundy px-2 py-1 text-[10px] uppercase tracking-[0.15em] text-ivory">-{p.discountPct}%</span>}
           {p.isNew && <span className="bg-paper px-2 py-1 text-[10px] uppercase tracking-[0.15em]">New</span>}

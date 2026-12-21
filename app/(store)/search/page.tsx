@@ -11,7 +11,7 @@ export const revalidate = 3600;
 export default async function SearchPage() {
   const products = await catalogPages.all();
   return (
-    <section className="mx-auto max-w-7xl px-5 py-14 md:px-10">
+    <section className="wide py-14">
       <h1 className="h-display text-center text-4xl md:text-5xl">Search</h1>
       <Suspense fallback={<ProductSearch products={products} />}>
         <ProductSearchFromUrl products={products} />

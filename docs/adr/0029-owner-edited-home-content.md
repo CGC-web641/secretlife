@@ -4,7 +4,7 @@
 
 ## Decision
 1. **Home page order:** banner, intro, occasions, new arrivals, how it works, special offers, customer feedback, our story, three promises (premium archival prints, island-wide delivery, personalised experience). The earlier promise strip under the intro is gone.
-2. **Occasion covers** are 4:5 portrait on every screen size, with the name over the middle of the picture. An even tint and a shadow around the name keep it readable on pale pictures.
+2. **Occasion covers** are 4:5 portrait on every screen size, with the name over the middle of the picture. An even tint and a shadow around the name keep it readable on pale pictures. Product covers have the same shape and size wherever products are listed (New arrivals, collections, search, related products). At the client's request these rows run almost edge to edge (up to 1920 px, 60 px at each side) and share the `.wide` and `.picture-grid` classes; the other sections keep the 1280 px column.
 3. **The special offers panel and the customer feedback are settings** (`special_offer`, `customer_reviews`), edited in Settings → Home page by the owner. They reuse the settings validation, audit and cache purge, so there is no new table or migration.
 4. **The panel still appears only while something is discounted.** With no text from the owner it states the biggest live discount.
 5. **The panel's image is stored as an upload id.** The server accepts only a verified catalogue image, on save and again on read, so a customer's private file can never be published.

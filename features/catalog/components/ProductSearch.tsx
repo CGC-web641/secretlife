@@ -25,7 +25,7 @@ export function ProductSearch({ products, initial = "" }: { products: readonly P
       <p role="status" className="mb-10 mt-5 text-center text-sm text-stone">{term ? `${count} for “${term}”` : count}</p>
       <h2 className="sr-only">Products</h2>
       {found.length > 0 ? (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
+        <div className="picture-grid">
           {found.map((p, i) => <ProductCard key={p.id} p={p} eager={i < 2} />)}
         </div>
       ) : (

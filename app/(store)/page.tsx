@@ -51,7 +51,7 @@ export default async function HomePage() {
 
 function Intro() {
   return (
-    <section className="px-5 pb-16 pt-14 text-center md:pb-[88px] md:pt-24">
+    <section className="px-5 pb-10 pt-14 text-center md:pb-12 md:pt-24">
       <p className="eyebrow"><span className="hidden sm:inline">Personalised </span>photo frames & wall art</p>
       <h1 className="mx-auto mt-5 max-w-[820px] font-serif text-[42px] font-normal italic leading-[1.08] tracking-[-0.01em] md:text-[64px]">Your moments, beautifully framed</h1>
       <p className="mx-auto mt-6 max-w-[560px] leading-[1.75] text-stone">Birthdays, anniversaries, graduations and weddings. Send us your photos and we&apos;ll edit, print and frame them into a gift they&apos;ll keep forever.</p>
@@ -85,15 +85,15 @@ function Promises() {
 
 function Occasions({ categories }: { categories: readonly CategoryDto[] }) {
   return (
-    <section className={`${container} pb-4 pt-16 md:pb-10 md:pt-28`} aria-labelledby="occasions">
+    <section className="wide pb-4 pt-4 md:pb-10 md:pt-8" aria-labelledby="occasions">
       <SectionHeading id="occasions" eyebrow="Shop the collections" title="Shop by occasion" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-6">
+      <div className="picture-grid gap-y-3 md:gap-y-6 xl:gap-y-[38px]">
         {categories.map((c) => (
           <Link key={c.id} href={`/collections/${c.slug}`} className="group relative grid aspect-[4/5] place-items-center overflow-hidden bg-sand text-ivory">
-            {c.imageUrl && <Image src={c.imageUrl} alt="" fill sizes="(min-width:1280px) 290px, (min-width:768px) 25vw, 50vw" className="object-cover transition duration-700 group-hover:scale-[1.03]" />}
+            {c.imageUrl && <Image src={c.imageUrl} alt="" fill sizes="(min-width:1920px) 422px, (min-width:768px) 25vw, 50vw" className="object-cover transition duration-700 group-hover:scale-[1.03]" />}
             {/* An even tint, and a shadow around the name, keep it readable on a pale picture. */}
             <span aria-hidden className="absolute inset-0 bg-ink/35" />
-            <h3 className="relative px-2 text-center text-sm font-semibold uppercase tracking-[0.1em] [text-shadow:0_0_3px_rgb(30_27_25/0.7),0_0_16px_rgb(30_27_25/0.9)] md:text-lg lg:text-[22px]">{c.name}</h3>
+            <h3 className="relative px-2 text-center text-sm font-semibold uppercase tracking-[0.1em] [text-shadow:0_0_3px_rgb(30_27_25/0.7),0_0_16px_rgb(30_27_25/0.9)] md:text-lg lg:text-[22px] 2xl:text-[28px]">{c.name}</h3>
           </Link>
         ))}
       </div>
@@ -103,9 +103,9 @@ function Occasions({ categories }: { categories: readonly CategoryDto[] }) {
 
 function NewArrivals({ products }: { products: readonly ProductCardDto[] }) {
   return (
-    <section className={`${container} py-16 md:py-24`} aria-labelledby="arrivals">
+    <section className="wide pb-16 pt-10 md:pb-24" aria-labelledby="arrivals">
       <SectionHeading id="arrivals" eyebrow="Just landed" title="New arrivals" href="/collections/new-arrivals" />
-      <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
+      <div className="picture-grid">
         {products.map((p) => <ProductCard key={p.id} p={p} />)}
       </div>
     </section>

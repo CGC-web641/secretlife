@@ -25,7 +25,7 @@ export default async function CollectionPage({ params }: Props) {
   const view = settle(await catalogPages.collection((await params).slug));
   const crumbs = breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: view.name }], SITE_URL);
   return (
-    <section className="mx-auto max-w-7xl px-5 py-14 md:px-10">
+    <section className="wide py-14">
       <header className="mb-12 text-center">
         <h1 className="h-display text-4xl md:text-5xl">{view.name}</h1>
         <p className="mt-3 text-sm text-stone">{view.description}</p>

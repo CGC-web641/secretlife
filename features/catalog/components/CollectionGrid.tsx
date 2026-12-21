@@ -64,7 +64,7 @@ export function CollectionGrid({ products }: { products: readonly ProductCardDto
       </div>
       <h2 className="sr-only">Products</h2>
       {list.length ? (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
+        <div className="picture-grid">
           {list.map((p, i) => <ProductCard key={p.id} p={p} eager={i < 2} />)}
         </div>
       ) : (

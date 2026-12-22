@@ -11,8 +11,12 @@ const OCCASIONS = ["Birthday", "Anniversary", "Graduation", "Wedding", "New baby
 /** Days before the occasion below which we suggest Express design. */
 const EXPRESS_SUGGEST_DAYS = 6;
 
+type ProofVia = "whatsapp" | "email";
+
 interface Props {
   readonly email: string;
+  /** The proof channel chosen on step 1. */
+  readonly proofVia: ProofVia;
   readonly form: DeliveryForm;
   readonly errors: Partial<Record<DeliveryField, string>>;
   readonly setField: <K extends keyof DeliveryForm>(key: K, value: DeliveryForm[K]) => void;
@@ -22,8 +26,20 @@ interface Props {
   readonly toggleExtra: (id: string) => void;
 }
 
+/**
+ * Where the proof and the confirmation go. The proof follows the channel chosen on step 1; the
+ * order confirmation (with bank details) is always emailed, so the note says so rather than
+ * promising it on WhatsApp. Only the last 3 digits of the number are shown.
+ */
+function ContactNote({ email, proofVia, phone }: { email: string; proofVia: ProofVia; phone: string }) {
+  if (proofVia === "email") return <p className="mt-1 text-sm text-stone">We&apos;ll send your confirmation and proof to <b>{email}</b>.</p>;
+  const digits = phone.replace(/\D/g, "");
+  const number = digits.length >= 3 ? <>the number ending in <b>•••{digits.slice(-3)}</b></> : "your mobile number below";
+  return <p className="mt-1 text-sm text-stone">We&apos;ll send your design proof on WhatsApp to {number}. Your order confirmation goes to <b>{email}</b>.</p>;
+}
+
 /** Step 2: contact, delivery address, occasion and extras. Pre-filled from the account. */
-export function DeliveryStep({ email, form, errors, setField, today, addOns, extras, toggleExtra }: Props) {
+export function DeliveryStep({ email, proofVia, form, errors, setField, today, addOns, extras, toggleExtra }: Props) {
   const text = (key: DeliveryField) => ({
     value: form[key],
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setField(key, e.target.value),
@@ -35,7 +51,7 @@ export function DeliveryStep({ email, form, errors, setField, today, addOns, ext
     <section className="space-y-8">
       <div>
         <h2 className="text-lg">Contact</h2>
-        <p className="mt-1 text-sm text-stone">We&apos;ll send your confirmation and proof to <b>{email}</b>.</p>
+        <ContactNote email={email} proofVia={proofVia} phone={form.phone} />
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Field label="Full name" autoComplete="name" required {...text("contactName")} />
           <Field label="Mobile number (WhatsApp)" type="tel" autoComplete="tel" inputMode="tel" required placeholder="07X XXX XXXX" {...text("phone")} />

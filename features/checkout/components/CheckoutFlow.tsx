@@ -190,8 +190,10 @@ function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, 
   }
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 md:px-8 lg:grid-cols-[1fr_380px]">
-      <div>
+    // minmax(0, …) tracks and min-w-0 children: a long product name in the summary (truncated, so
+    // its min-content is the whole name) would otherwise widen the column past a phone's screen.
+    <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-10 md:px-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="min-w-0">
         <ol className="mb-10 flex items-center gap-2 text-[11px] uppercase tracking-[0.18em]" aria-label="Checkout steps">
           {STEPS.map((s, i) => (
             <li key={s} className="flex flex-1 items-center gap-2 last:flex-none">
@@ -236,7 +238,7 @@ function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, 
         )}
 
         {step === 1 && (
-          <DeliveryStep email={prefill.email} form={form} errors={tried ? errors : serverFields} setField={setField} today={today} addOns={addOns} extras={extras}
+          <DeliveryStep email={prefill.email} proofVia={proofVia} form={form} errors={tried ? errors : serverFields} setField={setField} today={today} addOns={addOns} extras={extras}
             toggleExtra={(id) => setExtras((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]))} />
         )}
 
@@ -286,7 +288,7 @@ function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, 
         </div>
       </div>
 
-      <aside className="h-fit self-start border-line bg-paper p-6 lg:sticky lg:top-6 lg:border-l">
+      <aside className="h-fit min-w-0 self-start border-line bg-paper p-6 lg:sticky lg:top-6 lg:border-l">
         <h2 className="text-xs uppercase tracking-[0.2em]">Order summary</h2>
         <ul className="mt-5 space-y-5">
           {lines.map((l, i) => {

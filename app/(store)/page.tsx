@@ -42,7 +42,7 @@ export default async function HomePage() {
       {occasions.length > 0 && <CategoryTiles id={HOME_SECTIONS.occasions} eyebrow="Shop the collections" title="Shop by occasion" categories={occasions} className="pb-4 pt-4 md:pb-10 md:pt-8" />}
       {newArrivals.length > 0 && <NewArrivals products={newArrivals} />}
       <HowItWorks />
-      {wallArt.length > 0 && <CategoryTiles id={HOME_SECTIONS.wallArt} eyebrow="Ready to hang" title="Shop wall art" categories={wallArt} className="pt-16 md:pt-28" />}
+      {wallArt.length > 0 && <CategoryTiles id={HOME_SECTIONS.wallArt} eyebrow="Ready to hang" title="Shop wall art" categories={wallArt} className={`pt-16 md:pt-28 ${topOffer ? "" : "pb-16 md:pb-28"}`} />}
       {topOffer && <Offers offer={topOffer} content={offer} />}
       <CustomerReviews reviews={reviews} />
       <OurStory />

@@ -1,6 +1,6 @@
 "use client";
 import { useId, useState } from "react";
-import { Truck } from "lucide-react";
+import { PackageCheck, Truck } from "lucide-react";
 import { Modal } from "@/components/ui/admin";
 import type { StaffOrderDto } from "@/shared/schemas/orders";
 import type { OrderActionRunner } from "./useOrderAction";
@@ -40,6 +40,19 @@ export function NoteModal({ title, label, placeholder, submitLabel, minLength, m
         <p id={`${id}-hint`} className="mt-1 text-xs text-neutral-600">At least {minLength} characters.</p>
         <ErrorText id={`${id}-error`} text={fieldError ?? runner.error} />
       </form>
+    </Modal>
+  );
+}
+
+/** Confirms "Ready to ship": the customer is emailed, so a wrong click matters. */
+export function ReadyModal({ orderNumber, runner, onClose, onConfirm }: { orderNumber: string; runner: OrderActionRunner; onClose: () => void; onConfirm: () => void }) {
+  const id = useId();
+  return (
+    <Modal open onClose={onClose} title={`Order #${orderNumber} is ready`}
+      footer={<><button type="button" className="abtn-light" onClick={onClose}>Close</button>
+        <button type="button" className="abtn-dark" disabled={runner.busy} onClick={onConfirm}><PackageCheck size={16} /> Mark as ready</button></>}>
+      <p className="text-sm text-neutral-700">We&apos;ll email the customer that the order is done and will be handed to our courier within the next 2–3 days. This can&apos;t be undone.</p>
+      <ErrorText id={`${id}-error`} text={runner.error} />
     </Modal>
   );
 }

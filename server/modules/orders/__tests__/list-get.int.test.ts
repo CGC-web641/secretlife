@@ -31,7 +31,7 @@ describe("list", () => {
     await h.order({ stage: "cancelled" });
     const page = await list({});
     expect(page.items).toHaveLength(2);
-    expect(page.counts).toEqual({ awaiting_payment: 0, new: 2, designing: 1, proof_sent: 0, production: 0, shipped: 0, cancelled: 1 });
+    expect(page.counts).toEqual({ awaiting_payment: 0, new: 2, designing: 1, proof_sent: 0, production: 0, ready_to_ship: 0, shipped: 0, cancelled: 1 });
   });
 
   it("searches number, name, phone in any format and city", async () => {
@@ -100,7 +100,7 @@ describe("get", () => {
     expect(view).toMatchObject({
       number: order.number, stage: "production", occasion: "Anniversary", giftMessage: "Happy anniversary", personalDataMasked: false,
       customer: { name: "Nethmi Perera", phone: "+94771234567" }, shipping: { address: "45/2, Temple Road", city: "Nugegoda" },
-      payment: { totalCents: order.totalCents }, shipment: null, allowedNextStages: ["shipped", "cancelled"],
+      payment: { totalCents: order.totalCents }, shipment: null, allowedNextStages: ["ready_to_ship", "shipped", "cancelled"],
       couriers: expect.arrayContaining(["Koombiyo"]),
     });
     expect(view.items[0]?.photos.map((p) => [p.slot, p.fileName])).toEqual([[1, `${order.number}_item1_photo1.jpg`], [2, `${order.number}_item1_photo2.jpg`]]);

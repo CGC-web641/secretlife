@@ -1,29 +1,29 @@
 import Link from "next/link";
 
-/** The "SecretLife" wordmark in Montserrat: "Secret" at regular weight, "Life" in bold. Decorative; callers label it. */
+/**
+ * The wordmark in "gallery caps": SECRET light, LIFE semibold, widely spaced Montserrat.
+ * Decorative; callers label it. The negative margin drops the last letter's spacing, so it centres.
+ */
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <span aria-hidden className={`inline-flex items-baseline font-sans leading-none tracking-tight ${className}`}>
-      <span className="font-normal">Secret</span>
-      <span className="font-bold">Life</span>
+    <span aria-hidden className={`-mr-[0.34em] inline-block whitespace-nowrap font-sans font-light uppercase leading-none tracking-[0.34em] ${className}`}>
+      Secret <span className="font-semibold">Life</span>
     </span>
   );
 }
 
-/** The site logo: the wordmark linking home. `light` is for dark backgrounds (the transparent header over the hero). */
-export function Logo({ light = false, className = "" }: { light?: boolean; className?: string }) {
+/** The site logo: the wordmark linking home. `light` is for dark backgrounds; `tagline` adds the line under it from 768 px up. */
+export function Logo({ light = false, tagline = false, className = "" }: { light?: boolean; tagline?: boolean; className?: string }) {
+  const rule = <span className="h-px w-[22px] bg-brass" />;
   return (
-    <Link href="/" className={`inline-flex items-center ${light ? "text-white" : "text-ink"} ${className}`}>
+    <Link href="/" className={`inline-flex min-h-10 flex-col items-center justify-center gap-2 ${light ? "text-ivory" : "text-ink"} ${className}`}>
       <span className="sr-only">Secret Life home</span>
-      <Wordmark className="text-[26px] md:text-[30px]" />
+      <Wordmark className="text-[15px] sm:text-xl md:text-[26px] lg:text-[30px]" />
+      {tagline && (
+        <span aria-hidden className="hidden items-center gap-2.5 text-[9px] font-medium uppercase tracking-[0.42em] text-stone md:flex">
+          {rule}<span className="-mr-[0.42em] pr-[0.42em]">The place of secret hearts</span>{rule}
+        </span>
+      )}
     </Link>
-  );
-}
-
-export function Heart({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={`fill-blush ${className}`} aria-hidden>
-      <path d="M12 21s-7.5-4.6-10-9.3C.4 8.3 2.4 4 6.4 4c2.2 0 3.6 1.3 4.6 2.7C12 5.3 13.4 4 15.6 4c4 0 6 4.3 4.4 7.7C19.5 16.4 12 21 12 21z" />
-    </svg>
   );
 }

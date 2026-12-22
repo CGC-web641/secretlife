@@ -3,7 +3,7 @@ import type { z } from "zod";
 import type { DbOrTx } from "@/server/db/client";
 import { AppError } from "@/server/lib/errors";
 import type { SecretBox } from "@/server/lib/secret-box";
-import type { NotificationConfig, NotificationCustomers, NotificationOrders, NotificationProofs, NotificationStaff } from "../ports";
+import type { NotificationConfig, NotificationCustomers, NotificationNewsletter, NotificationOrders, NotificationProofs, NotificationStaff } from "../ports";
 import type { RenderedEmail } from "../templates/email";
 
 // One `MessageDefinition` per outbox type (open/closed: a new message is a new definition, not a
@@ -23,6 +23,7 @@ export interface MessageEnv {
   readonly customers: NotificationCustomers;
   readonly staff: NotificationStaff;
   readonly proofs: NotificationProofs;
+  readonly newsletter: NotificationNewsletter;
   readonly secretBox: SecretBox;
 }
 

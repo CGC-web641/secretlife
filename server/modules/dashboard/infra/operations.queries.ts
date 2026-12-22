@@ -8,8 +8,8 @@ import type { DeadlineRow, UploadRow } from "../ports";
 
 // Studio figures for the dashboard (prompt 13): what designers and the owner both see.
 
-/** Paid orders the studio still has to finish. */
-export const STUDIO_STAGES: readonly OrderStage[] = ["new", "designing", "proof_sent", "production"];
+/** Paid orders the studio still has to send. */
+export const STUDIO_STAGES: readonly OrderStage[] = ["new", "designing", "proof_sent", "production", "ready_to_ship"];
 /** Orders whose photos are waiting for a designer. */
 const DESIGN_STAGES: readonly OrderStage[] = ["new", "designing"];
 

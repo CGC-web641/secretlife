@@ -24,8 +24,9 @@ export class DrizzleProductRepository implements ProductRepository {
     return rows.map((r) => ({ ...toProductRecord(r), ...(links.get(r.id) ?? EMPTY_LINKS) }));
   }
 
-  async find(db: DbOrTx, id: string): Promise<ProductRecord | null> {
-    const [row] = await db.select().from(products).where(eq(products.id, id));
+  async find(tx: Tx, id: string): Promise<ProductRecord | null> {
+    // Saving writes the whole row: the lock keeps an order from changing the stock in between.
+    const [row] = await tx.select().from(products).where(eq(products.id, id)).for("update");
     return row ? toProductRecord(row) : null;
   }
 

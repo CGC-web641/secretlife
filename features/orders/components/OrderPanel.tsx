@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { CancelResultDto, StaffOrderDto, StageChangeDto } from "@/shared/schemas/orders";
 import type { OrderActionSet } from "../order-actions";
+import { BankSlips } from "./BankSlips";
 import { OrderDetails, ShipTo } from "./OrderDetails";
 import { OrderTimeline } from "./OrderTimeline";
 import { PaymentActions, type PaymentActionSet } from "./PaymentActions";
@@ -49,6 +50,7 @@ export function OrderPanel({ orderId, version, actions, paymentActions, sendProo
       <ShipTo order={order} />
       <div className="flex flex-col gap-3">
         <StageActions order={order} actions={actions} onMoved={onMoved} onUpdated={() => setReload((n) => n + 1)} onConflict={onConflict} {...(sendProof ? { sendProof } : {})} />
+        {order.bankSlips && <BankSlips orderNumber={order.number} slips={order.bankSlips} actions={actions} onConflict={onConflict} />}
         {paymentActions && <PaymentActions orderNumber={order.number} method={order.paymentMethod} actions={paymentActions} />}
       </div>
     </div>

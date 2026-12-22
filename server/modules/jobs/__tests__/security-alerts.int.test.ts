@@ -24,7 +24,7 @@ beforeEach(async () => {
 describe("security-alerts job", () => {
   it("runs on the 5-minute cron after the outbox and reports what it found", async () => {
     const results = await c.jobs.runner.runForCron("*/5 * * * *");
-    expect(results.map((r) => r.job)).toEqual(["outbox", "security-alerts"]);
+    expect(results.map((r) => r.job)).toEqual(["outbox", "security-alerts", "campaign-emails"]);
     expect(results[1]).toMatchObject({ status: "succeeded", stats: { flood: false, otpSpike: false } });
   });
 

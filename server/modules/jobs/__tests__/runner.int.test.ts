@@ -45,7 +45,7 @@ beforeEach(async () => {
 
 describe("runForCron", () => {
   it.each([
-    ["*/5 * * * *", ["outbox", "security-alerts"]],
+    ["*/5 * * * *", ["outbox", "security-alerts", "campaign-emails"]],
     ["0 * * * *", ["expire-orders"]],
     ["30 20 * * *", ["reconcile-payments"]],
     ["0 21 * * *", ["retention"]],

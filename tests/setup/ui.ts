@@ -6,7 +6,7 @@ import { navigation } from "./navigation-mock";
 vi.mock("next/navigation", () => ({
   usePathname: () => navigation.pathname,
   useRouter: () => navigation.router,
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(navigation.search),
 }));
 
 // How long findBy*/waitFor wait for the expected screen before failing (default 1 s). Under the
@@ -21,6 +21,7 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   navigation.pathname = "/";
+  navigation.search = "";
   Object.values(navigation.router).forEach((fn) => fn.mockReset());
   // jsdom implements none of these.
   URL.createObjectURL = vi.fn(() => `blob:test/${++blobId}`);

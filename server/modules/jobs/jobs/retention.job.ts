@@ -20,7 +20,7 @@ export interface RetentionJobDeps {
   readonly db: DbOrTx;
   readonly clock: Clock;
   readonly system: SystemDataRetention;
-  readonly services: Pick<JobServices, "uploads" | "addresses" | "jobMessages">;
+  readonly services: Pick<JobServices, "uploads" | "addresses" | "jobMessages" | "newsletter">;
 }
 
 /**
@@ -28,7 +28,7 @@ export interface RetentionJobDeps {
  * deleted customers' files are scheduled; files past `delete_after` are deleted (photos 90 days after
  * shipping, unfinished uploads after 24 hours); addresses on orders shipped over 2 years ago are
  * anonymised; rate-limit counters older than 2 days, CSP reports older than 90 days and security counters
- * older than 30 days are removed.
+ * older than 30 days are removed, and newsletter sign-ups not confirmed within 7 days.
  */
 export class RetentionJob implements Job {
   readonly name = "retention";
@@ -36,7 +36,7 @@ export class RetentionJob implements Job {
 
   async run(ctx: JobContext): Promise<JobStats> {
     const s = this.d.services;
-    const stats = { customersForgotten: 0, filesPurged: 0, addressesAnonymised: 0, rateLimitRows: 0, cspReports: 0, securityCounters: 0 };
+    const stats = { customersForgotten: 0, filesPurged: 0, addressesAnonymised: 0, newsletterRequests: 0, rateLimitRows: 0, cspReports: 0, securityCounters: 0 };
     const outcomes: DrainOutcome[] = [];
     const step = async (work: () => Promise<boolean>): Promise<void> => void outcomes.push(await drain(ctx.budget, work));
     await step(async () => {
@@ -53,6 +53,11 @@ export class RetentionJob implements Job {
       const { anonymised, more } = await s.addresses.anonymiseOldAddresses(ctx.rc, { limit: ADDRESS_BATCH });
       stats.addressesAnonymised += anonymised;
       return more;
+    });
+    await step(async () => {
+      const n = await s.newsletter.purgeUnconfirmed(SYSTEM_ROWS_BATCH);
+      stats.newsletterRequests += n;
+      return n >= SYSTEM_ROWS_BATCH;
     });
     await this.systemRows(stats, step);
     return { ...stats, partial: outcomes.some((o) => o.partial) };

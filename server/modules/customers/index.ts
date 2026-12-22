@@ -28,7 +28,8 @@ import { DrizzleCustomerSessionRepository } from "./infra/drizzle-customer-sessi
 import { DrizzleCustomerRepository } from "./infra/drizzle-customer.repository";
 import { OtpService } from "./otp.service";
 import { PendingVerification } from "./pending-verification";
-import type { CustomerOrders } from "./ports";
+import { MarketingCustomerReader } from "./marketing-customers";
+import type { CustomerNewsletter, CustomerOrders } from "./ports";
 
 // Customer accounts (prompt 03B). Separate from staff auth: own tables, cookie, guard and pages.
 // Outbox messages for the notifications module:
@@ -62,6 +63,8 @@ export interface CustomersServices {
   readonly admin: AdminCustomerService;
   /** Implements the notifications module's `NotificationCustomers` port. */
   readonly forNotifications: CustomerContactReader;
+  /** Implements the marketing module's `MarketingCustomers` port. */
+  readonly forMarketing: MarketingCustomerReader;
 }
 
 export interface CustomersModuleDeps {
@@ -82,6 +85,8 @@ export interface CustomersModuleDeps {
   readonly appUrl: string;
   /** From the orders module: deletion checks, anonymising and export. */
   readonly orders: CustomerOrders;
+  /** From the marketing module: the newsletter list, for opt-out, export and erasure. */
+  readonly newsletter: CustomerNewsletter;
   /** The staff guard (auth module), for Admin → Customers. */
   readonly staff: StaffRoleGuard;
 }
@@ -107,5 +112,6 @@ export function createCustomersModule(deps: CustomersModuleDeps): CustomersServi
     privacy: new CustomerPrivacyService(extend(auth, { guard, addresses, consents })),
     admin: new AdminCustomerService(extend(auth, { addresses, consents, directory: new DrizzleCustomerDirectory() })),
     forNotifications: new CustomerContactReader(customers),
+    forMarketing: new MarketingCustomerReader(extend(deps, { customers, consents })),
   };
 }

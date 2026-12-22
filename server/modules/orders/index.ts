@@ -11,6 +11,7 @@ import { CustomerOrdersAdapter } from "./customer-orders.adapter";
 import { CustomerOrderQueryService } from "./customer-order-query.service";
 import { DrizzleCustomerOrderRepository } from "./infra/drizzle-customer-order.repository";
 import { DrizzleCheckoutOrderStore } from "./infra/drizzle-checkout-order.store";
+import { DrizzleOrderStockRepository } from "./infra/drizzle-order-stock.repository";
 import { DrizzleOrderUploadAccess } from "./infra/drizzle-order-upload-access";
 import { DrizzlePaymentOrderStore } from "./infra/drizzle-payment-order.store";
 import { DrizzleStaffOrderReader } from "./infra/drizzle-staff-order.reader";
@@ -21,6 +22,7 @@ import { OrderExportService } from "./order-export.service";
 import { OrderFollowUpService } from "./order-follow-up.service";
 import { OrderRetentionService } from "./order-retention.service";
 import { OrderQueryService } from "./order-query.service";
+import { OrderStock, type ProductStock } from "./order-stock";
 import { OrderTransitions } from "./order-transitions";
 import { OrderWorkflowService } from "./order-workflow.service";
 import { ShippingService } from "./shipping.service";
@@ -37,6 +39,7 @@ export { allowedNextStages, canTransition, STAGE_TRANSITIONS, stageActorOf, type
 export { OrderExportService } from "./order-export.service";
 export { OrderQueryService } from "./order-query.service";
 export { OrderTransitions, STALE_ORDER_MESSAGE, type OrderEventEntry, type OrderRef, type StageMove } from "./order-transitions";
+export { OrderStock, type ProductStock, type StockPieces } from "./order-stock";
 export { ProofOrderAccess, type ProofOrderRecord } from "./proof-order-access";
 export { CANCELLED_RETENTION_MS, OrderWorkflowService } from "./order-workflow.service";
 export { ShippingService } from "./shipping.service";
@@ -65,6 +68,8 @@ export interface OrdersServices {
   readonly forCheckout: DrizzleCheckoutOrderStore;
   /** Implements the payments module's `PaymentOrderStore` port (conditional payment and stage updates). */
   readonly forPayments: DrizzlePaymentOrderStore;
+  /** Implements the payments module's `PaymentOrderStock` port (wall art held by an order). */
+  readonly stock: OrderStock;
   /** The proofs module's `ProofOrders` port. */
   readonly forProofs: ProofOrderAccess;
   /** The notifications module's `NotificationOrders` port. */
@@ -88,6 +93,8 @@ export interface OrdersModuleDeps {
   readonly retention: OrderMediaRetention;
   /** From the settings module. */
   readonly settings: OrderSettingsSource;
+  /** From the catalog module: wall art quantities. */
+  readonly productStock: ProductStock;
   /** From the proofs module. */
   readonly proofs: ProofDecisionRecorder;
   /** From the uploads module: the customer's own order files. */
@@ -102,7 +109,8 @@ export function createOrdersModule(deps: OrdersModuleDeps): OrdersServices {
   const reader = new DrizzleStaffOrderReader();
   const writer = new DrizzleStaffOrderWriter();
   const transitions = new OrderTransitions(extendDeps(deps, { orders: writer }));
-  const staff = extendDeps(deps, { orders: reader, writes: writer, transitions });
+  const stock = new OrderStock({ lines: new DrizzleOrderStockRepository(), get products() { return deps.productStock; } });
+  const staff = extendDeps(deps, { orders: reader, writes: writer, transitions, stock });
   return {
     customerOrders: new CustomerOrderQueryService(extendDeps(deps, { orders: repository, staffOrders: reader })),
     query: new OrderQueryService(staff),
@@ -114,6 +122,7 @@ export function createOrdersModule(deps: OrdersModuleDeps): OrdersServices {
     forUploads: new DrizzleOrderUploadAccess(),
     forCheckout: new DrizzleCheckoutOrderStore(),
     forPayments: new DrizzlePaymentOrderStore(),
+    stock,
     forProofs: new ProofOrderAccess({ orders: reader, customerOrders: repository, transitions }),
     forNotifications: new NotificationOrderAccess({ orders: reader, get settings() { return deps.settings; } }),
     ...maintenanceServices(deps, writer),

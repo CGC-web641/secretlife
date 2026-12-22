@@ -88,7 +88,8 @@ describe("POST /api/payhere/notify", () => {
 
   it("answers 500 when the database fails, so PayHere retries", async () => {
     const { attempt } = await h.cardOrder();
-    const ports = { ...createTestPorts(testDb.db), outbox: { enqueue: async () => { throw new InternalError("outbox down"); } } };
+    const fail = async () => { throw new InternalError("outbox down"); };
+    const ports = { ...createTestPorts(testDb.db), outbox: { enqueue: fail, enqueueMany: fail } };
     current = assembleContainer(wireServices(ports), { env: h.c.env, rc: h.c.rc, ports, enforceRateLimit: h.c.enforceRateLimit, dispose: async () => {} });
     const response = await post(signedNotify({ orderId: attempt.payhereOrderId, amount: attempt.amountStr, statusCode: "2" }).toString());
     expect(response.status).toBe(500);

@@ -4,7 +4,10 @@
 
 @layer base {
   html { -webkit-font-smoothing: antialiased; }
-  body { @apply bg-white text-ink font-sans; }
+  body { @apply bg-ivory text-ink font-sans; }
+  ::placeholder { @apply text-stone opacity-100; }
+  /* The browser's own blue "clear" cross in search fields. */
+  [type="search"]::-webkit-search-cancel-button { display: none; }
   /* Visible keyboard focus everywhere. currentColor keeps it visible on dark bars too. */
   :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) {
@@ -12,14 +15,21 @@
   }
 }
 @layer components {
-  .eyebrow { @apply text-[11px] uppercase tracking-widest2 text-stone-450; }
-  .h-display { @apply uppercase tracking-[0.18em] font-normal; }
-  .btn-primary { @apply inline-flex items-center justify-center bg-ink text-white uppercase tracking-[0.2em] text-xs px-8 py-4 transition hover:bg-blush-deep disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-ink; }
-  .btn-outline { @apply inline-flex items-center justify-center border border-ink text-ink uppercase tracking-[0.2em] text-xs px-8 py-4 transition hover:bg-ink hover:text-white; }
-  .link-underline { @apply underline underline-offset-4 decoration-1 hover:text-blush-deep; }
+  .eyebrow { @apply text-[11px] font-medium uppercase tracking-[0.3em] text-burgundy md:tracking-[0.4em]; }
+  .h-display { @apply font-serif font-normal leading-[1.1]; }
+  .btn-primary { @apply inline-flex items-center justify-center bg-ink text-ivory font-medium uppercase tracking-[0.22em] text-xs px-8 py-4 transition hover:bg-burgundy disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-ink; }
+  .btn-outline { @apply inline-flex items-center justify-center border border-ink text-ink font-medium uppercase tracking-[0.22em] text-xs px-8 py-4 transition hover:bg-ink hover:text-ivory; }
+  .link-underline { @apply underline underline-offset-4 decoration-1 hover:text-burgundy; }
+  /* Rows of 4:5 pictures (occasions, products) run almost edge to edge, and share one grid so every cover is the same size. */
+  .wide { @apply mx-auto max-w-[1920px] px-5 md:px-10 xl:px-[60px]; }
+  /* Two in a row on phones, four from 768 px. Flex, not grid, so a row that isn't full sits in the middle. */
+  .picture-grid { @apply flex flex-wrap justify-center gap-x-3 gap-y-10 md:gap-x-6 xl:gap-x-[38px]; }
+  .picture-grid > * { @apply w-[calc((100%-12px)/2)] min-w-0 shrink-0 md:w-[calc((100%-72px)/4)] xl:w-[calc((100%-114px)/4)]; }
   /* admin */
   .card { @apply bg-white rounded-xl border border-neutral-200; }
   .input { @apply min-h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 disabled:bg-neutral-50 disabled:text-neutral-500; }
+  /* The same shared form fields, squared off and on paper in the shop. */
+  .storefront .input { @apply rounded-none border-stone/40 bg-paper; }
   .label { @apply block text-xs font-medium text-neutral-700 mb-1; }
   .abtn { @apply inline-flex min-h-10 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40; }
   .abtn-dark { @apply abtn bg-ink text-white hover:bg-neutral-800 disabled:hover:bg-ink; }

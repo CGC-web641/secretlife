@@ -27,13 +27,13 @@ export function AccountNav({ logoutAction }: { logoutAction: () => Promise<void>
           return (
             <li key={href} className="shrink-0">
               <Link href={href} aria-current={current ? "page" : undefined}
-                className={`${link} ${current ? "border-ink text-ink" : "border-transparent text-neutral-600 hover:text-ink"}`}>{label}</Link>
+                className={`${link} ${current ? "border-ink text-ink" : "border-transparent text-stone hover:text-ink"}`}>{label}</Link>
             </li>
           );
         })}
         <li className="shrink-0">
           <form action={logoutAction} onSubmit={clear}>
-            <button type="submit" className={`${link} border-transparent text-neutral-600 hover:text-ink`}>Sign out</button>
+            <button type="submit" className={`${link} border-transparent text-stone hover:text-ink`}>Sign out</button>
           </form>
         </li>
       </ul>

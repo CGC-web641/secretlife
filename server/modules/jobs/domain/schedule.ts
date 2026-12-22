@@ -16,6 +16,7 @@ export interface JobSchedule {
 export const JOB_SCHEDULES: readonly JobSchedule[] = [
   { job: "outbox", cron: "*/5 * * * *", colombo: "Every 5 minutes", description: "Sends queued emails." },
   { job: "security-alerts", cron: "*/5 * * * *", colombo: "Every 5 minutes", description: "Emails the owner when rate-limited requests or emailed codes spike (a bot flood)." },
+  { job: "campaign-emails", cron: "*/5 * * * *", colombo: "Every 5 minutes", description: "Sends your special-offer and new-arrival emails, up to the daily limit." },
   { job: "expire-orders", cron: "0 * * * *", colombo: "Every hour at half past", description: "Expires unpaid card orders after 24 hours and bank orders after 72 hours." },
   { job: "reconcile-payments", cron: "30 20 * * *", colombo: "Daily at 02:00", description: "Checks unconfirmed card payments with PayHere and applies what it recorded." },
   { job: "retention", cron: "0 21 * * *", colombo: "Daily at 02:30", description: "Deletes expired photos and uploads, anonymises old addresses and clears old logs." },

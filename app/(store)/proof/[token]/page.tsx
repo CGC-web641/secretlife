@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ProofReview } from "@/features/proofs";
 import { requireCustomerPage } from "@/server/http/next-customer";
 import { loadProofByToken } from "@/server/http/order-portal";
-import { WHATSAPP_URL } from "@/lib/site";
+import { shopWhatsappUrl } from "@/server/http/seo-pages";
 import { decideProofAction } from "../actions";
 
 // Private: the link carries a secret. next.config.mjs also sends noindex, no-referrer and no-store.
@@ -21,10 +21,10 @@ export default async function ProofPage({ params }: Props) {
   if (proof === "gone") {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="h-display text-2xl">This proof link has expired</h1>
-        <p className="mt-4 text-sm text-neutral-700">Proof links last 30 days. Message us and we&apos;ll send you a new one, or open the order from your account.</p>
+        <h1 className="h-display text-4xl">This proof link has expired</h1>
+        <p className="mt-4 text-sm text-stone">Proof links last 30 days. Message us and we&apos;ll send you a new one, or open the order from your account.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <a href={WHATSAPP_URL} className="btn-primary" target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>
+          <a href={await shopWhatsappUrl()} className="btn-primary" target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>
           <Link href="/account/orders" className="btn-outline">My orders</Link>
         </div>
       </div>

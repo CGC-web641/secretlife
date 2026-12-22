@@ -11,8 +11,9 @@ export * from "./other-messages";
  * Outbox types handled by scheduled jobs (prompt 12), not by email. The processor leaves them alone.
  * - `payment.retrieval_check`: re-checks a card payment with PayHere's retrieval API.
  * - `customer.deleted`: schedules the deleted customer's photo clean-up.
+ * - `newsletter.campaign_email`: one copy of the owner's campaign (marketing module, at its own pace).
  */
-export const JOB_MESSAGE_TYPES: readonly string[] = ["payment.retrieval_check", "customer.deleted"];
+export const JOB_MESSAGE_TYPES: readonly string[] = ["payment.retrieval_check", "customer.deleted", "newsletter.campaign_email"];
 
 /** Every message the processor delivers, by type. */
 export class MessageCatalog {

@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { auditLog, orders, settings } from "@/server/db/schema";
+import { auditLog, orders, settings, uploads } from "@/server/db/schema";
 import type { AdminUserId } from "@/server/domain/ids";
 import type { RequestContext } from "@/server/domain/request-context";
 import { ForbiddenError, UnauthorizedError, ValidationError } from "@/server/lib/errors";
 import { createCheckoutHarness, type CheckoutHarness } from "@/server/modules/checkout/__tests__/checkout-harness";
-import { SETTING_KEYS, type SettingKey } from "@/shared/schemas/settings";
+import { SETTING_KEYS, SETTING_SCHEMAS, type SettingKey } from "@/shared/schemas/settings";
 import { createTestDb, type TestDb } from "@/tests/setup/test-db";
 import { testRequestContext } from "@/tests/setup/test-container";
 
@@ -36,6 +36,9 @@ const update = (key: string, value: unknown) => service().update(owner, { key, v
 
 const BANK = { bank: "Commercial Bank", branch: "Nugegoda", accountName: "Secret Life (Pvt) Ltd", accountNumber: "8001 2345 6789" };
 
+/** A library image the valid banner uses; each test starts with it. */
+const BANNER_ID = "00000000-0000-4000-8000-000000000001";
+
 /** One valid and one invalid value per key. */
 const CASES: Record<SettingKey, readonly [valid: unknown, invalid: unknown]> = {
   shop_name: ["Secret Life Frames", ""],
@@ -43,6 +46,10 @@ const CASES: Record<SettingKey, readonly [valid: unknown, invalid: unknown]> = {
   whatsapp_number: ["077 123 4567", "12345"],
   google_review_url: ["https://g.page/r/secretlife/review", "http://g.page/insecure"],
   social_links: [{ instagram: "https://instagram.com/secretlife", facebook: "", tiktok: "", youtube: "" }, { instagram: "javascript:alert(1)", facebook: "", tiktok: "", youtube: "" }],
+  hero_banners: [[{ imageUploadId: BANNER_ID, phoneImageUploadId: null, alt: "Desk calendars" }], [{ imageUploadId: BANNER_ID, phoneImageUploadId: null, alt: "" }]],
+  promo_popup: [{ enabled: true, kind: "new_arrivals", imageUploadId: BANNER_ID, alt: "New frames", buttonLabel: "See them", note: "" }, { enabled: true, kind: "new_arrivals", imageUploadId: BANNER_ID, alt: "", buttonLabel: "See them", note: "" }],
+  special_offer: [{ eyebrow: "", title: "Season sale", text: "", imageUploadId: null }, { eyebrow: "", title: "", text: "", imageUploadId: null }],
+  customer_reviews: [[{ quote: "Beautiful frame", name: "Amanda P." }], [{ quote: "Beautiful frame", name: "" }]],
   bank_transfer_enabled: [false, "yes"],
   bank_transfer_details: [BANK, { ...BANK, accountNumber: "<script>" }],
   delivery_fee_cents: [50_000, -1],
@@ -54,10 +61,13 @@ const CASES: Record<SettingKey, readonly [valid: unknown, invalid: unknown]> = {
   couriers: [["Koombiyo", "Domex"], []],
   courier_tracking_urls: [{ Koombiyo: "https://koombiyo.lk/track?no={tracking}" }, { Koombiyo: "https://koombiyo.lk/track" }],
   quiet_hours_enabled: [false, "off"],
+  campaign_daily_limit: [400, 0],
   csp_enforce: [true, "on"],
 };
 
 describe("each key's schema", () => {
+  beforeEach(() => h.f.makeUpload({ id: BANNER_ID, purpose: "category_image" }));
+
   it("covers every key", () => {
     expect(Object.keys(CASES).sort()).toEqual([...SETTING_KEYS].sort());
   });
@@ -66,6 +76,25 @@ describe("each key's schema", () => {
     await expect(update(key, invalid)).rejects.toThrow(ValidationError);
     expect(await testDb.db.select().from(settings).where(eq(settings.key, key))).toHaveLength(0);
     await expect(update(key, valid)).resolves.toEqual({ changed: [key] });
+  });
+
+  it.each(Object.entries(CASES))("%s reads back exactly as it was saved", async (key, [valid]) => {
+    // Regression: saved social links read back as all empty, because the stored nulls failed the schema.
+    await update(key, valid);
+    const { values } = await service().editView(owner);
+    expect(values[key as SettingKey]).toEqual(SETTING_SCHEMAS[key as SettingKey].parse(valid));
+  });
+
+  it("completes social links typed without https://, and still refuses other schemes", async () => {
+    const links = { instagram: "www.instagram.com/secretlife", facebook: " facebook.com/secretlife ", tiktok: "", youtube: "" };
+    await update("social_links", links);
+    expect((await h.c.seo.data.shop()).socialLinks).toEqual([
+      { network: "instagram", url: "https://www.instagram.com/secretlife" },
+      { network: "facebook", url: "https://facebook.com/secretlife" },
+    ]);
+    for (const facebook of ["http://facebook.com/x", "javascript:alert(1)", "secretlife"]) {
+      await expect(update("social_links", { ...links, facebook })).rejects.toThrow(ValidationError);
+    }
   });
 
   it("refuses an unknown key, and a key from another section", async () => {
@@ -120,6 +149,37 @@ describe("a saved value changes behaviour", () => {
   });
 });
 
+describe("home page content", () => {
+  const offer = { eyebrow: "This week", title: "Season sale", text: "Two for one", imageUploadId: null as string | null };
+  const content = () => h.c.settings.home.content();
+
+  it("has the standard offer and no customer comments until the owner adds them", async () => {
+    expect(await content()).toEqual({ banners: [], popup: null, offer: { eyebrow: "Limited time", title: "Special offers", text: "", imageUrl: null }, reviews: [] });
+  });
+
+  it("gives visitors the owner's words, image and comments", async () => {
+    const image = await h.f.makeUpload({ purpose: "category_image" });
+    const reviews = [{ quote: "Beautiful frame", name: "Amanda P." }, { quote: "So quick", name: "Ravi" }];
+    await service().updateSection(owner, { section: "home", values: { special_offer: { ...offer, imageUploadId: image.id }, customer_reviews: reviews } });
+    const saved = await content();
+    expect(saved).toMatchObject({ offer: { eyebrow: "This week", title: "Season sale", text: "Two for one" }, reviews });
+    expect(saved.offer.imageUrl).toContain(image.key);
+  });
+
+  it("never publishes a customer's private file as the banner image", async () => {
+    const photo = await h.f.makeUpload({ purpose: "photo" });
+    await expect(update("special_offer", { ...offer, imageUploadId: photo.id })).rejects.toThrow(ValidationError);
+    await testDb.db.insert(settings).values({ key: "special_offer", value: { ...offer, imageUploadId: photo.id }, updatedAt: h.c.ports.clock.now(), updatedBy: "test" });
+    expect((await content()).offer.imageUrl).toBeNull();
+  });
+
+  it("keeps customers' names and words out of the append-only audit log", async () => {
+    await update("customer_reviews", [{ quote: "Beautiful frame", name: "Amanda P." }]);
+    const [row] = await testDb.db.select().from(auditLog).where(eq(auditLog.entityId, "customer_reviews"));
+    expect(row?.details).toEqual({ before: { comments: 0 }, after: { comments: 1 } });
+  });
+});
+
 describe("access", () => {
   it.each([["designer", ForbiddenError], ["anonymous", UnauthorizedError]] as const)("refuses the %s every write and the edit view", async (who, error) => {
     const rc = who === "designer" ? designer : testRequestContext();
@@ -154,5 +214,48 @@ describe("audit and masking", () => {
     expect(edit).toMatchObject({ unmasked: true, values: { bank_transfer_details: { accountNumber: "8001 2345 6789" } } });
     // Checkout still gets the real number for the customer's payment instructions.
     expect((await h.c.settings.forCheckout.checkoutSettings(testDb.db)).bankDetails.accountNumber).toBe("8001 2345 6789");
+  });
+});
+
+describe("the home page's top banners", () => {
+  it("are public in the saved order, without those whose image is gone", async () => {
+    const [a, b, phone, gone] = await Promise.all(Array.from({ length: 4 }, () => h.f.makeUpload({ purpose: "category_image" })));
+    const row = (wide: typeof a, narrow: typeof a | null, alt: string) => ({ imageUploadId: wide?.id, phoneImageUploadId: narrow?.id ?? null, alt });
+    await update("hero_banners", [row(b, phone, "Second upload"), row(gone, null, "Gone"), row(a, null, "First upload")]);
+    await testDb.db.update(uploads).set({ status: "deleted" }).where(eq(uploads.id, gone?.id ?? ""));
+    const url = (u: typeof a) => `https://images.secretlife.test/${u?.key}`;
+    expect((await h.c.settings.home.content()).banners).toEqual([
+      { url: url(b), phoneUrl: url(phone), alt: "Second upload" },
+      { url: url(a), phoneUrl: null, alt: "First upload" },
+    ]);
+  });
+
+  it("refuse a customer's photo", async () => {
+    const photo = await h.f.makeUpload({ purpose: "photo" });
+    await expect(update("hero_banners", [{ imageUploadId: photo.id, phoneImageUploadId: null, alt: "x" }])).rejects.toThrow(ValidationError);
+  });
+});
+
+describe("the home page's pop-up", () => {
+  const popup = { enabled: true, kind: "special_offers", alt: "Season sale", buttonLabel: "Shop the sale", note: "Ends Sunday" };
+  const shown = async () => (await h.c.settings.home.content()).popup;
+
+  it("is public only while it is on, with the owner's picture, or none to show the products", async () => {
+    const image = await h.f.makeUpload({ purpose: "category_image" });
+    const words = { kind: "special_offers", buttonLabel: "Shop the sale", note: "Ends Sunday" };
+    await update("promo_popup", { ...popup, imageUploadId: image.id });
+    expect(await shown()).toEqual({ ...words, picture: { id: image.id, url: `https://images.secretlife.test/${image.key}`, alt: "Season sale" } });
+    await testDb.db.update(uploads).set({ status: "deleted" }).where(eq(uploads.id, image.id));
+    expect(await shown()).toEqual({ ...words, picture: null });
+    await update("promo_popup", { ...popup, alt: "", imageUploadId: null });
+    expect(await shown()).toEqual({ ...words, picture: null });
+    await update("promo_popup", { ...popup, enabled: false, imageUploadId: null });
+    expect(await shown()).toBeNull();
+  });
+
+  it("needs a description for a picture, and refuses a customer's photo", async () => {
+    const [image, photo] = await Promise.all([h.f.makeUpload({ purpose: "category_image" }), h.f.makeUpload({ purpose: "photo" })]);
+    await expect(update("promo_popup", { ...popup, alt: " ", imageUploadId: image.id })).rejects.toThrow(ValidationError);
+    await expect(update("promo_popup", { ...popup, imageUploadId: photo.id })).rejects.toThrow(ValidationError);
   });
 });

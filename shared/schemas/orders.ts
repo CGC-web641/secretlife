@@ -4,7 +4,7 @@ import { isIsoDate } from "@/shared/colombo-date";
 // Staff order workflow (prompt 09): inputs for the admin orders board and the DTOs it renders.
 // Strict schemas, shared by the server actions and the forms. Client-safe.
 
-export const ORDER_STAGES = ["awaiting_payment", "new", "designing", "proof_sent", "production", "shipped", "cancelled"] as const;
+export const ORDER_STAGES = ["awaiting_payment", "new", "designing", "proof_sent", "production", "ready_to_ship", "shipped", "cancelled"] as const;
 export type OrderStage = (typeof ORDER_STAGES)[number];
 
 /** The production checklist; every step must be done before an order ships. */
@@ -133,7 +133,17 @@ export interface OrderTimelineEntryDto {
   readonly text: string | null;
 }
 
+/** A bank-transfer slip the customer sent. */
+export interface StaffBankSlipDto {
+  readonly uploadId: string;
+  readonly sentAt: string;
+  /** Signed for 10 minutes; null for a PDF, or when the file is gone (retention). */
+  readonly thumbUrl: string | null;
+}
+
 export interface StaffOrderDto extends OrderCardDto {
+  /** Newest first. Null when there is nothing to show: a card order, or personal data is masked. */
+  readonly bankSlips: readonly StaffBankSlipDto[] | null;
   readonly customer: { readonly name: string; readonly email: string; readonly phone: string };
   readonly shipping: {
     readonly address: string;

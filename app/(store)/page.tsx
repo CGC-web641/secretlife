@@ -1,167 +1,165 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Upload, Wand2, MessageCircleHeart, Truck } from "lucide-react";
-import { ProductCard } from "@/features/catalog";
-import { catalogPages } from "@/server/http/catalog-pages";
-import { homeMeta } from "@/server/modules/seo";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { Heart } from "@/components/ui/Logo";
+import { ProductCard } from "@/features/catalog";
+import { BannerCarousel, BANNERS, CustomerReviews, PromoPopup } from "@/features/home";
+import { catalogPages, type HomeView } from "@/server/http/catalog-pages";
+import { homeContent } from "@/server/http/home-content";
+import { homeMeta } from "@/server/modules/seo";
+import type { CategoryDto, CategoryType, ProductCardDto } from "@/shared/catalog";
+import type { HomeContentDto } from "@/shared/schemas/settings";
 
 export const metadata: Metadata = homeMeta();
 /** Rebuilt in the background at most hourly; admin catalogue writes purge it at once (`catalog` tag). */
 export const revalidate = 3600;
 
+const PROMISES = ["Premium archival prints", "Island-wide delivery", "Personalised experience"];
+
 const STEPS = [
-  { icon: Upload, title: "Upload your photos", text: "Choose a frame, pick the size and colour, and upload your favourite moments." },
-  { icon: Wand2, title: "We design it", text: "Our designers retouch, colour-correct and lay out your photos with your names and dates." },
-  { icon: MessageCircleHeart, title: "Approve your proof", text: "Get a digital preview on WhatsApp or email within 24 hours. Two free revisions." },
-  { icon: Truck, title: "Framed & delivered", text: "Printed on premium paper, framed by hand and delivered island-wide." },
+  { title: "Upload your photos", text: "Choose a frame, pick the size and colour, and upload your favourite moments." },
+  { title: "We design it", text: "Our designers retouch, colour-correct and lay out your photos with your names and dates." },
+  { title: "Approve your proof", text: "Get a digital preview on WhatsApp or email within 24 hours. Two free revisions." },
+  { title: "Framed & delivered", text: "Printed on premium paper, framed by hand and delivered island-wide." },
 ];
 
-export default async function HomePage() {
-  const { categories, newArrivals: arrivals, specialOffers: offers, wallArt } = await catalogPages.home();
-  const occasions = categories.filter((c) => c.featured);
-  const giftOccasions = categories.filter((c) => c.type === "occasion");
+const container = "mx-auto max-w-7xl px-5 md:px-10";
 
+export default async function HomePage() {
+  const [{ categories, newArrivals, topOffer }, { banners, popup, offer, reviews }] = await Promise.all([catalogPages.home(), homeContent()]);
+  const occasions = homeTiles(categories, "occasion");
+  const wallArt = homeTiles(categories, "collection");
+  const promoted = popup ? await catalogPages.highlights(popup.kind) : [];
   return (
     <>
-      {/* HERO: promotional banner (shown uncropped, its text is part of the image), then the page heading */}
-      {/* Desk-calendar 10% offer: live campaign confirmed by the owner (Dec 2026). Remove the banner when it ends. */}
-      <section className="w-full bg-ink">
-        <div className="relative mx-auto aspect-[1200/630] w-full max-w-[1600px]">
-          <Image
-            src="/banners/desk-calendars-2027.png"
-            alt="Customised 2027 desk calendars, 10% off. Add your favourite photos. www.secretlife.lk"
-            fill
-            preload
-            sizes="(min-width:1600px) 1600px, 100vw"
-            className="object-contain"
-          />
-        </div>
-        <div className="px-6 pb-16 pt-10 text-center text-white">
-          <p className="text-[11px] uppercase tracking-[0.4em] opacity-90">Personalised photo frames & wall art</p>
-          <h1 className="mt-4 font-serif text-5xl font-normal italic md:text-7xl">Your moments, beautifully framed</h1>
-          <p className="mx-auto mt-4 max-w-xl text-sm opacity-90">Birthdays, anniversaries, graduations and weddings — send us your photos and we&apos;ll edit, print and frame them into a gift they&apos;ll keep forever.</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-4">
-            <Link href="/collections/personalised" className="inline-flex bg-white px-8 py-4 text-xs uppercase tracking-[0.2em] text-ink transition hover:bg-blush hover:text-white">Create your frame</Link>
-            <Link href="/collections/wall-art" className="inline-flex border border-white px-8 py-4 text-xs uppercase tracking-[0.2em] text-white transition hover:bg-white hover:text-ink">Shop wall art</Link>
-          </div>
-        </div>
-      </section>
-
-      {/* OCCASION STRIP (suwada.lk style quick links) */}
-      <nav aria-label="Shop by occasion" className="border-b">
-        <ul className="mx-auto flex max-w-7xl gap-3 overflow-x-auto px-4 py-5 md:justify-center md:px-8">
-          {categories.map((c) => (
-            <li key={c.id}><Link href={`/collections/${c.slug}`} className="block whitespace-nowrap rounded-full border px-5 py-3 text-[11px] uppercase tracking-[0.2em] transition hover:border-ink hover:bg-ink hover:text-white">{c.name}</Link></li>
-          ))}
-        </ul>
-      </nav>
-
-      {/* SHOP BY OCCASION */}
-      <section className="mx-auto max-w-7xl px-4 py-20 md:px-8" aria-labelledby="occasions">
-        <SectionHeading id="occasions" eyebrow="Shop the collections" title="Shop by Occasion" />
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
-          {occasions.map((c) => (
-            <Link key={c.id} href={`/collections/${c.slug}`} className="group relative block aspect-[4/5] overflow-hidden bg-cream md:aspect-[5/4]">
-              {c.imageUrl && <Image src={c.imageUrl} alt={`${c.name} photo frames`} fill sizes="(min-width:768px) 33vw, 50vw" className="object-cover transition duration-700 group-hover:scale-105" />}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
-              <div className="absolute inset-x-0 bottom-6 text-center text-white">
-                <h3 className="h-display text-lg">{c.name}</h3>
-                <span className="mt-2 inline-block border-b border-white/70 pb-0.5 text-[11px] uppercase tracking-[0.2em]">Shop now</span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* HOW IT WORKS */}
-      <section className="bg-cream py-20" aria-labelledby="how">
-        <div className="mx-auto max-w-7xl px-4 md:px-8">
-          <SectionHeading id="how" eyebrow="Simple & personal" title="How it works" />
-          <ol className="grid gap-10 md:grid-cols-4">
-            {STEPS.map(({ icon: Icon, title, text }, i) => (
-              <li key={title} className="text-center">
-                <div className="relative mx-auto grid h-16 w-16 place-items-center rounded-full border border-ink/20 bg-white">
-                  <Icon size={24} strokeWidth={1.4} />
-                  <span className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-blush-deep text-[11px] text-white" aria-hidden>{i + 1}</span>
-                </div>
-                <h3 className="mt-5 text-xs uppercase tracking-[0.2em]">{title}</h3>
-                <p className="mx-auto mt-3 max-w-[240px] text-sm leading-relaxed text-neutral-600">{text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* NEW ARRIVALS */}
-      <section className="mx-auto max-w-7xl px-4 py-20 md:px-8">
-        <SectionHeading eyebrow="Just landed" title="New Arrivals" href="/collections/new-arrivals" />
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
-          {arrivals.map((p) => <ProductCard key={p.id} p={p} />)}
-        </div>
-      </section>
-
-      {/* SPECIAL OFFERS */}
-      <section className="bg-blush-soft py-20">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 md:grid-cols-5 md:px-8">
-          <div className="relative min-h-[420px] overflow-hidden md:col-span-2">
-            <Image src="/placeholders/offer.svg" alt="Special offers on photo frames" fill sizes="(min-width:768px) 40vw, 100vw" className="object-cover" />
-            <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center text-white">
-              <Heart className="h-6 w-6" />
-              <p className="mt-4 text-[11px] uppercase tracking-[0.4em]">Limited time</p>
-              <h2 className="mt-3 text-5xl font-semibold">Special Offers</h2>
-              <p className="mt-3 text-sm opacity-90">Up to 25% off selected frames & prints</p>
-              <Link href="/collections/special-offers" className="mt-8 inline-flex border border-white px-8 py-3.5 text-xs uppercase tracking-[0.2em] transition hover:bg-white hover:text-ink">Shop the offers</Link>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:col-span-3">
-            {offers.map((p) => <ProductCard key={p.id} p={p} />)}
-          </div>
-        </div>
-      </section>
-
-      {/* WALL ART */}
-      <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-20 md:grid-cols-4 md:px-8">
-        <div className="md:pr-6">
-          <p className="eyebrow">Ready to hang</p>
-          <h2 className="mt-3 h-display text-2xl">Wall Art</h2>
-          <p className="mt-4 text-sm leading-relaxed text-neutral-600">Calm botanicals, warm abstracts and Sri Lankan landscapes — framed and ready for your walls. No photos needed.</p>
-          <Link href="/collections/wall-art" className="btn-outline mt-6">Explore wall art</Link>
-        </div>
-        <div className="grid grid-cols-2 gap-4 md:col-span-3 md:grid-cols-3">
-          {wallArt.map((p, i) => <ProductCard key={p.id} p={p} className={i === 2 ? "hidden md:block" : ""} />)}
-        </div>
-      </section>
-
-      {/* GIFT FINDER: the owner's visible occasions, so a link can't outlive a renamed or hidden one */}
-      {giftOccasions.length > 0 && <section className="border-y bg-white py-16 text-center">
-        <p className="eyebrow">Not sure what to pick?</p>
-        <h2 className="mt-3 text-3xl font-semibold md:text-4xl">What are you celebrating?</h2>
-        <div className="mx-auto mt-8 flex max-w-3xl flex-wrap justify-center gap-3 px-4">
-          {giftOccasions.map((c) => (
-            <Link key={c.id} href={`/collections/${c.slug}`} className="border border-neutral-400 px-6 py-3 text-sm transition hover:border-ink hover:bg-ink hover:text-white">{c.name}</Link>
-          ))}
-        </div>
-        <p className="mt-6 text-xs text-neutral-500">Gift wrapping and a handwritten card available at checkout.</p>
-      </section>}
-
-      {/* BRAND STORY */}
-      <section className="mx-auto max-w-3xl px-6 py-24 text-center">
-        <p className="eyebrow">Our story</p>
-        <h2 className="mt-4 text-3xl font-semibold leading-snug md:text-4xl">“The place of secret hearts” — where the photos on your phone become the memories on your wall.</h2>
-        <p className="mt-6 text-sm leading-relaxed text-neutral-600">Secret Life is a Sri Lankan studio that edits, prints and hand-frames your most precious moments. Every frame is checked by a real designer and approved by you before it&apos;s printed.</p>
-      </section>
-
-      {/* PROMISE STRIP */}
-      <section className="border-y" aria-label="Our promise">
-        <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-px bg-neutral-200 text-center md:grid-cols-4">
-          {["Free digital proof", "Premium archival prints", "Island-wide delivery", "Secure card payments"].map((t) => (
-            <li key={t} className="bg-white px-2 py-8 text-[11px] uppercase tracking-[0.25em]">{t}</li>
-          ))}
-        </ul>
-      </section>
+      {/* It never leads to an empty page: it waits for a new product or a live discount. */}
+      {popup && promoted.length > 0 && <PromoPopup popup={popup} products={promoted.map(({ id, slug, name, images, discountPct }) => ({ id, slug, name, discountPct, imageUrl: images[0]?.url ?? null }))} />}
+      <BannerCarousel banners={banners.length > 0 ? banners : BANNERS} />
+      <Intro />
+      {occasions.length > 0 && <CategoryTiles id="occasions" eyebrow="Shop the collections" title="Shop by occasion" categories={occasions} className="pb-4 pt-4 md:pb-10 md:pt-8" />}
+      {newArrivals.length > 0 && <NewArrivals products={newArrivals} />}
+      <HowItWorks />
+      {wallArt.length > 0 && <CategoryTiles id="wall-art" eyebrow="Ready to hang" title="Shop wall art" categories={wallArt} className="pt-16 md:pt-28" />}
+      {topOffer && <Offers offer={topOffer} content={offer} />}
+      <CustomerReviews reviews={reviews} />
+      <OurStory />
+      <Promises />
     </>
+  );
+}
+
+function Intro() {
+  return (
+    <section className="px-5 pb-10 pt-14 text-center md:pb-12 md:pt-24">
+      <p className="eyebrow"><span className="hidden sm:inline">Personalised </span>photo frames & wall art</p>
+      <h1 className="mx-auto mt-5 max-w-[820px] font-serif text-[42px] font-normal italic leading-[1.08] tracking-[-0.01em] md:text-[64px]">Your moments, beautifully framed</h1>
+      <p className="mx-auto mt-6 max-w-[560px] leading-[1.75] text-stone">Birthdays, anniversaries, graduations and weddings. Send us your photos and we&apos;ll edit, print and frame them into a gift they&apos;ll keep forever.</p>
+      <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row sm:gap-4 md:mt-10">
+        <Link href="/collections/personalised" className="btn-primary md:px-10 md:tracking-[0.26em]">Create your frame</Link>
+        <Link href="/collections/wall-art" className="btn-outline md:px-10 md:tracking-[0.26em]">Shop wall art</Link>
+      </div>
+    </section>
+  );
+}
+
+function OurStory() {
+  return (
+    <section aria-labelledby="story" className="px-5 py-16 text-center md:py-28">
+      <p className="eyebrow">Our story</p>
+      <h2 id="story" className="h-display mx-auto mt-5 max-w-[900px] text-[34px] md:text-[52px]">“The place of secret hearts” — where the photos on your phone become the memories on your wall.</h2>
+      <p className="mx-auto mt-6 max-w-[680px] leading-[1.75] text-stone">Secret Life is a Sri Lankan studio that edits, prints and hand-frames your most precious moments. Every frame is checked by a real designer and approved by you before it&apos;s printed.</p>
+    </section>
+  );
+}
+
+function Promises() {
+  return (
+    <section aria-label="Our promise" className="border-y border-line bg-paper">
+      <ul className="mx-auto grid max-w-7xl divide-y divide-line text-center md:grid-cols-3 md:divide-x md:divide-y-0">
+        {PROMISES.map((text) => <li key={text} className="px-4 py-5 text-[11px] uppercase tracking-[0.18em] md:py-10 md:text-xs">{text}</li>)}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * One main category's subcategories for the home page: the featured ones, or all when none is
+ * featured. A category at /collections/wall-art stands for all wall art, so it isn't a tile beside its own parts.
+ */
+function homeTiles(categories: readonly CategoryDto[], type: CategoryType): readonly CategoryDto[] {
+  const all = categories.filter((c) => c.type === type);
+  const parts = all.filter((c) => c.slug !== "wall-art");
+  const tiles = parts.length > 0 ? parts : all;
+  const featured = tiles.filter((c) => c.featured);
+  return featured.length > 0 ? featured : tiles;
+}
+
+function CategoryTiles({ id, eyebrow, title, categories, className }: { id: string; eyebrow: string; title: string; categories: readonly CategoryDto[]; className: string }) {
+  return (
+    <section className={`wide ${className}`} aria-labelledby={id}>
+      <SectionHeading id={id} eyebrow={eyebrow} title={title} />
+      <div className="picture-grid gap-y-3 md:gap-y-6 xl:gap-y-[38px]">
+        {categories.map((c) => (
+          <Link key={c.id} href={`/collections/${c.slug}`} className="group relative grid aspect-[4/5] place-items-center overflow-hidden bg-sand text-ivory">
+            {c.imageUrl && <Image src={c.imageUrl} alt="" fill sizes="(min-width:1920px) 422px, (min-width:768px) 25vw, 50vw" className="object-cover transition duration-700 group-hover:scale-[1.03]" />}
+            {/* An even tint, and a shadow around the name, keep it readable on a pale picture. */}
+            <span aria-hidden className="absolute inset-0 bg-ink/35" />
+            <h3 className="relative px-2 text-center text-sm font-semibold uppercase tracking-[0.1em] [text-shadow:0_0_3px_rgb(30_27_25/0.7),0_0_16px_rgb(30_27_25/0.9)] md:text-lg lg:text-[22px] 2xl:text-[28px]">{c.name}</h3>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function NewArrivals({ products }: { products: readonly ProductCardDto[] }) {
+  return (
+    <section className="wide pb-16 pt-10 md:pb-24" aria-labelledby="arrivals">
+      <SectionHeading id="arrivals" eyebrow="Just landed" title="New arrivals" href="/collections/new-arrivals" />
+      <div className="picture-grid">
+        {products.map((p) => <ProductCard key={p.id} p={p} />)}
+      </div>
+    </section>
+  );
+}
+
+function HowItWorks() {
+  return (
+    <section className="mt-12 border-y border-line bg-paper md:mt-0" aria-labelledby="how">
+      <div className={`${container} py-16 md:py-[104px]`}>
+        <SectionHeading id="how" eyebrow="Simple & personal" title="How it works" />
+        <ol className="grid md:grid-cols-4 md:gap-10">
+          {STEPS.map(({ title, text }, i) => (
+            <li key={title} className="grid grid-cols-[56px_1fr] border-t border-brass py-5 md:block md:pb-0 md:pt-7">
+              <span aria-hidden className="font-serif text-[32px] leading-none text-burgundy md:text-[44px]">0{i + 1}</span>
+              <div className="md:mt-3.5">
+                <h3 className="text-xs font-medium uppercase tracking-[0.2em] md:text-[13px] md:tracking-[0.22em]">{title}</h3>
+                <p className="mt-2 text-sm leading-[1.7] text-stone md:mt-3.5 md:text-[15px]">{text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+/** Shown only while something is discounted. The owner's words and image; without them, the biggest live percentage and that product's photo. */
+function Offers({ offer, content }: { offer: NonNullable<HomeView["topOffer"]>; content: HomeContentDto["offer"] }) {
+  const image = content.imageUrl ? { url: content.imageUrl, alt: "" } : offer.image;
+  return (
+    <section className={`${container} py-16 md:py-28`} aria-labelledby="offers">
+      <div className="grid bg-ink text-ivory md:grid-cols-12">
+        <div className="relative min-h-[300px] bg-sand md:col-span-7 md:min-h-[520px]">
+          {image && <Image src={image.url} alt={image.alt} fill sizes="(min-width:1280px) 700px, (min-width:768px) 58vw, 100vw" className="object-cover" />}
+        </div>
+        <div className="flex flex-col items-start justify-center gap-5 px-7 py-11 md:col-span-5 md:px-10 md:py-[72px] lg:px-14">
+          {content.eyebrow && <p className="text-[11px] font-medium uppercase tracking-[0.4em] text-[#D9B9BE]">{content.eyebrow}</p>}
+          <h2 id="offers" className="h-display text-[44px] md:text-[52px]">{content.title}</h2>
+          <p className="leading-[1.7] text-line">{content.text || `Up to ${offer.discountPct}% off selected frames and prints, while the season lasts.`}</p>
+          <Link href="/collections/special-offers" className="mt-3 inline-flex border border-ivory px-9 py-4 text-xs font-medium uppercase tracking-[0.26em] transition hover:bg-ivory hover:text-ink">Shop the offers</Link>
+        </div>
+      </div>
+    </section>
   );
 }

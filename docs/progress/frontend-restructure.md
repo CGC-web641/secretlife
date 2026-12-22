@@ -143,3 +143,31 @@ UI code isn't in the coverage scope; the ui and e2e suites guard it instead.
 - `TODO(client)`: track `package-lock.json` in git?
 - Add Linux visual baselines when CI gets an e2e job.
 - Replace `features/catalog/data.ts` and `features/orders/data.ts` with service data as the catalog and orders modules land.
+
+## Storefront refresh (2026-12-19, ADR 0028)
+New palette, fonts, wordmark, header, footer and home page, applied to every storefront page. The header's search button now works: it opens a name search that leads to `/search`. Data reads, routes and the menu's category list are unchanged; the home view gained `topOffer` and lost the two product lists it no longer shows.
+
+## Client review fixes (2026-12-20, ADR 0029)
+- **Admin:** payment slips show on bank-transfer orders. Settings has a Home page section (special offers banner, customer feedback).
+- **Fixed:** saved social links read back as empty, because the stored `null`s failed their own schema. The WhatsApp number and social links were hard-coded in the footer and five pages.
+- **Storefront:** 4:5 occasion covers with the name on the picture, customer feedback, our story, new promise strip, pill newsletter field, `whatsapp` colour token.
+- No new routes, server actions, tables or dependencies.
+
+## Newsletter, marketing emails and top banners (2026-12-20, ADR 0030)
+- **Subscribe works:** double opt-in through Resend, unsubscribe links and one-click unsubscribe. Turnstile loads when someone uses the form; at most 30 sign-ups a day. New module `server/modules/marketing`, migration `0012`, job `campaign-emails`.
+- **Admin → Emails:** the owner writes, tests, sends and stops special-offer and new-arrival emails. The daily limit is in Settings → Notifications.
+- **Settings → Home page → Top banners:** upload one or many, describe, order, optional phone picture. The storefront shows them as a carousel with a thin tint and dots at the bottom right.
+- **Settings → Home page → Pop-up** (ADR 0031): new arrivals or special offers over the home page. It shows up to 9 products by itself, or the owner's picture, once per visitor until there is something new.
+
+## Categories and wall art stock (2026-12-21, ADR 0032)
+- **Home page:** a "Shop wall art" section between How it works and Special offers, in the same design as "Shop by occasion". The header shows Wall Art as one link.
+- **Admin → Categories** (was Occasions): two tables, Occasion and Wall Art, each with its own subcategories. The product form asks for the category, then its subcategories.
+- **Wall art stock:** the owner sets the quantity and the In stock / Sold out label separately. Sold-out products can be added to the cart but not checked out. Migration `0013_wall_art_stock`.
+- No new routes, server actions or dependencies. The demo seed has three wall art subcategories instead of one "Wall Art" category.
+
+## Orders take stock, and Ready to ship (2026-12-21, ADR 0033)
+- **Stock:** placing an order lowers the wall art quantity, and nobody can order more than is left. Cancelled and unpaid orders give it back. At 0 the shop shows "Sold out". Migration `0014_orders_take_stock`.
+- **Ready to ship:** a button on finished orders. The order moves to a new `ready_to_ship` stage and the customer is emailed that it goes to the courier within 2–3 days. New action `markOrderReadyAction`.
+
+## Centred card rows (2026-12-22)
+- A row of occasion, wall art or product cards that isn't full now sits in the middle instead of on the left. One change to `.picture-grid`, so it covers the home page, collections, search and related products. Card sizes are the same.

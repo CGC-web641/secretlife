@@ -37,6 +37,7 @@ export const orderStageEnum = pgEnum("order_stage", [
   "designing",
   "proof_sent",
   "production",
+  "ready_to_ship",
   "shipped",
   "cancelled",
 ]);
@@ -124,6 +125,8 @@ export const orderItems = pgTable(
     colourHex: text("colour_hex"),
     unitPriceCents: integer("unit_price_cents").notNull(),
     qty: integer("qty").notNull(),
+    /** Pieces taken from the product's stock: null = not counted, 0 = returned (ADR 0033). */
+    stockTaken: integer("stock_taken"),
     personalisation: jsonb("personalisation").$type<Record<string, string>>().notNull().default({}),
     instructions: text("instructions"),
     createdAt: createdAt(),
@@ -133,6 +136,7 @@ export const orderItems = pgTable(
     index("order_items_product_idx").on(t.productId),
     check("order_items_unit_price_positive", sql`${t.unitPriceCents} > 0`),
     check("order_items_qty_range", sql`${t.qty} between 1 and 10`),
+    check("order_items_stock_taken_range", sql`${t.stockTaken} is null or ${t.stockTaken} between 0 and ${t.qty}`),
     check("order_items_colour_hex_format", sql`${t.colourHex} is null or ${t.colourHex} ~ '^#[0-9a-fA-F]{6}$'`),
     check("order_items_instructions_length", sql`${t.instructions} is null or char_length(${t.instructions}) <= 500`),
     check("order_items_personalisation_is_object", sql`jsonb_typeof(${t.personalisation}) = 'object'`),

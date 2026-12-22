@@ -5,18 +5,31 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: "#111111",
-        // DEFAULT is the brand coral (hearts, bars, accents). "deep" is used for text and for badges with white text (passes WCAG AA).
+        // Storefront palette (homepage refresh, ADR 0028). Text pairs pass WCAG AA:
+        // ink, stone and burgundy on ivory or paper; ivory, paper and brass on ink.
+        ivory: "#F6F1EA", // page background
+        paper: "#FBF8F4", // header, cards, panels and fields
+        ink: "#1E1B19",
+        stone: { DEFAULT: "#6B625B", 450: "#6B625B" }, // secondary text
+        burgundy: "#7A2B36", // eyebrows, offers, errors
+        brass: "#A8875A", // hairline accents; as text only on ink
+        line: "#E2D8CC", // borders
+        sand: "#EAE1D6", // empty picture slots
+        whatsapp: "#25D366", // WhatsApp's own green: the chat button only
+        // Admin panel accents and status colours.
         blush: { DEFAULT: "#E8505B", soft: "#FBE9EA", deep: "#B8323E" },
-        sage: { DEFAULT: "#7FA86A", soft: "#EEF4EA", deep: "#4A7239" }, // DEFAULT is the brand sage; "deep" is for text (WCAG AA on white, cream and sage-soft)
+        sage: { DEFAULT: "#7FA86A", soft: "#EEF4EA", deep: "#4A7239" }, // "deep" is for text
         cream: "#F7F4F0",
-        stone: { 450: "#6B6661" }, // eyebrow text, 4.5:1+ on white and cream
       },
+      borderColor: { DEFAULT: "#E2D8CC" },
       fontFamily: {
-        // Montserrat everywhere. `serif` (Cormorant italic) is only for the home hero heading.
+        // The only two typefaces: Montserrat for text, Cormorant Garamond for headings and names.
         sans: ["var(--font-montserrat)", "system-ui", "sans-serif"],
         serif: ["var(--font-cormorant)", "Georgia", "serif"],
       },
+      // The home banners' active dot: the ring fills for 6 seconds, then the next slide shows.
+      keyframes: { "slide-progress": { from: { strokeDashoffset: "1" }, to: { strokeDashoffset: "0" } }, "popup-in": { from: { opacity: "0", transform: "translateY(12px)" } } },
+      animation: { "slide-progress": "slide-progress 6s linear forwards", "popup-in": "popup-in 300ms ease-out" },
       letterSpacing: { widest2: "0.25em" },
     },
   },

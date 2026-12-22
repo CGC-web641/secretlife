@@ -38,15 +38,15 @@ export function BankSlipUpload({ orderNumber, orderId, submitSlip, uploader = st
   };
 
   return (
-    <section aria-labelledby={`${id}-title`} className="border border-neutral-200 p-5">
+    <section aria-labelledby={`${id}-title`} className="border border-line p-5">
       <h2 id={`${id}-title`} className="eyebrow">Bank transfer slip</h2>
-      <p className="mt-2 text-sm text-neutral-700">Paid by bank transfer? Upload a photo or PDF of your slip so we can confirm your payment.</p>
+      <p className="mt-2 text-sm text-stone">Paid by bank transfer? Upload a photo or PDF of your slip so we can confirm your payment.</p>
       <label htmlFor={id} className={`btn-primary mt-4 inline-flex cursor-pointer items-center gap-2 ${state.busy ? "pointer-events-none opacity-50" : ""}`}>
         <Upload size={15} aria-hidden /> {state.busy ? "Uploading…" : "Upload payment slip"}
       </label>
       <input id={id} type="file" accept={ACCEPT} className="sr-only" disabled={state.busy}
         onChange={(e) => { void send(e.target.files?.[0]); e.target.value = ""; }} />
-      <p aria-live="polite" role={state.error ? "alert" : undefined} className={`mt-2 text-sm ${state.error ? "text-blush-deep" : "text-neutral-700"}`}>{state.message}</p>
+      <p aria-live="polite" role={state.error ? "alert" : undefined} className={`mt-2 text-sm ${state.error ? "text-burgundy" : "text-stone"}`}>{state.message}</p>
     </section>
   );
 }

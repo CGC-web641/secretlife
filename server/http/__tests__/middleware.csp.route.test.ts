@@ -62,19 +62,20 @@ describe("route classes", () => {
     for (const path of ["/checkout", "/admin/orders", "/account/orders/SL1", "/proof/tok", "/products/classic-frame"]) {
       expect({ path, connect: directive(cspOf(await get(path)), "connect-src") }).toEqual({ path, connect: `connect-src 'self' ${R2}` });
     }
-    for (const path of ["/", "/collections/birthday", "/pages/shipping", "/login", "/admin/login"]) {
+    for (const path of ["/", "/search", "/collections/birthday", "/pages/shipping", "/login", "/admin/login"]) {
       expect({ path, csp: cspOf(await get(path)) }).toEqual({ path, csp: expect.not.stringContaining("r2.cloudflarestorage") });
     }
   });
 
-  it("allows Turnstile only on the sign-in and sign-up forms", async () => {
-    for (const path of ["/login", "/register", "/forgot-password", "/reset-password", "/verify-email", "/admin/login", "/admin/forgot-password"]) {
+  it("allows Turnstile only on the sign-in forms and pages with the shop footer (newsletter form, ADR 0030)", async () => {
+    const footerPages = ["/", "/search", "/collections/birthday", "/pages/shipping", "/products/classic-frame", "/account", "/proof/tok", "/newsletter/confirm/tok"];
+    for (const path of ["/login", "/register", "/forgot-password", "/reset-password", "/verify-email", "/admin/login", "/admin/forgot-password", ...footerPages]) {
       const csp = cspOf(await get(path));
       expect({ path, script: directive(csp, "script-src"), frame: directive(csp, "frame-src") }).toEqual({
         path, script: expect.stringContaining(TURNSTILE), frame: `frame-src ${TURNSTILE}`,
       });
     }
-    for (const path of ["/", "/checkout", "/admin/orders", "/account"]) {
+    for (const path of ["/checkout", "/checkout/success", "/admin/orders", "/api/health", "/unknown"]) {
       expect({ path, csp: cspOf(await get(path)) }).toEqual({ path, csp: expect.not.stringContaining("challenges.cloudflare.com") });
     }
   });
@@ -86,7 +87,7 @@ describe("route classes", () => {
     // Static/ISR pages can't carry a per-request nonce (ADR 0022).
     for (const path of ["/", "/products/classic-frame", "/collections/birthday"]) {
       const response = await get(path);
-      expect(directive(cspOf(response), "script-src")).toBe("script-src 'self' 'unsafe-inline'");
+      expect(directive(cspOf(response), "script-src")).toBe(`script-src 'self' 'unsafe-inline' ${TURNSTILE}`);
       expect(response.headers.get("x-middleware-request-x-nonce")).toBeNull();
     }
   });
@@ -200,7 +201,8 @@ describe("global headers (next.config.mjs)", () => {
     const config = (await import("@/next.config.mjs")).default;
     expect(config.poweredByHeader).toBe(false);
     expect(config.images?.dangerouslyAllowSVG).toBeUndefined();
-    expect(config.images?.remotePatterns).toEqual([]);
+    // One exact host, no wildcards: the public catalogue bucket (ADR 0025).
+    expect(config.images?.remotePatterns).toEqual([{ protocol: "https", hostname: "images.secretlife.lk" }]);
     expect(config.experimental?.serverActions).toEqual({ allowedOrigins: ["www.secretlife.lk", "staging.secretlife.lk"], bodySizeLimit: "1mb" });
   });
 });

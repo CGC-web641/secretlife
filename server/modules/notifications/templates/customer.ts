@@ -95,6 +95,16 @@ export function proofReminderEmail(v: CustomerView): RenderedEmail {
   ]);
 }
 
+export function orderReadyEmail(v: CustomerView): RenderedEmail {
+  return renderEmail(`Your order #${v.order.number} is ready`, [
+    { kind: "heading", text: "Your order is ready" },
+    { kind: "p", text: `Good news, ${firstName(v.order)}! Order #${v.order.number} is done. It will be handed to our courier within the next 2–3 days.` },
+    ...summary(v.order),
+    { kind: "p", text: "If you have a question about your delivery, just reply to this email." },
+    { kind: "button", label: "View your order", href: orderLink(v) },
+  ]);
+}
+
 export function orderShippedEmail(v: CustomerView): RenderedEmail {
   const shipment = v.order.shipment;
   const tracking: Block[] = shipment

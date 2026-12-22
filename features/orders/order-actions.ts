@@ -31,6 +31,7 @@ export interface OrderActionSet {
   recordChanges(input: RecordChangesInput): Promise<ActionResult<StageChangeDto>>;
   recordApproval(input: RecordApprovalInput): Promise<ActionResult<StageChangeDto>>;
   toggleCheck(input: ProductionCheckInput): Promise<ActionResult<{ readonly orderId: string; readonly step: ProductionStep; readonly done: boolean }>>;
+  markReady(input: OrderIdInput): Promise<ActionResult<StageChangeDto>>;
   ship(input: ShipInput): Promise<ActionResult<StageChangeDto>>;
   cancel(input: CancelOrderInput): Promise<ActionResult<CancelResultDto>>;
   addNote(input: InternalNoteInput): Promise<ActionResult<OrderTimelineEntryDto>>;

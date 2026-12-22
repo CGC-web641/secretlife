@@ -14,6 +14,7 @@ import {
   uploads,
 } from "@/server/db/schema";
 import type { CatalogReadRepository, CategoryRecord, ImageRef, ProductCardRecord, ProductDetailRecord, ProductRecord, SlugEntity } from "../ports";
+import { isSoldOut } from "../domain/stock";
 import { toCategoryRecord, toProductRecord } from "./rows";
 
 function groupBy<T, V>(rows: readonly T[], key: (row: T) => string, value: (row: T) => V): Map<string, V[]> {
@@ -50,7 +51,7 @@ export class DrizzleCatalogReadRepository implements CatalogReadRepository {
     ]);
     return rows.map((r) => ({
       id: r.id, slug: r.slug, name: r.name, kind: r.kind, photoSlots: r.photoSlots, isNew: r.isNew,
-      discountPct: r.discountPct, discountEndsAt: r.discountEndsAt, sort: r.sort, createdAt: r.createdAt,
+      discountPct: r.discountPct, discountEndsAt: r.discountEndsAt, soldOut: isSoldOut(r), sort: r.sort, createdAt: r.createdAt,
       images: (images.get(r.id) ?? []).slice(0, 2),
       categoryIds: cats.get(r.id) ?? [],
       fromPriceCents: prices.get(r.id) ?? null,

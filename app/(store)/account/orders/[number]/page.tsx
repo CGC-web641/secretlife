@@ -7,7 +7,7 @@ import { loadOrderForCustomer } from "@/server/http/checkout-page";
 import { loadOrderPortal } from "@/server/http/order-portal";
 import { requireCustomerPage } from "@/server/http/next-customer";
 import { OrderNumberInput } from "@/server/modules/orders";
-import { WHATSAPP_URL } from "@/lib/site";
+import { shopWhatsappUrl } from "@/server/http/seo-pages";
 import { submitBankSlipAction } from "@/app/(store)/account/actions";
 
 export const metadata: Metadata = { title: "Order details", robots: { index: false, follow: false } };
@@ -28,12 +28,12 @@ export default async function MyOrderPage({ params }: Props) {
     : null;
   return (
     <div className="space-y-6">
-      <Link href="/account/orders" className="text-xs uppercase tracking-[0.2em] text-neutral-700 hover:text-ink">← My orders</Link>
-      <h1 className="h-display text-2xl">Order #{order.number}</h1>
+      <Link href="/account/orders" className="text-xs uppercase tracking-[0.2em] text-stone hover:text-ink">← My orders</Link>
+      <h1 className="h-display text-4xl">Order #{order.number}</h1>
       {slipOrderId && <BankSlipUpload orderNumber={order.number} orderId={slipOrderId} submitSlip={submitBankSlipAction} />}
       <OrderDetail
         order={order}
-        whatsappUrl={WHATSAPP_URL}
+        whatsappUrl={await shopWhatsappUrl()}
         proof={proof && { href: `/account/orders/${order.number}/proof`, waiting: proof.canDecide, version: proof.version }}
         refunds={refunds}
         receiptHref={`/account/orders/${order.number}/receipt`}

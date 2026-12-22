@@ -90,9 +90,9 @@ describe("message catalogue", () => {
     expect(messages.accountEmailChanged.definition.recipients({ appUrl: "https://x", to: "old@example.com" }, ENV)).toEqual(["old@example.com"]);
   });
 
-  it("exempts payments, order received and account security from quiet hours, and only those customer messages", () => {
+  it("exempts payments, order received, account security and the newsletter confirmation from quiet hours, and only those customer messages", () => {
     const urgent = MESSAGE_CATALOG.types().filter((t) => MESSAGE_CATALOG.get(t)?.audience === "customer" && MESSAGE_CATALOG.get(t)?.urgent).sort();
-    expect(urgent).toEqual(["account.email_changed", "account.password_changed", "order.received", "payment.failed", "payment.refunded", "payment.succeeded"]);
+    expect(urgent).toEqual(["account.email_changed", "account.password_changed", "newsletter.confirm", "order.received", "payment.failed", "payment.refunded", "payment.succeeded"]);
   });
 
   it("redacts the secrets it carries", () => {

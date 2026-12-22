@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { outboxTokenContext } from "@/server/lib/outbox/outbox";
-import { emailChangedEmail, passwordChangedEmail } from "../templates/account";
+import { emailChangedEmail, newsletterConfirmEmail, passwordChangedEmail } from "../templates/account";
 import { alertEmail, deadlineDigestEmail, proofDecidedEmail, settlementSummaryEmail, slipSubmittedEmail, staffInviteEmail, staffPasswordResetEmail } from "../templates/staff";
 import { defineMessage, type MessageEnv, type RecipientEnv } from "./definition";
 import { OrderRef } from "./customer-messages";
@@ -71,6 +71,14 @@ export const accountPasswordChanged = defineMessage({
     return customer && { appUrl: env.appUrl, to: customer.email, firstName: customer.fullName.split(/\s+/)[0] ?? customer.fullName };
   },
   recipients: (v) => [v.to], render: passwordChangedEmail,
+});
+
+/** The person is waiting for it after pressing Subscribe, so it goes at once. Null once confirmed. */
+export const newsletterConfirm = defineMessage({
+  type: "newsletter.confirm", audience: "customer", urgent: true,
+  payload: z.object({ subscriberId: z.uuid() }),
+  load: (p, env) => env.newsletter.confirmation(env.db, p.subscriberId),
+  recipients: (v) => [v.email], render: newsletterConfirmEmail,
 });
 
 /** Owner alerts: a short fact and an admin link, no personal data beyond the order number. */
@@ -150,7 +158,7 @@ export const settlementSummary = defineMessage({
 });
 
 export const OTHER_MESSAGES = [
-  slipSubmitted, proofApproved, proofChangesRequested, adminInvite, adminPasswordReset, accountEmailChanged, accountPasswordChanged,
+  slipSubmitted, proofApproved, proofChangesRequested, adminInvite, adminPasswordReset, accountEmailChanged, accountPasswordChanged, newsletterConfirm,
   loginFailuresAlert, paymentReviewAlert, extraRevisionAlert, outboxDeadAlert, deadlineDigest, settlementSummary,
   cspNewDirectiveAlert, floodAlert, otpSpikeAlert,
 ] as const;

@@ -29,7 +29,7 @@ export function sizeOffers(product: ProductDto): SizeOffer[] {
     const price = unitPrice(size.priceCents, surcharge, product.discountPct).price;
     return {
       sizeId: size.id, label: size.label, dims: sizeDims(size),
-      regularCents: regular, priceCents: price, onSale: price < regular, available: product.available,
+      regularCents: regular, priceCents: price, onSale: price < regular, available: product.available && !product.stock?.soldOut,
     };
   });
 }

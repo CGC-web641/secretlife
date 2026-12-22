@@ -65,6 +65,10 @@ export const products = pgTable(
     discountPct: integer("discount_pct"),
     discountEndsAt: timestamptz("discount_ends_at"),
     isNew: boolean("is_new").notNull().default(false),
+    /** Pieces the owner says are ready to sell (wall art only); null = not counted. Orders reduce it (ADR 0033). */
+    stockQuantity: integer("stock_quantity"),
+    /** Set by the owner, whatever the quantity says (ADR 0032). Blocks checkout. */
+    soldOut: boolean("sold_out").notNull().default(false),
     status: productStatusEnum("status").notNull().default("draft"),
     seoTitle: text("seo_title"),
     seoDescription: text("seo_description"),
@@ -83,6 +87,8 @@ export const products = pgTable(
     ),
     check("products_discount_range", sql`${t.discountPct} is null or ${t.discountPct} between 1 and 90`),
     check("products_discount_end_needs_discount", sql`${t.discountEndsAt} is null or ${t.discountPct} is not null`),
+    check("products_stock_quantity_non_negative", sql`${t.stockQuantity} is null or ${t.stockQuantity} >= 0`),
+    check("products_stock_wall_art_only", sql`${t.kind} = 'wall_art' or (${t.stockQuantity} is null and not ${t.soldOut})`),
     check("products_included_is_array", sql`jsonb_typeof(${t.included}) = 'array'`),
   ],
 );

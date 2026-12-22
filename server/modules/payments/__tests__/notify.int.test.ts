@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { wireServices } from "@/server/container";
 import { InternalError } from "@/server/lib/errors";
-import type { Outbox } from "@/server/lib/outbox/outbox";
+import type { BulkOutbox, Outbox } from "@/server/lib/outbox/outbox";
 import { createTestPorts, testRequestContext } from "@/tests/setup/test-container";
 import { createTestDb, type TestDb } from "@/tests/setup/test-db";
 import { createPaymentsHarness, signedNotify, type PaymentsHarness } from "./payments-harness";
@@ -228,7 +228,8 @@ describe("notify: minimal bodies", () => {
 describe("notify: infrastructure failure", () => {
   it("throws (the route answers 500) and writes nothing, so PayHere's retry starts clean", async () => {
     const { order, attempt } = await h.cardOrder();
-    const failingOutbox: Outbox = { enqueue: async () => { throw new InternalError("outbox down"); } };
+    const fail = async () => { throw new InternalError("outbox down"); };
+    const failingOutbox: Outbox & BulkOutbox = { enqueue: fail, enqueueMany: fail };
     const services = wireServices({ ...createTestPorts(testDb.db), outbox: failingOutbox });
     await expect(services.payments.notify.handle(testRequestContext({ type: "payhere" }), report(attempt, "2"))).rejects.toThrow("outbox down");
     expect(await h.events()).toHaveLength(0);

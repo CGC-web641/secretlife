@@ -17,6 +17,7 @@ import { CURRENT_TERMS } from "@/shared/legal/terms-versions";
 import { createOrderSchemaAt, type CreateOrderData, type CreateOrderResultDto, type PaymentMethod } from "@/shared/schemas/checkout";
 import { buildOrderItems, itemsSummary, orderTotals } from "./domain/order-builder";
 import type { PaymentMethodHandler, PaymentMethodRegistry } from "./domain/payment-methods";
+import { withStockTaken } from "./domain/stock-lines";
 import type {
   CheckoutAddressBook,
   CheckoutCatalog,
@@ -26,6 +27,7 @@ import type {
   CheckoutQuotes,
   CheckoutSettings,
   CheckoutSettingsSource,
+  CheckoutStock,
   PlacedOrder,
 } from "./ports";
 
@@ -52,6 +54,7 @@ export interface CreateOrderDeps {
   readonly guard: CustomerGuardPort;
   readonly orders: CheckoutOrderStore;
   readonly catalog: CheckoutCatalog;
+  readonly stock: CheckoutStock;
   readonly settings: CheckoutSettingsSource;
   readonly quotes: CheckoutQuotes;
   readonly photos: CheckoutPhotos;
@@ -80,10 +83,10 @@ export class CreateOrderService {
 
   /**
    * Places an order for the signed-in, verified customer. Prices come from the pricing module
-   * inside the transaction; photos move from the cart to the order; the payment method decides
-   * what happens next. The same idempotency key returns the same order without repeating anything.
+   * inside the transaction; photos move from the cart to the order; wall art comes off the stock;
+   * the payment method decides what happens next. The same idempotency key returns the same order without repeating anything.
    * @throws UnauthorizedError / ForbiddenError (not signed in / email not verified),
-   *   ValidationError (input, cart, photos, method, terms), RateLimitedError, ConflictError
+   *   ValidationError (input, cart, photos, stock, method, terms), RateLimitedError, ConflictError
    *   (the key belongs to someone else's order).
    */
   async createOrder(rc: RequestContext, raw: unknown, cart: CartSession): Promise<CreateOrderResultDto> {
@@ -144,7 +147,8 @@ export class CreateOrderService {
     const snapshot = await this.d.catalog.snapshot(tx, {
       productIds: input.items.map((i) => i.productId), sizeIds: input.items.map((i) => i.sizeId), colourIds: input.items.map((i) => i.colourId),
     });
-    const items = buildOrderItems(input.items, quote, snapshot, () => this.d.random.uuid());
+    const wanted = buildOrderItems(input.items, quote, snapshot, () => this.d.random.uuid());
+    const items = withStockTaken(wanted, await this.d.stock.takeUpTo(tx, wanted));
     const orderId = this.d.random.uuid();
     const totals = orderTotals(quote);
     const { number } = await this.d.orders.insertOrder(tx, {

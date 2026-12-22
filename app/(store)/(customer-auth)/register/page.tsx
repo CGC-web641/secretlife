@@ -16,7 +16,7 @@ export default async function RegisterPage({ searchParams }: Props) {
   if (await currentCustomer()) redirect(returnTo);
   return (
     <>
-      <h1 className="h-display mb-8 text-center text-2xl">Create an account</h1>
+      <h1 className="h-display mb-8 text-center text-4xl">Create an account</h1>
       <AuthTabs active="register" returnTo={returnTo} />
       <RegisterForm action={registerAction} returnTo={returnTo} marketingText={CURRENT_MARKETING_CONSENT.text} humanCheck={await humanCheckConfig()} />
     </>

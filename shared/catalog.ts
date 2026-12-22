@@ -3,7 +3,12 @@
 
 export type ProductKind = "personalised" | "wall_art";
 export type ProductStatus = "active" | "draft" | "archived";
-export type CategoryType = "occasion" | "collection";
+/** The two main categories. `collection` is Wall Art: the stored name predates it (ADR 0032). */
+export const CATEGORY_TYPES = ["occasion", "collection"] as const;
+export type CategoryType = (typeof CATEGORY_TYPES)[number];
+export const CATEGORY_LABELS: Record<CategoryType, string> = { occasion: "Occasion", collection: "Wall Art" };
+/** The main category a product belongs to follows from what it is. */
+export const CATEGORY_OF_KIND: Record<ProductKind, CategoryType> = { personalised: "occasion", wall_art: "collection" };
 
 export const TEXT_FIELDS = ["names", "date", "message", "title"] as const;
 export type TextField = (typeof TEXT_FIELDS)[number];
@@ -77,6 +82,13 @@ export interface CategoryDto {
   readonly featured: boolean;
 }
 
+/** Wall art availability, as the owner set it. A sold-out product never says how many were entered. */
+export interface StockDto {
+  readonly soldOut: boolean;
+  /** Pieces available; null when sold out or not entered. */
+  readonly quantity: number | null;
+}
+
 /** What a product card needs. Only purchasable products (an active size) appear in lists. */
 export interface ProductCardDto {
   readonly id: string;
@@ -93,6 +105,7 @@ export interface ProductCardDto {
   readonly fromPriceCents: number;
   /** The same "From" price after the live discount (pricing engine). Equals `fromPriceCents` without one. */
   readonly fromSaleCents: number;
+  readonly soldOut: boolean;
   readonly categoryIds: readonly string[];
   readonly createdAt: string;
 }
@@ -124,6 +137,8 @@ export interface ProductDto {
   readonly colours: readonly FrameColourDto[];
   /** False when every size is inactive: the page still renders, without "Add to cart". */
   readonly available: boolean;
+  /** Null for personalised frames, which are made to order. Sold out still allows the cart, not checkout. */
+  readonly stock: StockDto | null;
   /** Lowest and highest unit price after the discount (pricing engine); null when not purchasable. */
   readonly priceRange: { readonly lowCents: number; readonly highCents: number } | null;
   readonly seoTitle: string | null;
@@ -194,6 +209,8 @@ export interface AdminProductDto {
   readonly isNew: boolean;
   readonly discountPct: number | null;
   readonly discountEndsAt: string | null;
+  readonly stockQuantity: number | null;
+  readonly soldOut: boolean;
   readonly seoTitle: string | null;
   readonly seoDescription: string | null;
   readonly categoryIds: readonly string[];

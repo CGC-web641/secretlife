@@ -47,11 +47,13 @@ export function StudioSection({ values, save }: Props) {
 }
 
 export function NotificationsSection({ values, save, alertEmailConfigured }: Props & { readonly alertEmailConfigured: boolean }) {
-  const { busy, notice, submit } = useSectionSave("notifications", save);
+  const { busy, errors, notice, submit } = useSectionSave("notifications", save);
   const [quiet, setQuiet] = useState(values.quiet_hours_enabled);
+  const [limit, setLimit] = useState(String(values.campaign_daily_limit));
   return (
-    <SectionCard id="notifications" title="Notifications" description="When customer emails go out, and where your alerts are sent." busy={busy} notice={notice} onSubmit={() => void submit({ quiet_hours_enabled: quiet })}>
+    <SectionCard id="notifications" title="Notifications" description="When customer emails go out, and where your alerts are sent." busy={busy} notice={notice} onSubmit={() => void submit({ quiet_hours_enabled: quiet, campaign_daily_limit: limit })}>
       <CheckField label="Quiet hours" hint="Hold customer emails sent between 10 pm and 7 am (Sri Lanka time) until 7 am. Payment and order-received emails always go at once." checked={quiet} onChange={setQuiet} />
+      <TextField label="Marketing emails per day" type="number" min={1} required value={limit} onChange={(e) => setLimit(e.target.value)} error={errors["campaign_daily_limit"]?.[0]} hint="Special-offer and new-arrival emails. Keep it well under your email provider's daily limit: sign-in codes and order emails use the same allowance." />
       <p className="text-sm">
         Owner alerts: <strong>{alertEmailConfigured ? "sent to the alert address set for this site" : "not set up"}</strong>.{" "}
         <span className="text-neutral-600">The alert address is part of the site&apos;s configuration (ADMIN_ALERT_EMAIL); ask your developer to change it.</span>

@@ -78,4 +78,21 @@ describe("validateCart", () => {
     for (let i = 0; i < 35; i++) await validate([line]);
     await expect(validate([line])).resolves.toBeDefined();
   });
+
+
+  it("reports a sold-out item, and a quantity above what is left", async () => {
+    const { product, size, colour } = await h.product({ kind: "wall_art", photoSlots: 0, textFields: [], name: "Sage Print", priceCents: 549_000, stockQuantity: 5, soldOut: true });
+    const line = { productId: product.id, sizeId: size.id, colourId: colour.id, qty: 1, photoUploadIds: [], shownUnitCents: 549_000 };
+    expect(await validate([line])).toEqual({ ok: false, lines: [{ index: 0, problems: [{ type: "sold_out" }] }] });
+    const stock = (stockQuantity: number | null) => testDb.db.update(products).set({ soldOut: false, stockQuantity }).where(eq(products.id, product.id));
+    await stock(0);
+    expect((await validate([line])).lines[0]?.problems).toEqual([{ type: "sold_out" }]);
+    await stock(3);
+    expect((await validate([{ ...line, qty: 3 }])).ok).toBe(true);
+    expect((await validate([{ ...line, qty: 4 }])).lines[0]?.problems).toEqual([{ type: "not_enough_stock", available: 3 }]);
+    // Lines of the same print share its stock.
+    expect((await validate([{ ...line, qty: 2 }, { ...line, qty: 2 }])).lines.map((l) => l.problems)).toEqual([[], [{ type: "not_enough_stock", available: 1 }]]);
+    await stock(null);
+    expect((await validate([{ ...line, qty: 10 }])).ok).toBe(true);
+  });
 });

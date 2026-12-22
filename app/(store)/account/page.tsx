@@ -12,8 +12,8 @@ export default async function AccountOverviewPage() {
   }));
   return (
     <div className="space-y-8">
-      <h1 className="h-display text-2xl">Hello, {profile.fullName.split(/\s+/)[0]}</h1>
-      {latest ? <OrderStatusCard order={latest} /> : <p className="text-sm text-neutral-700">You haven&apos;t placed an order yet.</p>}
+      <h1 className="h-display text-4xl">Hello, {profile.fullName.split(/\s+/)[0]}</h1>
+      {latest ? <OrderStatusCard order={latest} /> : <p className="text-sm text-stone">You haven&apos;t placed an order yet.</p>}
       <Link href="/collections/new-arrivals" className="btn-outline">Continue shopping</Link>
     </div>
   );

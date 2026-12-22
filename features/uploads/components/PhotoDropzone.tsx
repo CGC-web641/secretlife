@@ -75,21 +75,21 @@ export function PhotoDropzone({ index, photo, onChange, compact = false, label, 
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files[0]); }}
         onClick={() => empty && input.current?.click()}
-        className={`group relative aspect-[4/5] overflow-hidden border transition focus-within:ring-2 focus-within:ring-ink focus-within:ring-offset-2 ${!empty ? "border-neutral-200" : `cursor-pointer border-dashed ${drag ? "border-ink bg-cream" : "border-neutral-400 bg-white hover:border-ink"}`}`}
+        className={`group relative aspect-[4/5] overflow-hidden border transition focus-within:ring-2 focus-within:ring-ink focus-within:ring-offset-2 ${!empty ? "border-line" : `cursor-pointer border-dashed ${drag ? "border-ink bg-paper" : "border-stone bg-paper hover:border-ink"}`}`}
       >
         {busy ? <Uploading name={name} preview={state.preview} progress={state.progress} /> : photo ? (
           <>
             {isPdf(photo)
-              ? <div className="absolute inset-0 grid place-items-center bg-cream text-neutral-600"><FileText size={28} strokeWidth={1.5} aria-label={`${name}: ${photo.name}`} /></div>
+              ? <div className="absolute inset-0 grid place-items-center bg-paper text-stone"><FileText size={28} strokeWidth={1.5} aria-label={`${name}: ${photo.name}`} /></div>
               : <Image src={photo.url} alt={`${name}: ${photo.name}`} fill sizes="200px" className="object-cover" unoptimized />}
             {/* Always visible on touch screens; on desktop it appears on hover or keyboard focus. */}
             <div className="absolute inset-x-0 bottom-0 flex justify-center gap-2 bg-gradient-to-t from-black/60 to-transparent p-2 md:opacity-0 md:transition md:group-focus-within:opacity-100 md:group-hover:opacity-100">
-              <button type="button" onClick={() => input.current?.click()} className="grid h-9 w-9 place-items-center rounded-full bg-white" aria-label={`Replace ${lower}`}><RefreshCw size={15} /></button>
-              <button type="button" onClick={() => replace(null)} className="grid h-9 w-9 place-items-center rounded-full bg-white" aria-label={`Remove ${lower}`}><Trash2 size={15} /></button>
+              <button type="button" onClick={() => input.current?.click()} className="grid h-9 w-9 place-items-center rounded-full bg-paper" aria-label={`Replace ${lower}`}><RefreshCw size={15} /></button>
+              <button type="button" onClick={() => replace(null)} className="grid h-9 w-9 place-items-center rounded-full bg-paper" aria-label={`Remove ${lower}`}><Trash2 size={15} /></button>
             </div>
           </>
         ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-2 text-center text-neutral-600" aria-hidden>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-2 text-center text-stone" aria-hidden>
             <ImagePlus size={compact ? 18 : 24} strokeWidth={1.5} />
             <span className="text-[11px] uppercase tracking-[0.15em]">{name}</span>
             {!compact && <span className="text-[11px] normal-case">Drop or click to upload</span>}
@@ -124,12 +124,12 @@ function SlotStatus({ name, photo, state, onRetry }: { name: string; photo: Uplo
     <>
       <p className="sr-only" aria-live="polite">{announce}</p>
       {state.step === "failed" && (
-        <div role="alert" className="mt-1 text-[11px] text-blush-deep">
+        <div role="alert" className="mt-1 text-[11px] text-burgundy">
           <p>{state.message}</p>
           <button type="button" onClick={() => onRetry(state.file)} className="mt-1 inline-flex min-h-6 items-center gap-1 underline underline-offset-2"><RotateCcw size={11} /> Retry {name.toLowerCase()}</button>
         </div>
       )}
-      {photo && state.step !== "uploading" && <p className="mt-1 truncate text-[11px] text-neutral-600" title={photo.name}>{photo.name}</p>}
+      {photo && state.step !== "uploading" && <p className="mt-1 truncate text-[11px] text-stone" title={photo.name}>{photo.name}</p>}
       {photo?.lowResolution && state.step !== "uploading" && (
         <p className="mt-0.5 flex items-center gap-1 text-[11px] text-amber-800"><TriangleAlert size={11} className="shrink-0" /> Low resolution for this size, may print blurry</p>
       )}

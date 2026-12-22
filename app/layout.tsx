@@ -4,7 +4,7 @@ import { SITE_URL } from "@/lib/site";
 import { CartProvider } from "@/features/cart";
 import "./globals.css";
 
-// Self-hosted Montserrat, the site's only typeface (variable weight 100–900, Latin subset, SIL OFL).
+// Self-hosted Montserrat for text (variable weight 100–900, Latin subset, SIL OFL: fonts/LICENSES.txt).
 // No third-party request at runtime, which keeps LCP fast and sends no visitor data to a font CDN.
 const montserrat = localFont({
   src: [
@@ -14,8 +14,15 @@ const montserrat = localFont({
   variable: "--font-montserrat",
   display: "swap",
 });
-// The one exception: the home hero heading keeps the original Cormorant italic (`font-serif`).
-const cormorant = localFont({ src: "./fonts/Cormorant-400-italic.woff2", weight: "400", style: "italic", variable: "--font-cormorant", display: "swap" });
+// Cormorant Garamond for headings and product names (`font-serif`, `.h-display`); italic on the home heading.
+const cormorant = localFont({
+  src: [
+    { path: "./fonts/CormorantGaramond-normal.woff2", weight: "400 500", style: "normal" },
+    { path: "./fonts/CormorantGaramond-italic.woff2", weight: "400 500", style: "italic" },
+  ],
+  variable: "--font-cormorant",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -28,7 +35,7 @@ export const metadata: Metadata = {
   // No site-wide canonical here: child pages inherit it, which would point every page at the home page.
 };
 
-export const viewport: Viewport = { themeColor: "#111111" };
+export const viewport: Viewport = { themeColor: "#1E1B19" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

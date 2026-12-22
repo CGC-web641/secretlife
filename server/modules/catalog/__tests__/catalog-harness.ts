@@ -17,7 +17,7 @@ export const NOW = "2026-12-10T08:00:00.000Z";
 export function detailsOf(p: AdminProductDto): ProductDetailsInput {
   return {
     name: p.name, slug: p.slug, kind: p.kind, description: p.description, included: [...p.included], photoSlots: p.photoSlots,
-    textFields: [...p.textFields], isNew: p.isNew, discountPct: p.discountPct, discountEndsAt: p.discountEndsAt, seoTitle: p.seoTitle, seoDescription: p.seoDescription,
+    textFields: [...p.textFields], isNew: p.isNew, discountPct: p.discountPct, discountEndsAt: p.discountEndsAt, stockQuantity: p.stockQuantity, soldOut: p.soldOut, seoTitle: p.seoTitle, seoDescription: p.seoDescription,
   };
 }
 

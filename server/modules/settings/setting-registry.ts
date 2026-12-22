@@ -2,7 +2,7 @@ import "server-only";
 import type { DbOrTx } from "@/server/db/client";
 import { SECTION_KEYS, SETTING_KEYS, SETTING_SCHEMAS, type SettingKey, type SettingValue, type SettingsSection, type SettingsValues } from "@/shared/schemas/settings";
 import { BANK_DETAILS_DEFAULT, CHECKOUT_DEFAULTS, UNPAID_EXPIRY_DEFAULTS } from "./checkout-settings";
-import { NOTIFICATION_DEFAULTS } from "./notification-settings";
+import { CAMPAIGN_DAILY_LIMIT_DEFAULT, NOTIFICATION_DEFAULTS } from "./notification-settings";
 import { COURIERS_DEFAULT, FREE_REVISIONS_DEFAULT, PHOTO_RETENTION_DAYS_DEFAULT } from "./order-settings";
 import type { StoreSettingsRepository } from "./ports";
 import { DELIVERY_DEFAULTS } from "./store-options.service";
@@ -17,6 +17,11 @@ export const SETTING_DEFAULTS: { readonly [K in SettingKey]: SettingValue<K> } =
   whatsapp_number: NOTIFICATION_DEFAULTS.whatsappNumber,
   google_review_url: NOTIFICATION_DEFAULTS.googleReviewUrl,
   social_links: { instagram: null, facebook: null, tiktok: null, youtube: null },
+  hero_banners: [],
+  promo_popup: { enabled: false, kind: "new_arrivals", imageUploadId: null, alt: "", buttonLabel: "New arrivals", note: "" },
+  special_offer: { eyebrow: "Limited time", title: "Special offers", text: "", imageUploadId: null },
+  // Real feedback only, so there is none until the owner adds it (compliance rule: no invented reviews).
+  customer_reviews: [],
   bank_transfer_enabled: CHECKOUT_DEFAULTS.bankTransferEnabled,
   bank_transfer_details: { ...BANK_DETAILS_DEFAULT },
   delivery_fee_cents: DELIVERY_DEFAULTS.feeCents,
@@ -28,6 +33,7 @@ export const SETTING_DEFAULTS: { readonly [K in SettingKey]: SettingValue<K> } =
   couriers: [...COURIERS_DEFAULT],
   courier_tracking_urls: {},
   quiet_hours_enabled: NOTIFICATION_DEFAULTS.quietHoursEnabled,
+  campaign_daily_limit: CAMPAIGN_DAILY_LIMIT_DEFAULT,
   // Report-only until a week of clean CSP reports (SEC-3.1); the owner switches it on.
   csp_enforce: false,
 };

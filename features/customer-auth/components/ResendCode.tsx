@@ -34,7 +34,7 @@ export function ResendCode({ action, initialAvailableAt, humanCheck }: { action:
       {state?.ok && <p role="status">We&apos;ve sent a new code.</p>}
       <TurnstileWidget config={humanCheck} resetKey={state} />
       <button type="submit" disabled={pending || left > 0} aria-disabled={pending || left > 0}
-        className="min-h-10 underline underline-offset-4 disabled:cursor-not-allowed disabled:no-underline disabled:text-neutral-600">
+        className="min-h-10 underline underline-offset-4 disabled:cursor-not-allowed disabled:no-underline disabled:text-stone">
         {left > 0 ? `Send a new code in ${left}s` : "Send a new code"}
       </button>
     </form>

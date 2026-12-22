@@ -16,10 +16,10 @@ export default async function VerifyEmailPage({ searchParams }: Props) {
   const humanCheck = await humanCheckConfig();
   return (
     <>
-      <h1 className="h-display mb-6 text-center text-2xl">Confirm your email</h1>
+      <h1 className="h-display mb-6 text-center text-4xl">Confirm your email</h1>
       {pending ? (
         <div className="space-y-6">
-          <p className="text-center text-sm text-neutral-700">We&apos;ve sent a 6-digit code to <strong>{pending.maskedEmail}</strong>.</p>
+          <p className="text-center text-sm text-stone">We&apos;ve sent a 6-digit code to <strong>{pending.maskedEmail}</strong>.</p>
           <VerifyEmailForm action={verifyEmailAction} returnTo={returnTo} />
           <ResendCode action={resendVerifyCodeAction} initialAvailableAt={pending.resendAvailableAt} humanCheck={humanCheck} />
         </div>

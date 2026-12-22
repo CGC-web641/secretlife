@@ -30,6 +30,7 @@ describe("studio templates", () => {
   });
 
   it("sends tracking details once shipped", () => {
+    expect(decoded(staffWhatsappAction({ ...order, stage: "ready_to_ship" }).href)).toContain("#SL2051 is ready. It will be handed to our courier within the next 2–3 days.");
     const action = staffWhatsappAction({ ...order, stage: "shipped", shipment: { courier: "Koombiyo", tracking: "KB123456", trackingUrl: "https://k.test/KB123456" } });
     expect(action.label).toBe("WhatsApp tracking details");
     expect(decoded(action.href)).toContain("on its way with Koombiyo");

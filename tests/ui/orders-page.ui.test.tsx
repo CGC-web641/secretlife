@@ -29,7 +29,7 @@ function detail(c: OrderCardDto, overrides: Partial<StaffOrderDto> = {}): StaffO
     shipping: { address: "45/2, Temple Road", apartment: null, city: c.city, district: "Colombo", postalCode: "10250" },
     items: [{ id: "item-1", productName: "Classic Frame", kind: "personalised", sizeLabel: "A4", sizeDims: "8×12 in", colourName: "Black", qty: 1, unitPriceCents: 399_000, personalisation: {}, instructions: null,
       photos: [1, 2].map((slot) => ({ uploadId: `00000000-0000-4000-8000-00000000010${slot}`, slot, thumbUrl: `https://files.example/thumb-${slot}.webp`, fileName: `${c.number}_item1_photo${slot}.jpg` })) }],
-    addOns: [], giftMessage: null, proofChannel: "whatsapp",
+    bankSlips: null, addOns: [], giftMessage: null, proofChannel: "whatsapp",
     payment: { subtotalCents: 399_000, addonsCents: 0, shippingCents: 20_000, discountCents: 0, totalCents: c.totalCents },
     productionChecks: PRODUCTION_STEPS.map((step) => ({ step, done: false, doneAt: null })),
     shipment: null, cancelledReason: null, timeline: [], couriers: ["Koombiyo", "Domex"], ...overrides,
@@ -45,6 +45,7 @@ function fakeActions(order: StaffOrderDto, overrides: Partial<OrderActionSet> = 
     recordChanges: vi.fn(() => ok(moved)),
     recordApproval: vi.fn(() => ok({ ...moved, stage: "production" as const })),
     toggleCheck: vi.fn(({ step, done }) => ok({ orderId: order.id, step, done })),
+    markReady: vi.fn(() => ok({ ...moved, stage: "ready_to_ship" as const })),
     ship: vi.fn(() => ok({ ...moved, stage: "shipped" as const })),
     cancel: vi.fn(() => ok({ ...moved, stage: "cancelled" as const, refundSuggested: true })),
     addNote: vi.fn(({ text }) => ok({ id: "note-1", type: "note", at: "2026-12-10T05:00:00.000Z", actorType: "admin", text })),
@@ -110,13 +111,25 @@ describe("Admin orders board", () => {
     expect((await screen.findByRole("status")).textContent).toContain("refund it from the payment panel");
   });
 
+  it("marks an order ready after a confirmation that says the customer is emailed", async () => {
+    const user = userEvent.setup();
+    const actions = renderBoard(detail(card({ allowedNextStages: ["designing", "ready_to_ship"] })));
+    await openOrder(user);
+    await user.click(screen.getByRole("button", { name: "Ready to ship" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText(/handed to our courier within the next 2–3 days/)).toBeTruthy();
+    expect(actions.markReady).not.toHaveBeenCalled();
+    await user.click(dialog.getByRole("button", { name: "Mark as ready" }));
+    expect(actions.markReady).toHaveBeenCalledWith({ orderId: ID });
+  });
+
   it("keeps Mark as shipped disabled until every production step is ticked", async () => {
     const user = userEvent.setup();
     const actions = renderBoard(detail(card({ stage: "production", allowedNextStages: ["shipped", "cancelled"] })));
     await openOrder(user);
     const ship = () => screen.getByRole("button", { name: "Mark as shipped" });
     expect(ship()).toHaveProperty("disabled", true);
-    expect(screen.getByText("Tick every step to ship (0/4 done).")).toBeTruthy();
+    expect(screen.getByText("Tick every step to finish the order (0/4 done).")).toBeTruthy();
     for (const step of ["Printed", "Framed", "Quality checked"]) await user.click(screen.getByRole("checkbox", { name: step }));
     expect(ship()).toHaveProperty("disabled", true);
     await user.click(screen.getByRole("checkbox", { name: "Packed" }));
@@ -140,6 +153,32 @@ describe("Admin orders board", () => {
     await user.click(within(alert).getByRole("button", { name: "Refresh" }));
     await waitFor(() => expect(screen.queryByText(CONFLICT_TEXT)).toBeNull());
     expect(actions.list).toHaveBeenCalledWith({ stage: "new" });
+  });
+
+  it("shows a bank-transfer order's slip and opens it full screen", async () => {
+    const user = userEvent.setup();
+    const order = detail(card({ stage: "awaiting_payment", paymentMethod: "bank", paymentStatus: "pending" }), {
+      bankSlips: [{ uploadId: "00000000-0000-4000-8000-000000000201", sentAt: "2026-12-10T04:00:00.000Z", thumbUrl: "https://files.example/slip-thumb.webp" }],
+    });
+    const actions = renderBoard(order);
+    await openOrder(user);
+    await user.click(within(screen.getByRole("region", { name: "Payment slip" })).getByRole("button", { name: /View slip/ }));
+    expect(actions.mediaUrl).toHaveBeenCalledWith({ uploadId: "00000000-0000-4000-8000-000000000201", variant: "original" });
+    expect((await screen.findByRole("dialog", { name: "Payment slip SL2051_slip.jpg" })).querySelector("img")?.getAttribute("src")).toBe("https://files.example/original.jpg");
+  });
+
+  it("says when a bank-transfer customer hasn't sent a slip", async () => {
+    const user = userEvent.setup();
+    renderBoard(detail(card({ paymentMethod: "bank" }), { bankSlips: [] }));
+    await openOrder(user);
+    expect(screen.getByRole("region", { name: "Payment slip" }).textContent).toContain("hasn't sent a slip yet");
+  });
+
+  it("shows no slip panel on a card order", async () => {
+    const user = userEvent.setup();
+    renderBoard(detail(card()));
+    await openOrder(user);
+    expect(screen.queryByRole("region", { name: "Payment slip" })).toBeNull();
   });
 
   it("hides contact details on a masked order", async () => {

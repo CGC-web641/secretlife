@@ -15,6 +15,7 @@ import {
   type OrderStage,
   type OrdersOverviewDto,
   type OrderTimelineEntryDto,
+  type StaffBankSlipDto,
   type StaffOrderDto,
   type StaffOrderItemDto,
 } from "@/shared/schemas/orders";
@@ -26,6 +27,8 @@ import { requireOrder } from "./order-transitions";
 import type { OrderEventRecord, OrderMediaLinks, OrderSettingsSource, OrderStaffGuard, StaffOrderReader, StaffOrderRecord } from "./staff-ports";
 
 const DEADLINE_LIMIT = 8;
+/** Recorded by the payments module when a customer sends a slip; `data.uploadId` is the file. */
+const SLIP_EVENT = "payment.slip_submitted";
 /** Event data fields that carry staff-written text, in the order the timeline prefers them. */
 const TEXT_FIELDS = ["text", "note", "evidenceNote", "reason"] as const;
 
@@ -49,6 +52,16 @@ function contactOf(order: StaffOrderRecord): ContactDetails {
 function timelineEntry(event: OrderEventRecord): OrderTimelineEntryDto {
   const text = TEXT_FIELDS.map((field) => event.data[field]).find((value): value is string => typeof value === "string") ?? null;
   return { id: event.id, type: event.type, at: event.createdAt.toISOString(), actorType: event.actorType, text };
+}
+
+/** The slips a customer sent, newest first; one sent twice appears once, at its latest time. */
+function slipsOf(events: readonly OrderEventRecord[]): { readonly uploadId: string; readonly sentAt: string }[] {
+  const sent = new Map<string, string>();
+  for (const event of events.toReversed()) {
+    const uploadId = event.type === SLIP_EVENT ? event.data["uploadId"] : undefined;
+    if (typeof uploadId === "string" && !sent.has(uploadId)) sent.set(uploadId, event.createdAt.toISOString());
+  }
+  return [...sent].map(([uploadId, sentAt]) => ({ uploadId, sentAt }));
 }
 
 /** The staff board, one order's full view, and the overview's pipeline (prompt 09). */
@@ -93,6 +106,7 @@ export class OrderQueryService {
       customer: { name: contact.name, email: contact.email, phone: contact.phone },
       shipping: { address: contact.address, apartment: contact.apartment, city: order.city, district: order.district, postalCode: contact.postalCode },
       items: await this.withThumbnails(rc, order.number, items),
+      bankSlips: order.paymentMethod === "bank" && !card.personalDataMasked ? await this.bankSlips(rc, events) : null,
       addOns, giftMessage: order.giftMessage, proofChannel: order.proofChannel,
       payment: { subtotalCents: order.subtotalCents, addonsCents: order.addonsCents, shippingCents: order.shippingCents, discountCents: order.discountCents, totalCents: order.totalCents },
       productionChecks: PRODUCTION_STEPS.map((step) => ({ step, done: done.has(step), doneAt: done.get(step)?.toISOString() ?? null })),
@@ -138,6 +152,10 @@ export class OrderQueryService {
         fileName: `${number}_item${index + 1}_photo${photo.slot}.jpg`,
       }))),
     })));
+  }
+
+  private bankSlips(rc: RequestContext, events: readonly OrderEventRecord[]): Promise<StaffBankSlipDto[]> {
+    return Promise.all(slipsOf(events).map(async (slip) => ({ ...slip, thumbUrl: await this.thumbnail(rc, slip.uploadId) })));
   }
 
   /** A signed thumbnail link, or null when the file is gone (retention) or has no thumbnail. */

@@ -59,6 +59,18 @@ export interface PaymentOrderStore {
   listExpired(db: DbOrTx, now: Date, limit: number): Promise<PaymentOrder[]>;
 }
 
+/** The wall art an order holds (ADR 0033). Implemented by the orders module. */
+export interface PaymentOrderStock {
+  /** Puts back everything the order holds. */
+  release(tx: Tx, orderId: string): Promise<void>;
+  /** Takes returned pieces again (a late or repeated payment). False when some are gone. */
+  retake(tx: Tx, orderId: string): Promise<boolean>;
+  /** Orders whose failed, cancelled or expired payment wasn't repeated in time and that still hold pieces. */
+  lapsed(db: DbOrTx, now: Date, limit: number): Promise<readonly { readonly id: string; readonly number: string }[]>;
+  /** False when the order was paid or retried since it was listed. */
+  releaseLapsed(tx: Tx, orderId: string, now: Date): Promise<boolean>;
+}
+
 export interface AttemptRecord {
   readonly id: string;
   readonly orderId: string;

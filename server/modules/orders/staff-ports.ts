@@ -39,6 +39,8 @@ export interface StaffOrderRecord {
   readonly shippedAt: Date | null;
   readonly itemCount: number;
   readonly photoCount: number;
+  /** Every item is ready-made wall art: nothing to design or approve. */
+  readonly wallArtOnly: boolean;
 }
 
 export interface StaffOrderItemRecord {

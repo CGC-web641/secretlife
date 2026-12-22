@@ -54,7 +54,7 @@ describe("seed", () => {
     await testDb.close();
   });
 
-  it("creates the mock catalogue: 7 categories, 11 products, 6 sizes, 5 colours, 3 add-ons", async () => {
+  it("creates the mock catalogue: 9 categories, 11 products, 6 sizes, 5 colours, 3 add-ons", async () => {
     await seed();
     const db = testDb.db;
 
@@ -63,7 +63,7 @@ describe("seed", () => {
     expect(await db.$count(frameSizes)).toBe(mockCatalog.frameSizes.length);
     expect(await db.$count(frameColours)).toBe(mockCatalog.frameColours.length);
     expect(await db.$count(addOns)).toBe(mockCatalog.addOns.length);
-    expect([7, 11, 6, 5, 3]).toEqual([
+    expect([9, 11, 6, 5, 3]).toEqual([
       mockCatalog.categories.length, mockCatalog.products.length, mockCatalog.frameSizes.length,
       mockCatalog.frameColours.length, mockCatalog.addOns.length,
     ]);
@@ -139,7 +139,7 @@ describe("seed", () => {
     await seed();
     const db = testDb.db;
 
-    expect(await db.$count(categories)).toBe(7);
+    expect(await db.$count(categories)).toBe(9);
     expect(await db.$count(products)).toBe(11);
     expect(await db.$count(productImages)).toBe(mockCatalog.products.reduce((n, p) => n + p.images.length, 0));
     expect(await db.$count(adminUsers)).toBe(2);

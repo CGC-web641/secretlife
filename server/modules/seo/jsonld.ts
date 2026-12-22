@@ -5,6 +5,7 @@ import type {
 } from "schema-dts";
 import { COLOMBO_OFFSET_MS } from "@/server/lib/time";
 import type { DeliverySettingsDto, ProductCardDto, ProductDto } from "@/shared/catalog";
+import type { SocialProfile } from "@/shared/schemas/settings";
 import { absoluteUrl, centsToDecimal, squish } from "./domain/text";
 import { BRAND } from "./metadata";
 import { sizeOffers } from "./offers";
@@ -22,7 +23,7 @@ export interface ShopIdentity {
   readonly shopName: string;
   readonly supportEmail: string;
   readonly whatsappNumber: string;
-  readonly socialLinks: readonly string[];
+  readonly socialLinks: readonly SocialProfile[];
 }
 
 /**
@@ -44,7 +45,7 @@ export function organizationGraph(shop: ShopIdentity, origin: string): Graph {
     logo: absoluteUrl(origin, "/brand/secretlife-logo.png"),
     email: shop.supportEmail,
     contactPoint: { "@type": "ContactPoint", contactType: "customer service", telephone: shop.whatsappNumber, email: shop.supportEmail, areaServed: "LK", availableLanguage: ["en", "si"] },
-    ...(shop.socialLinks.length > 0 ? { sameAs: [...shop.socialLinks] } : {}),
+    ...(shop.socialLinks.length > 0 ? { sameAs: shop.socialLinks.map((link) => link.url) } : {}),
   };
   const website: WebSite = { "@type": "WebSite", "@id": `${origin}/#website`, url: `${origin}/`, name: shop.shopName, inLanguage: "en-LK", publisher: { "@id": orgId } };
   return { "@context": CONTEXT, "@graph": [organization, website] };

@@ -22,7 +22,7 @@ export function FormAlert({ state }: { state: ActionState }) {
 }
 
 export function FormNotice({ children }: { children: React.ReactNode }) {
-  return <p role="status" className="rounded-lg border border-sage-deep/30 bg-sage/10 p-3 text-sm text-neutral-800">{children}</p>;
+  return <p role="status" className="rounded-lg border border-sage-deep/30 bg-sage/10 p-3 text-sm text-ink">{children}</p>;
 }
 
 type FieldProps = {
@@ -50,7 +50,7 @@ export function Field({ name, label, state, type = "text", hint, required = true
   return (
     <div className="space-y-1.5">
       <label htmlFor={id} className="block text-sm font-medium">{label}</label>
-      {hint && <p id={`${id}-hint`} className="text-xs text-neutral-600">{hint}</p>}
+      {hint && <p id={`${id}-hint`} className="text-xs text-stone">{hint}</p>}
       <div className="relative">
         <input
           id={id} name={name} type={isPassword && visible ? "text" : type} required={required}
@@ -60,7 +60,7 @@ export function Field({ name, label, state, type = "text", hint, required = true
         {isPassword && (
           <button type="button" onClick={() => setVisible((v) => !v)} aria-pressed={visible}
             aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
-            className="absolute inset-y-0 right-0 grid w-11 place-items-center text-neutral-600 hover:text-ink">
+            className="absolute inset-y-0 right-0 grid w-11 place-items-center text-stone hover:text-ink">
             {visible ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
           </button>
         )}

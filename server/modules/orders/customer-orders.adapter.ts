@@ -5,7 +5,7 @@ import type { CustomerOrderSummary, CustomerOrders } from "@/server/modules/cust
 import type { CustomerOrderRepository, OrderStage } from "./ports";
 
 /** Stages that block account deletion: unpaid, or still in the studio. */
-export const OPEN_STAGES: readonly OrderStage[] = ["awaiting_payment", "new", "designing", "proof_sent", "production"];
+export const OPEN_STAGES: readonly OrderStage[] = ["awaiting_payment", "new", "designing", "proof_sent", "production", "ready_to_ship"];
 /**
  * A shipped order also blocks deletion for this long, while it may still be in transit or need a
  * damage remedy. TODO(client): confirm the window (there is no "delivered" stage yet).

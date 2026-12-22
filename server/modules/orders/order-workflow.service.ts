@@ -19,6 +19,7 @@ import {
   type ProductionStep,
   type StageChangeDto,
 } from "@/shared/schemas/orders";
+import type { OrderStock } from "./order-stock";
 import { requireOrder, type OrderTransitions } from "./order-transitions";
 import { CANCELLED_PHOTO_DAYS } from "@/shared/retention";
 import type { OrderMediaRetention, OrderStaffGuard, ProofDecisionRecorder, StaffOrderReader, StaffOrderWriter } from "./staff-ports";
@@ -37,6 +38,7 @@ export interface OrderWorkflowDeps {
   readonly writes: Pick<StaffOrderWriter, "setProductionCheck">;
   readonly transitions: OrderTransitions;
   readonly retention: OrderMediaRetention;
+  readonly stock: OrderStock;
   /** From the proofs module: the current proof is marked decided with the stage change. */
   readonly proofs: ProofDecisionRecorder;
 }
@@ -109,8 +111,8 @@ export class OrderWorkflowService {
   }
 
   /**
-   * Owner cancels an order that hasn't shipped. Queues `order.cancelled` for the customer and
-   * schedules the order's files for deletion in 7 days. Refunds are a separate owner decision:
+   * Owner cancels an order that hasn't shipped. Queues `order.cancelled` for the customer, puts
+   * its wall art back in stock and schedules the order's files for deletion in 7 days. Refunds are a separate owner decision:
    * `refundSuggested` tells the UI the order was paid.
    * @throws UnauthorizedError, ForbiddenError (designer), ValidationError (reason), NotFoundError, ConflictError (shipped or cancelled).
    */
@@ -125,6 +127,7 @@ export class OrderWorkflowService {
         data: { reason: input.reason }, audit: { refundSuggested },
         messages: [{ type: "order.cancelled", payload: { orderId: order.id, number: order.number, refundSuggested }, dedupeKey: `order.cancelled:${order.id}` }],
       });
+      await this.d.stock.release(tx, order.id);
       await this.d.retention.markForDeletion(tx, rc, { ownerRef: order.id, after: new Date(this.d.clock.now().getTime() + CANCELLED_RETENTION_MS) });
     });
     return { ...changed(order, "cancelled"), refundSuggested };

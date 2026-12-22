@@ -9,6 +9,7 @@ import { PhotoDropzone } from "@/features/uploads";
 import { TEXT_FIELD_LABELS, type AddOnDto, type DeliverySettingsDto } from "@/shared/catalog";
 import { formatLkr } from "@/shared/format";
 import { CURRENT_TERMS } from "@/shared/legal/terms-versions";
+import type { CartProblem } from "@/shared/schemas/checkout";
 import { loadDraft, saveDraft } from "./checkout-draft";
 import { DeliveryStep } from "./DeliveryStep";
 import { PayOption, Review, type PayMethod } from "./fields";
@@ -77,14 +78,14 @@ function reachableStep(step: number, lines: readonly CartLine[], form: DeliveryF
 
 export function CheckoutFlow(props: CheckoutFlowProps) {
   // The server can't know the saved cart: wait for it, so the page never claims the cart is empty.
-  if (!useCart().ready) return <p role="status" className="px-4 py-24 text-center text-sm text-neutral-600">Loading your cart…</p>;
+  if (!useCart().ready) return <p role="status" className="px-4 py-24 text-center text-sm text-stone">Loading your cart…</p>;
   return <CheckoutSteps {...props} />;
 }
 
 function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, allowSample = false, paymentMethods }: CheckoutFlowProps) {
   const { addOns, delivery } = options;
   const router = useRouter();
-  const { lines, orderKey, update, replaceAll, clear } = useCart();
+  const { lines, orderKey, update, remove, replaceAll, clear } = useCart();
   const [draft] = useState(() => loadDraft({ step: 0, form: initialForm(prefill), extras: [], payment: paymentMethods[0] ?? "bank", proofVia: "whatsapp" }, prefill.email, orderKey, paymentMethods));
   const [step, setStep] = useState(() => reachableStep(draft.step, lines, draft.form));
   const [tried, setTried] = useState(false);
@@ -96,7 +97,7 @@ function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, 
   const canPay = paymentMethods.length > 0;
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [lineProblems, setLineProblems] = useState<Record<string, string[]>>({});
+  const [lineProblems, setLineProblems] = useState<Record<string, readonly CartProblem[]>>({});
   const [submitErrors, setSubmitErrors] = useState<readonly string[]>([]);
   const hasLines = lines.length > 0;
   useEffect(() => {
@@ -129,13 +130,19 @@ function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, 
       setSubmitErrors([result.error.message]);
       return false;
     }
-    const byKey: Record<string, string[]> = {};
+    const byKey: Record<string, readonly CartProblem[]> = {};
     for (const line of result.data.lines) {
       const key = lines[line.index]?.key;
-      if (key && line.problems.length > 0) byKey[key] = line.problems.map(problemText);
+      if (key && line.problems.length > 0) byKey[key] = line.problems;
     }
     setLineProblems(byKey);
     return result.data.lines.every((line) => !line.problems.some(isBlocking));
+  };
+
+  /** The customer accepted the number left: the warning goes, and "Continue" checks again. */
+  const lowerQty = (key: string, qty: number) => {
+    update(key, { qty });
+    setLineProblems((all) => ({ ...all, [key]: (all[key] ?? []).filter((p) => p.type !== "not_enough_stock") }));
   };
 
   const next = async () => {
@@ -172,8 +179,8 @@ function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, 
   if (!lines.length) {
     return (
       <div className="mx-auto max-w-md px-4 py-24 text-center">
-        <h1 className="h-display text-xl">Your cart is empty</h1>
-        <p className="mt-3 text-sm text-neutral-600">Add a frame to start{allowSample ? ", or load a sample cart to preview checkout" : ""}.</p>
+        <h1 className="h-display text-3xl">Your cart is empty</h1>
+        <p className="mt-3 text-sm text-stone">Add a frame to start{allowSample ? ", or load a sample cart to preview checkout" : ""}.</p>
         <div className="mt-8 flex justify-center gap-3">
           <Link href="/collections/personalised" className="btn-primary">Browse frames</Link>
           {allowSample && <button type="button" onClick={() => replaceAll(SAMPLE_CART)} className="btn-outline">Load sample cart</button>}
@@ -189,17 +196,17 @@ function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, 
           {STEPS.map((s, i) => (
             <li key={s} className="flex flex-1 items-center gap-2 last:flex-none">
               <button type="button" onClick={() => i < step && goTo(i)} disabled={i > step} aria-current={i === step ? "step" : undefined} aria-label={`Step ${i + 1}: ${s}`}
-                className={`flex min-h-10 items-center gap-2 ${i <= step ? "text-ink" : "text-neutral-500"}`}>
-                <span className={`grid h-7 w-7 place-items-center rounded-full border text-[11px] ${i < step ? "border-ink bg-ink text-white" : i === step ? "border-ink" : "border-neutral-300"}`}>{i < step ? <Check size={13} /> : i + 1}</span>
+                className={`flex min-h-10 items-center gap-2 ${i <= step ? "text-ink" : "text-stone"}`}>
+                <span className={`grid h-7 w-7 place-items-center rounded-full border text-[11px] ${i < step ? "border-ink bg-ink text-white" : i === step ? "border-ink" : "border-stone/40"}`}>{i < step ? <Check size={13} /> : i + 1}</span>
                 <span className="hidden sm:inline">{s}</span>
               </button>
-              {i < STEPS.length - 1 && <span className={`h-px flex-1 ${i < step ? "bg-ink" : "bg-neutral-200"}`} />}
+              {i < STEPS.length - 1 && <span className={`h-px flex-1 ${i < step ? "bg-ink" : "bg-line"}`} />}
             </li>
           ))}
         </ol>
 
         {submitErrors.length > 0 && (
-          <div role="alert" data-error className="mb-6 border border-blush/40 bg-blush-soft px-4 py-3 text-sm text-blush-deep">
+          <div role="alert" data-error className="mb-6 border border-burgundy/40 bg-burgundy/5 px-4 py-3 text-sm text-burgundy">
             <p className="flex items-center gap-2"><AlertCircle size={16} className="shrink-0" /> We couldn&apos;t place your order yet:</p>
             <ul className="mt-2 list-disc pl-8">{submitErrors.map((m) => <li key={m}>{m}</li>)}</ul>
           </div>
@@ -207,19 +214,19 @@ function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, 
 
         {step === 0 && (
           <section>
-            <h1 className="h-display text-xl">Your photos & personalisation</h1>
-            <p className="mt-2 text-sm text-neutral-700">Upload the photos for each frame and check the text we&apos;ll print. Our designer will send you a proof before anything is printed.</p>
+            <h1 className="h-display text-3xl">Your photos & personalisation</h1>
+            <p className="mt-2 text-sm text-stone">Upload the photos for each frame and check the text we&apos;ll print. Our designer will send you a proof before anything is printed.</p>
             {tried && missingTotal > 0 && (
-              <p role="alert" data-error className="mt-5 flex items-center gap-2 border border-blush/40 bg-blush-soft px-4 py-3 text-sm text-blush-deep"><AlertCircle size={16} className="shrink-0" /> Please add {missingTotal} more photo{missingTotal > 1 ? "s" : ""} to continue. The items that still need photos are outlined below.</p>
+              <p role="alert" data-error className="mt-5 flex items-center gap-2 border border-burgundy/40 bg-burgundy/5 px-4 py-3 text-sm text-burgundy"><AlertCircle size={16} className="shrink-0" /> Please add {missingTotal} more photo{missingTotal > 1 ? "s" : ""} to continue. The items that still need photos are outlined below.</p>
             )}
             <div className="mt-6 space-y-6">
-              {lines.map((l) => <LinePhotos key={l.key} l={l} onChange={(patch) => update(l.key, patch)} highlight={tried} problems={lineProblems[l.key] ?? []} />)}
+              {lines.map((l) => <LinePhotos key={l.key} l={l} onChange={(patch) => update(l.key, patch)} onRemove={() => remove(l.key)} onLowerQty={(qty) => lowerQty(l.key, qty)} highlight={tried} problems={lineProblems[l.key] ?? []} />)}
             </div>
             <fieldset className="mt-8 border p-5">
               <legend className="px-2 text-xs uppercase tracking-[0.2em]">Send my design proof via</legend>
               <div className="flex flex-wrap gap-3">
                 {(["whatsapp", "email"] as const).map((v) => (
-                  <label key={v} className={`flex cursor-pointer items-center gap-2 border px-4 py-3 text-sm ${proofVia === v ? "border-ink" : "border-neutral-300"}`}>
+                  <label key={v} className={`flex cursor-pointer items-center gap-2 border px-4 py-3 text-sm ${proofVia === v ? "border-ink" : "border-stone/40"}`}>
                     <input type="radio" name="proof" checked={proofVia === v} onChange={() => setProofVia(v)} className="accent-ink" />{v === "whatsapp" ? "WhatsApp (fastest)" : "Email"}
                   </label>
                 ))}
@@ -243,23 +250,23 @@ function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, 
             </div>
             <div>
               <h2 className="text-lg">Payment</h2>
-              <p className="mt-1 text-sm text-neutral-700">All transactions are secure and encrypted.</p>
+              <p className="mt-1 text-sm text-stone">All transactions are secure and encrypted.</p>
               <div className="mt-4 divide-y border">
                 {paymentMethods.includes("card") && (
                   <PayOption id="card" current={payment} set={setPayment} icon={CreditCard} title="Credit / Debit card" note="Visa, Mastercard, Amex via PayHere">
-                    <p className="text-sm text-neutral-600">You&apos;ll be redirected to PayHere to complete your payment securely. We never see your card details.</p>
+                    <p className="text-sm text-stone">You&apos;ll be redirected to PayHere to complete your payment securely. We never see your card details.</p>
                   </PayOption>
                 )}
                 {paymentMethods.includes("bank") && (
                   <PayOption id="bank" current={payment} set={setPayment} icon={Building2} title="Bank transfer" note="Transfer, then upload your payment slip">
-                    <p className="text-sm text-neutral-600">After you place the order we&apos;ll show our bank details. Transfer <b>{formatLkr(total)}</b> within 72 hours and upload the slip on your order page.</p>
+                    <p className="text-sm text-stone">After you place the order we&apos;ll show our bank details. Transfer <b>{formatLkr(total)}</b> within 72 hours and upload the slip on your order page.</p>
                   </PayOption>
                 )}
-                {!canPay && <p role="alert" className="p-4 text-sm text-neutral-700">We can&apos;t take payments online right now. Please message us on WhatsApp to place your order.</p>}
+                {!canPay && <p role="alert" className="p-4 text-sm text-stone">We can&apos;t take payments online right now. Please message us on WhatsApp to place your order.</p>}
               </div>
             </div>
-            <p className="text-sm text-neutral-700">Your frame is printed only after you approve the digital proof. Personalised items can&apos;t be returned for a change of mind; anything that arrives damaged or defective will be put right.</p>
-            <label className="flex items-start gap-3 text-sm text-neutral-700">
+            <p className="text-sm text-stone">Your frame is printed only after you approve the digital proof. Personalised items can&apos;t be returned for a change of mind; anything that arrives damaged or defective will be put right.</p>
+            <label className="flex items-start gap-3 text-sm text-stone">
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 accent-ink" />
               {CURRENT_TERMS.text}
             </label>
@@ -273,28 +280,28 @@ function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, 
             : (
               <div className="flex flex-col items-end gap-2">
                 <button type="button" onClick={() => void placeOrder()} disabled={!agree || busy || !canPay} aria-describedby={agree ? undefined : "agree-hint"} className="btn-primary">{busy ? "Placing your order…" : `${payment === "card" ? "Pay now" : "Place order"} · ${formatLkr(total)}`}</button>
-                {!agree && <p id="agree-hint" className="text-xs text-neutral-600">Tick the box above to place your order.</p>}
+                {!agree && <p id="agree-hint" className="text-xs text-stone">Tick the box above to place your order.</p>}
               </div>
             )}
         </div>
       </div>
 
-      <aside className="h-fit self-start border-neutral-200 bg-cream/60 p-6 lg:sticky lg:top-6 lg:border-l">
+      <aside className="h-fit self-start border-line bg-paper p-6 lg:sticky lg:top-6 lg:border-l">
         <h2 className="text-xs uppercase tracking-[0.2em]">Order summary</h2>
         <ul className="mt-5 space-y-5">
           {lines.map((l, i) => {
             const missing = missingPhotos(l);
             return (
               <li key={l.key} className="flex gap-4">
-                <div className="relative h-20 w-16 shrink-0 border bg-white">
+                <div className="relative h-20 w-16 shrink-0 border bg-paper">
                   <Image src={l.image} alt="" fill sizes="64px" className="object-cover" />
                   <span className="absolute -right-2 -top-2 grid h-5 w-5 place-items-center rounded-full bg-ink text-[10px] text-white">{l.qty}</span>
                 </div>
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="truncate">{l.name}</p>
-                  <p className="text-xs text-neutral-600">{l.sizeLabel} · {l.colourName}</p>
+                  <p className="text-xs text-stone">{l.sizeLabel} · {l.colourName}</p>
                   {l.photoSlots > 0 && (
-                    <p className={`mt-1 flex items-center gap-1 text-xs ${missing ? "text-blush-deep" : "text-sage-deep"}`}>
+                    <p className={`mt-1 flex items-center gap-1 text-xs ${missing ? "text-burgundy" : "text-sage-deep"}`}>
                       {missing ? <><ImageIcon size={12} /> {l.photoSlots - missing}/{l.photoSlots} photos</> : <><CheckCircle2 size={12} /> Photos added</>}
                     </p>
                   )}
@@ -306,37 +313,49 @@ function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, 
         </ul>
         <dl className="mt-6 space-y-2 border-t pt-4 text-sm">
           <div className="flex justify-between"><dt>Subtotal</dt><dd className="tabular-nums">{formatLkr(subtotal)}</dd></div>
-          {chosen.map((a) => <div key={a.id} className="flex justify-between text-neutral-700"><dt>{a.name}</dt><dd className="tabular-nums">{formatLkr(a.priceCents)}</dd></div>)}
+          {chosen.map((a) => <div key={a.id} className="flex justify-between text-stone"><dt>{a.name}</dt><dd className="tabular-nums">{formatLkr(a.priceCents)}</dd></div>)}
           <div className="flex justify-between"><dt>Shipping</dt><dd className="tabular-nums">{shipping ? formatLkr(shipping) : "Free"}</dd></div>
-          <div className="flex items-baseline justify-between border-t pt-3 text-lg"><dt>Total</dt><dd className="tabular-nums"><span className="mr-1 text-xs text-neutral-600">LKR</span>{formatLkr(total)}</dd></div>
+          <div className="flex items-baseline justify-between border-t pt-3 text-lg"><dt>Total</dt><dd className="tabular-nums"><span className="mr-1 text-xs text-stone">LKR</span>{formatLkr(total)}</dd></div>
         </dl>
-        {quote.error && <p role="alert" className="mt-4 flex items-start gap-2 text-xs text-blush-deep"><AlertCircle size={14} className="mt-px shrink-0" /> {quote.error}</p>}
-        <p className="mt-5 text-xs leading-relaxed text-neutral-600">Free digital proof · 2 free revisions · printed only after your approval</p>
+        {quote.error && <p role="alert" className="mt-4 flex items-start gap-2 text-xs text-burgundy"><AlertCircle size={14} className="mt-px shrink-0" /> {quote.error}</p>}
+        <p className="mt-5 text-xs leading-relaxed text-stone">Free digital proof · 2 free revisions · printed only after your approval</p>
       </aside>
     </div>
   );
 }
 
-function LinePhotos({ l, onChange, highlight, problems }: { l: CartLine; onChange: (p: Partial<CartLine>) => void; highlight: boolean; problems: readonly string[] }) {
+interface LinePhotosProps {
+  readonly l: CartLine;
+  readonly onChange: (p: Partial<CartLine>) => void;
+  readonly onRemove: () => void;
+  readonly onLowerQty: (qty: number) => void;
+  readonly highlight: boolean;
+  readonly problems: readonly CartProblem[];
+}
+
+function LinePhotos({ l, onChange, onRemove, onLowerQty, highlight, problems }: LinePhotosProps) {
+  const left = problems.reduce((n, p) => (p.type === "not_enough_stock" ? p.available : n), 0);
   const missing = missingPhotos(l);
   const flagged = (highlight && missing > 0) || problems.length > 0;
   return (
-    <article className={`border p-4 sm:p-5 ${flagged ? "border-2 border-blush-deep" : "border-neutral-200"}`} data-error={flagged || undefined} aria-labelledby={`line-${l.key}`}>
+    <article className={`border p-4 sm:p-5 ${flagged ? "border-2 border-burgundy" : "border-line"}`} data-error={flagged || undefined} aria-labelledby={`line-${l.key}`}>
       <header className="flex gap-4">
-        <div className="relative h-20 w-16 shrink-0 bg-cream"><Image src={l.image} alt="" fill sizes="64px" className="object-cover" /></div>
+        <div className="relative h-20 w-16 shrink-0 bg-paper"><Image src={l.image} alt="" fill sizes="64px" className="object-cover" /></div>
         <div className="min-w-0 flex-1">
           <h3 id={`line-${l.key}`} className="text-xs uppercase tracking-[0.18em]">{l.name}</h3>
-          <p className="mt-1 text-xs text-neutral-600">{l.sizeLabel} · <span className="inline-block h-2.5 w-2.5 rounded-full border align-middle" style={{ background: l.colourHex }} /> {l.colourName} · Qty {l.qty}</p>
+          <p className="mt-1 text-xs text-stone">{l.sizeLabel} · <span className="inline-block h-2.5 w-2.5 rounded-full border align-middle" style={{ background: l.colourHex }} /> {l.colourName} · Qty {l.qty}</p>
           {l.photoSlots > 0 && (
-            <p className={`mt-2 text-xs ${missing ? "text-blush-deep" : "text-sage-deep"}`}>
+            <p className={`mt-2 text-xs ${missing ? "text-burgundy" : "text-sage-deep"}`}>
               {missing ? `${l.photoSlots - missing} of ${l.photoSlots} photos added${highlight && missing ? `. Add ${missing} more to continue.` : ""}` : "All photos added ✓"}
             </p>
           )}
-          {problems.length > 0 && <ul role="alert" className="mt-2 space-y-1 text-xs text-blush-deep">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
+          {problems.length > 0 && <ul role="alert" className="mt-2 space-y-1 text-xs text-burgundy">{problems.map(problemText).map((text) => <li key={text}>{text}</li>)}</ul>}
+          {left > 0 && <button type="button" onClick={() => onLowerQty(left)} className="mr-4 mt-1 py-2 text-xs link-underline" aria-label={`Change ${l.name} to ${left}`}>Change to {left}</button>}
+          {problems.length > 0 && <button type="button" onClick={onRemove} className="mt-1 py-2 text-xs link-underline" aria-label={`Remove ${l.name}`}>Remove</button>}
         </div>
       </header>
       {l.kind === "wall_art" ? (
-        <p className="mt-4 bg-cream px-4 py-3 text-sm text-neutral-700">Ready-made wall art: no photos needed.</p>
+        <p className="mt-4 bg-paper px-4 py-3 text-sm text-stone">Ready-made wall art: no photos needed.</p>
       ) : (
         <>
           <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -348,15 +367,15 @@ function LinePhotos({ l, onChange, highlight, problems }: { l: CartLine; onChang
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               {l.textFields.map((f) => (
                 <label key={f} className="block">
-                  <span className="mb-1 block text-xs text-neutral-700">{TEXT_FIELD_LABELS[f]}</span>
-                  <input value={l.personalisation[f] ?? ""} maxLength={f === "message" ? 120 : 80} onChange={(e) => onChange({ personalisation: { ...l.personalisation, [f]: e.target.value } })} className="w-full border border-neutral-300 px-3 py-2.5 text-sm outline-none focus:border-ink" />
+                  <span className="mb-1 block text-xs text-stone">{TEXT_FIELD_LABELS[f]}</span>
+                  <input value={l.personalisation[f] ?? ""} maxLength={f === "message" ? 120 : 80} onChange={(e) => onChange({ personalisation: { ...l.personalisation, [f]: e.target.value } })} className="w-full border border-stone/40 px-3 py-2.5 text-sm outline-none focus:border-ink" />
                 </label>
               ))}
             </div>
           )}
           <label className="mt-3 block">
-            <span className="mb-1 block text-xs text-neutral-700">Notes for our designer</span>
-            <textarea rows={2} maxLength={500} value={l.instructions ?? ""} onChange={(e) => onChange({ instructions: e.target.value })} placeholder="Anything we should know? Colours, retouching, layout…" className="w-full border border-neutral-300 px-3 py-2.5 text-sm outline-none focus:border-ink" />
+            <span className="mb-1 block text-xs text-stone">Notes for our designer</span>
+            <textarea rows={2} maxLength={500} value={l.instructions ?? ""} onChange={(e) => onChange({ instructions: e.target.value })} placeholder="Anything we should know? Colours, retouching, layout…" className="w-full border border-stone/40 px-3 py-2.5 text-sm outline-none focus:border-ink" />
           </label>
         </>
       )}

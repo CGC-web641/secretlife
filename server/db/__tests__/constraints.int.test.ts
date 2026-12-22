@@ -56,6 +56,9 @@ describe("database constraints", () => {
 
     it("rejects wall art with photo slots", async () => {
       await expectRejected(f.makeProduct({ kind: "wall_art", photoSlots: 1 }), "products_photo_slots_by_kind");
+      await expectRejected(f.makeProduct({ kind: "wall_art", photoSlots: 0, stockQuantity: -1 }), "products_stock_quantity_non_negative");
+      await expectRejected(f.makeProduct({ kind: "personalised", stockQuantity: 5 }), "products_stock_wall_art_only");
+      await expectRejected(f.makeProduct({ kind: "personalised", soldOut: true }), "products_stock_wall_art_only");
     });
 
     it("rejects a personalised product with no photo slots, or more than 12", async () => {

@@ -8,6 +8,8 @@ export interface EmailMessage {
   readonly replyTo?: string;
   /** Same key, same email: lets outbox retries avoid duplicates. */
   readonly idempotencyKey?: string;
+  /** Marketing emails: the https address mail apps post to for one-click unsubscribe (RFC 8058). */
+  readonly unsubscribeUrl?: string;
 }
 
 export interface EmailAdapter {

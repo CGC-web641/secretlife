@@ -53,3 +53,13 @@ export function passwordChangedEmail(v: { readonly appUrl: string; readonly firs
     { kind: "button", label: "Reset your password", href: `${v.appUrl}/forgot-password` },
   ]);
 }
+
+/** The newsletter's double opt-in: the only email an address gets before its owner confirms. */
+export function newsletterConfirmEmail(v: { readonly confirmUrl: string }): RenderedEmail {
+  return renderEmail("Please confirm your Secret Life subscription", [
+    { kind: "heading", text: "One more step" },
+    { kind: "p", text: "Confirm your email address to get our special offers and new arrivals." },
+    { kind: "button", label: "Confirm my subscription", href: v.confirmUrl },
+    { kind: "note", text: "The link works for 7 days. If you didn't ask for this, ignore this email and you won't hear from us again." },
+  ]);
+}

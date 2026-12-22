@@ -22,6 +22,7 @@ import type {
   CheckoutPhotos,
   CheckoutQuotes,
   CheckoutSettingsSource,
+  CheckoutStock,
 } from "./ports";
 
 // Public surface of the checkout module (prompt 07). Other code imports only from here.
@@ -57,6 +58,7 @@ export interface CheckoutModuleDeps {
   readonly orders: CheckoutOrderStore;
   /** From the catalog module. */
   readonly catalog: CheckoutCatalog;
+  readonly stock: CheckoutStock;
   /** From the settings module. */
   readonly settings: CheckoutSettingsSource;
   /** From the pricing module. */

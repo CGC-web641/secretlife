@@ -84,6 +84,11 @@ describe("productJsonLd", () => {
     expect(JSON.stringify(wallArt.offers)).not.toContain("hasMerchantReturnPolicy");
   });
 
+  it("marks every offer OutOfStock when wall art is sold out", () => {
+    const out = productJsonLd(productDto({ kind: "wall_art", stock: { soldOut: true, quantity: null } }), { origin: ORIGIN, delivery: DELIVERY });
+    expect(asJson(out.offers)).toMatchObject([{ availability: "https://schema.org/OutOfStock" }, { availability: "https://schema.org/OutOfStock" }]);
+  });
+
   it("marks every offer OutOfStock when the product isn't purchasable", () => {
     const out = productJsonLd(productDto({ available: false, colours: [] }), { origin: ORIGIN, delivery: DELIVERY });
     expect(asJson(out.offers)).toMatchObject([{ availability: "https://schema.org/OutOfStock" }, { availability: "https://schema.org/OutOfStock" }]);
@@ -133,7 +138,7 @@ describe("collectionJsonLd", () => {
 
 describe("organizationGraph and faqJsonLd", () => {
   it("links Organization and WebSite and lists only the social profiles that are set", () => {
-    const graph = organizationGraph({ shopName: "Secret Life", supportEmail: "hello@secretlife.lk", whatsappNumber: "+94771234567", socialLinks: ["https://instagram.com/secretlife"] }, ORIGIN);
+    const graph = organizationGraph({ shopName: "Secret Life", supportEmail: "hello@secretlife.lk", whatsappNumber: "+94771234567", socialLinks: [{ network: "instagram", url: "https://instagram.com/secretlife" }] }, ORIGIN);
     expect(asJson(graph["@graph"])).toMatchObject([
       { "@type": "Organization", "@id": `${ORIGIN}/#organization`, name: "Secret Life", sameAs: ["https://instagram.com/secretlife"] },
       { "@type": "WebSite", publisher: { "@id": `${ORIGIN}/#organization` } },

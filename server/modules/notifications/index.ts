@@ -13,7 +13,7 @@ import { DrizzleOutboxStore } from "./infra/drizzle-outbox-store";
 import { JobMessageProcessor } from "./job-message-processor";
 import { MessageLogService } from "./message-log.service";
 import { OutboxProcessor } from "./outbox-processor";
-import type { NotificationCustomers, NotificationGuard, NotificationOrders, NotificationProofs, NotificationSettingsSource, NotificationStaff } from "./ports";
+import type { NotificationCustomers, NotificationGuard, NotificationNewsletter, NotificationOrders, NotificationProofs, NotificationSettingsSource, NotificationStaff } from "./ports";
 
 // Public surface of the notifications module (prompt 11): delivery of outbox messages, the
 // message catalogue and templates, and the owner's message log.
@@ -23,7 +23,7 @@ export { DEFAULT_BATCH, OutboxProcessor, type ProcessResult } from "./outbox-pro
 export { JobMessageProcessor, type DrainResult, type JobMessageHandler } from "./job-message-processor";
 export { BACKOFF_MS, MAX_ATTEMPTS, quietHoursEnd } from "./domain/schedule";
 export { alreadyRegisteredEmail, otpEmail, type OtpPurpose } from "./templates/account";
-export type { RenderedEmail } from "./templates/email";
+export { renderEmail, type Block, type RenderedEmail } from "./templates/email";
 export type * from "./ports";
 
 export interface NotificationsServices {
@@ -54,6 +54,8 @@ export interface NotificationsModuleDeps {
   readonly orders: NotificationOrders;
   readonly customers: NotificationCustomers;
   readonly proofs: NotificationProofs;
+  /** From the marketing module. */
+  readonly newsletter: NotificationNewsletter;
   readonly settings: NotificationSettingsSource;
 }
 

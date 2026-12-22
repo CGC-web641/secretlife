@@ -54,6 +54,7 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   "proof.approval_recorded": "Proof approved",
   "proof.changes_requested": "You asked for changes",
   "proof.changes_recorded": "Changes requested",
+  "order.ready_to_ship": "Order ready",
   "order.shipped": "Shipped",
   "order.cancelled": "Order cancelled",
 };
@@ -68,7 +69,7 @@ function Photos({ photos }: { photos: OrderDetailView["items"][number]["photos"]
   return (
     <ul className="mt-2 flex flex-wrap gap-2" aria-label="Your photos">
       {photos.map((photo) => (
-        <li key={photo.slot} className="relative grid h-20 w-16 place-items-center overflow-hidden border border-neutral-200 bg-cream text-[10px] text-neutral-600">
+        <li key={photo.slot} className="relative grid h-20 w-16 place-items-center overflow-hidden border border-line bg-paper text-[10px] text-stone">
           {photo.thumbUrl ? <Image src={photo.thumbUrl} alt={`Your photo ${photo.slot}`} fill sizes="64px" unoptimized className="object-cover" /> : <span>Photo {photo.slot}</span>}
         </li>
       ))}
@@ -78,7 +79,7 @@ function Photos({ photos }: { photos: OrderDetailView["items"][number]["photos"]
 
 function ProofCallout({ proof }: { proof: ProofLinkView }) {
   return (
-    <section aria-labelledby="proof" className={`border p-5 ${proof.waiting ? "border-blush bg-blush-soft/40" : "border-neutral-200"}`}>
+    <section aria-labelledby="proof" className={`border p-5 ${proof.waiting ? "border-burgundy bg-burgundy/5" : "border-line"}`}>
       <h2 id="proof" className="eyebrow">Design proof</h2>
       <p className="mt-2 text-sm">{proof.waiting ? `Version ${proof.version} of your design is ready. Please approve it or tell us what to change.` : `Version ${proof.version} of your design.`}</p>
       <Link href={proof.href} className="link-underline mt-3 inline-block text-sm">{proof.waiting ? "Review your proof" : "View the proof"}</Link>
@@ -99,20 +100,21 @@ export function OrderDetail({ order, whatsappUrl, proof, refunds, receiptHref }:
   const d = order.delivery;
   return (
     <div className="space-y-8">
-      <p className="text-sm text-neutral-700">Placed {formatDateTime(order.placedAt)} · {STAGE_LABELS[order.stage]} · {PAYMENT_LABELS[order.paymentMethod]}</p>
+      <p className="text-sm text-stone">Placed {formatDateTime(order.placedAt)} · {STAGE_LABELS[order.stage]} · {PAYMENT_LABELS[order.paymentMethod]}</p>
       {proof && <ProofCallout proof={proof} />}
+      {order.stage === "ready_to_ship" && <p className="border border-line bg-paper p-5 text-sm">Your order is ready. It will be handed to our courier within the next 2–3 days.</p>}
       {order.shipment && <Tracking shipment={order.shipment} />}
       <section aria-labelledby="timeline"><h2 id="timeline" className="eyebrow mb-3">Timeline</h2>
-        <ol className="space-y-2 border-l border-neutral-300 pl-4 text-sm">
-          {order.timeline.map((event) => <li key={`${event.type}-${event.at}`}><span className="font-medium">{eventLabel(event.type)}</span> <span className="text-neutral-600">{formatDateTime(event.at)}</span></li>)}
+        <ol className="space-y-2 border-l border-stone/40 pl-4 text-sm">
+          {order.timeline.map((event) => <li key={`${event.type}-${event.at}`}><span className="font-medium">{eventLabel(event.type)}</span> <span className="text-stone">{formatDateTime(event.at)}</span></li>)}
         </ol>
       </section>
       <section aria-labelledby="items"><h2 id="items" className="eyebrow mb-3">Items</h2>
-        <ul className="divide-y divide-neutral-200 border-y border-neutral-200 text-sm">
+        <ul className="divide-y divide-line border-y border-line text-sm">
           {order.items.map((item, i) => (
             <li key={`${item.productName}-${i}`} className="py-3">
-              <p>{item.qty} × {item.productName} <span className="text-neutral-600">({item.sizeLabel}{item.colourName && `, ${item.colourName}`})</span> · {formatLkr(item.unitPriceCents)}</p>
-              {Object.entries(item.personalisation).map(([key, value]) => <p key={key} className="text-neutral-700">{key}: {value}</p>)}
+              <p>{item.qty} × {item.productName} <span className="text-stone">({item.sizeLabel}{item.colourName && `, ${item.colourName}`})</span> · {formatLkr(item.unitPriceCents)}</p>
+              {Object.entries(item.personalisation).map(([key, value]) => <p key={key} className="text-stone">{key}: {value}</p>)}
               <Photos photos={item.photos} />
             </li>
           ))}
@@ -124,14 +126,14 @@ export function OrderDetail({ order, whatsappUrl, proof, refunds, receiptHref }:
           {order.payment.addonsCents > 0 && <Money label="Add-ons" cents={order.payment.addonsCents} />}
           <Money label="Delivery" cents={order.payment.shippingCents} />
           {order.payment.discountCents > 0 && <Money label="Discount" cents={-order.payment.discountCents} />}
-          <div className="flex justify-between border-t border-neutral-300 pt-1 font-medium"><dt>Total</dt><dd>{formatLkr(order.payment.totalCents)}</dd></div>
+          <div className="flex justify-between border-t border-stone/40 pt-1 font-medium"><dt>Total</dt><dd>{formatLkr(order.payment.totalCents)}</dd></div>
           {refunds.refunds.map((r) => <Money key={r.at} label={`Refunded ${formatDateTime(r.at)}`} cents={-r.amountCents} />)}
         </dl>
         <Link href={receiptHref} className="link-underline mt-3 inline-block text-sm">Receipt</Link>
       </section>
       <section aria-labelledby="delivery"><h2 id="delivery" className="eyebrow mb-3">Delivery</h2>
         <address className="text-sm not-italic leading-relaxed">{d.name}<br />{d.address}{d.apartment && `, ${d.apartment}`}<br />{d.city}, {d.district}{d.postalCode && ` ${d.postalCode}`}<br />{d.phone}</address>
-        <p className="mt-1 text-xs text-neutral-600">Part of the address and phone number are hidden here. Your full details are in your address book.</p>
+        <p className="mt-1 text-xs text-stone">Part of the address and phone number are hidden here. Your full details are in your address book.</p>
       </section>
       <p className="text-sm">Questions about this order? <a href={supportLink(whatsappUrl, order.number)} target="_blank" rel="noopener noreferrer" className="link-underline">Message us on WhatsApp</a>.</p>
     </div>

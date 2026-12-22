@@ -6,7 +6,7 @@ import "server-only";
 
 export type PaymentStatus = "pending" | "paid" | "failed" | "cancelled" | "expired" | "partially_refunded" | "refunded" | "charged_back";
 export type AttemptStatus = "pending" | "success" | "failed" | "cancelled" | "charged_back" | "expired";
-export type OrderStage = "awaiting_payment" | "new" | "designing" | "proof_sent" | "production" | "shipped" | "cancelled";
+export type OrderStage = "awaiting_payment" | "new" | "designing" | "proof_sent" | "production" | "ready_to_ship" | "shipped" | "cancelled";
 
 export interface Change<S extends string> {
   readonly from: readonly S[];
@@ -22,7 +22,7 @@ export interface NotifyTransition {
 }
 
 /** Stages before shipping: a chargeback cancels these. */
-export const NOT_SHIPPED: readonly OrderStage[] = ["awaiting_payment", "new", "designing", "proof_sent", "production"];
+export const NOT_SHIPPED: readonly OrderStage[] = ["awaiting_payment", "new", "designing", "proof_sent", "production", "ready_to_ship"];
 
 /** PayHere `status_code`s: 2 success, 0 pending, -1 cancelled, -2 failed, -3 charged back. */
 export const NOTIFY_TRANSITIONS = {

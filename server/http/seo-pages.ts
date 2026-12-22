@@ -2,6 +2,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { createPublicContainer, type Container } from "@/server/container";
 import type { DeliverySettingsDto, ProductDto } from "@/shared/catalog";
+import { whatsappLink } from "@/shared/whatsapp";
 import { catalogCacheKey } from "./catalog-pages";
 
 // Public SEO reads (prompt 14): the sitemap, the product feed and the shop identity for structured
@@ -42,3 +43,6 @@ export const seoPages = {
     }),
   shop: (): Promise<ShopIdentity> => cached(["shop"], ["settings"], (seo) => seo.shop()),
 };
+
+/** The shop's WhatsApp chat, for the number in the owner's settings. */
+export const shopWhatsappUrl = async (): Promise<string> => whatsappLink((await seoPages.shop()).whatsappNumber);

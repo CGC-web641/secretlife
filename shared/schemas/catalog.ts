@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TEXT_FIELDS } from "@/shared/catalog";
+import { CATEGORY_TYPES, TEXT_FIELDS } from "@/shared/catalog";
 
 // Catalogue validation (prompt 04), shared by the admin forms and the server actions.
 // Every object is strict: unknown keys are rejected.
@@ -19,6 +19,7 @@ export const LIMITS = {
   discountPct: { min: 1, max: 90 },
   photoSlots: { max: 12 },
   images: { max: 12 },
+  stockQuantity: { max: 100_000 },
 } as const;
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -91,7 +92,7 @@ const uniqueIds = (max: number) =>
 const CategoryFields = {
   name: NameSchema,
   slug: SlugSchema,
-  type: z.enum(["occasion", "collection"]),
+  type: z.enum(CATEGORY_TYPES),
   description: z.string().trim().min(LIMITS.categoryDescription.min, "Add a short description.").max(LIMITS.categoryDescription.max, "Use at most 500 characters."),
   intro: z.string().trim().max(2000).nullable().default(null),
   outro: z.string().trim().max(2000).nullable().default(null),
@@ -125,17 +126,29 @@ const ProductDetailsShape = z.strictObject({
   isNew: z.boolean().default(false),
   discountPct: DiscountPctSchema.nullable().default(null),
   discountEndsAt: z.iso.datetime({ offset: true, message: "Choose a valid end date." }).nullable().default(null),
+  /** Wall art only. The owner's count and the owner's label are independent (ADR 0032). */
+  stockQuantity: z.number().int("Use a whole number.").min(0, "The quantity can't be negative.").max(LIMITS.stockQuantity.max, "Use at most 100,000.").nullable().default(null),
+  soldOut: z.boolean().default(false),
   seoTitle: SeoTitleSchema,
   seoDescription: SeoDescriptionSchema,
 });
 
 type DetailsDraft = z.output<typeof ProductDetailsShape>;
 
-/** Cross-field rules that the database also enforces (photo slots by kind, discount end needs a discount). */
+function checkKind(d: DetailsDraft, ctx: z.RefinementCtx): void {
+  const issue = (field: keyof DetailsDraft, message: string): void => ctx.addIssue({ code: "custom", path: [field], message });
+  if (d.kind === "wall_art") {
+    if (d.photoSlots !== 0) issue("photoSlots", "Wall art takes no customer photos.");
+    if (d.textFields.length > 0) issue("textFields", "Wall art has no personalisation text.");
+    return;
+  }
+  if (d.photoSlots < 1) issue("photoSlots", "Personalised frames need 1 to 12 photos.");
+  if (d.stockQuantity !== null || d.soldOut) issue("stockQuantity", "Only wall art has stock: personalised frames are made to order.");
+}
+
+/** Cross-field rules that the database also enforces (photo slots and stock by kind, discount end needs a discount). */
 function checkDetails(d: DetailsDraft, ctx: z.RefinementCtx): void {
-  if (d.kind === "wall_art" && d.photoSlots !== 0) ctx.addIssue({ code: "custom", path: ["photoSlots"], message: "Wall art takes no customer photos." });
-  if (d.kind === "wall_art" && d.textFields.length > 0) ctx.addIssue({ code: "custom", path: ["textFields"], message: "Wall art has no personalisation text." });
-  if (d.kind === "personalised" && d.photoSlots < 1) ctx.addIssue({ code: "custom", path: ["photoSlots"], message: "Personalised frames need 1 to 12 photos." });
+  checkKind(d, ctx);
   if (d.discountEndsAt !== null && d.discountPct === null) ctx.addIssue({ code: "custom", path: ["discountEndsAt"], message: "Set a discount before its end date." });
 }
 
@@ -171,8 +184,11 @@ export const SaveProductInput = z.strictObject({
   colourIds: uniqueIds(30).default([]),
   images: ImagesSchema.default([]),
   status: z.enum(["active", "draft"]).default("draft"),
+  /** The quantity the form was opened with. If it wasn't edited, orders placed meanwhile keep their effect. */
+  stockQuantityWas: z.number().int().min(0).nullish(),
 });
 export type SaveProductInput = z.input<typeof SaveProductInput>;
+export type SaveProductData = z.output<typeof SaveProductInput>;
 
 /* ------------------------------ Options (settings) ------------------------------ */
 

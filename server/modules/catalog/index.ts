@@ -16,6 +16,7 @@ import { DrizzleOptionUsage } from "./infra/drizzle-option-usage.repository";
 import { DrizzleCheckoutCatalogSource } from "./infra/drizzle-checkout-catalog.source";
 import { DrizzleProductPriceSource } from "./infra/drizzle-product-price.source";
 import { DrizzleProductRepository } from "./infra/drizzle-product.repository";
+import { DrizzleProductStock } from "./infra/drizzle-product-stock";
 import { DrizzleSlugRedirectRepository } from "./infra/drizzle-slug-redirect.repository";
 import type { CatalogImageSource, StaffGuard, StoreOptionsSource } from "./ports";
 import { ProductAdminService } from "./product-admin.service";
@@ -41,6 +42,8 @@ export interface CatalogServices {
   readonly prices: DrizzleProductPriceSource;
   /** The checkout module's `CheckoutCatalog` port (snapshots for new orders). */
   readonly forCheckout: DrizzleCheckoutCatalogSource;
+  /** The checkout and orders modules' stock ports (wall art quantities). */
+  readonly stock: DrizzleProductStock;
 }
 
 export interface CatalogModuleDeps {
@@ -73,5 +76,6 @@ export function createCatalogModule(deps: CatalogModuleDeps): CatalogServices {
     optionUsage: new DrizzleOptionUsage(),
     prices: new DrizzleProductPriceSource(),
     forCheckout: new DrizzleCheckoutCatalogSource(),
+    stock: new DrizzleProductStock(),
   };
 }

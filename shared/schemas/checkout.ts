@@ -126,6 +126,9 @@ export type ValidateCartInput = z.input<typeof ValidateCartInput>;
 
 export type CartProblem =
   | { readonly type: "unavailable"; readonly field: "productId" | "sizeId" | "colourId"; readonly message: string }
+  | { readonly type: "sold_out" }
+  /** `available`: the most this line can have (lines of the same product share its stock). */
+  | { readonly type: "not_enough_stock"; readonly available: number }
   | { readonly type: "missing_photos"; readonly missing: number }
   | { readonly type: "price_changed"; readonly oldUnit: number; readonly newUnit: number };
 

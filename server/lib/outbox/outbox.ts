@@ -20,6 +20,11 @@ export interface Outbox {
   enqueue(tx: Tx, message: OutboxMessage): Promise<void>;
 }
 
+/** Queues many messages at once (a campaign's recipients). Same rules as `enqueue`. */
+export interface BulkOutbox {
+  enqueueMany(tx: Tx, messages: readonly OutboxMessage[]): Promise<void>;
+}
+
 /**
  * Encryption context for a raw link token carried in an outbox payload (`tokenEnc`), bound to the
  * message type and the record it belongs to, so a ciphertext can't be replayed in another message.

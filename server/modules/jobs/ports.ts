@@ -1,6 +1,7 @@
 import "server-only";
 import type { DbOrTx, Tx } from "@/server/db/client";
 import type { AdminRole, RequestContext } from "@/server/domain/request-context";
+import type { CampaignDeliveryService, NewsletterService } from "@/server/modules/marketing";
 import type { JobMessageProcessor, OutboxProcessor } from "@/server/modules/notifications";
 import type { OrderFollowUpService, OrderRetentionService } from "@/server/modules/orders";
 import type { PaymentExpiryService, ReconciliationService, RetrievalService, SettlementService } from "@/server/modules/payments";
@@ -72,6 +73,8 @@ export interface JobServices {
   readonly followUp: Pick<OrderFollowUpService, "queueReviewRequests" | "queueDeadlineDigest">;
   readonly reminders: Pick<ProofReminderService, "queueDue">;
   readonly securityAlerts: Pick<SecurityAlertService, "check">;
+  readonly campaigns: Pick<CampaignDeliveryService, "sendDue">;
+  readonly newsletter: Pick<NewsletterService, "purgeUnconfirmed">;
 }
 
 /** Owner check (the auth module's AdminGuard). */

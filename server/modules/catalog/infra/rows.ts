@@ -13,6 +13,7 @@ export function toProductRecord(r: typeof products.$inferSelect): ProductRecord 
   return {
     id: r.id, slug: r.slug, name: r.name, kind: r.kind, status: r.status, description: r.description, included: r.included,
     photoSlots: r.photoSlots, textFields: r.textFields, isNew: r.isNew, discountPct: r.discountPct, discountEndsAt: r.discountEndsAt,
+    stockQuantity: r.stockQuantity, soldOut: r.soldOut,
     seoTitle: r.seoTitle, seoDescription: r.seoDescription, sort: r.sort, createdAt: r.createdAt, updatedAt: r.updatedAt,
   };
 }

@@ -3,7 +3,7 @@ import { performAction } from "@/server/http/next-admin";
 import type { ActionResult } from "@/shared/action-result";
 import { CreateCategoryInput, IdInput, ReorderInput, SetFeaturedInput, SetVisibilityInput, UpdateCategoryInput } from "@/shared/schemas/catalog";
 
-// "Occasions & Collections" actions (prompt 04). Staff session first; the service allows owners only.
+// "Categories" actions (prompt 04). Staff session first; the service allows owners only.
 
 export async function createCategoryAction(input: unknown): Promise<ActionResult<{ readonly id: string; readonly slug: string }>> {
   return performAction({

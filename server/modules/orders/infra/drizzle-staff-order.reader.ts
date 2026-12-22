@@ -8,6 +8,7 @@ import type { OrderEventRecord, OrderListFilter, StaffOrderItemRecord, StaffOrde
 
 const itemCount = sql<number>`(select coalesce(sum(${orderItems.qty}), 0)::int from ${orderItems} where ${orderItems.orderId} = ${orders.id})`;
 const photoCount = sql<number>`(select count(*)::int from ${orderItemPhotos} join ${orderItems} on ${orderItems.id} = ${orderItemPhotos.orderItemId} where ${orderItems.orderId} = ${orders.id})`;
+const wallArtOnly = sql<boolean>`(select coalesce(bool_and(${orderItems.kind} = 'wall_art'), false) from ${orderItems} where ${orderItems.orderId} = ${orders.id})`;
 
 const columns = {
   id: orders.id, number: orders.number, customerId: orders.customerId, stage: orders.stage, paymentMethod: orders.paymentMethod,
@@ -17,7 +18,7 @@ const columns = {
   apartment: orders.apartment, city: orders.city, district: orders.district, postalCode: orders.postalCode,
   occasion: orders.occasion, neededBy: orders.neededBy, giftMessage: orders.giftMessage, proofChannel: orders.proofChannel,
   cancelledReason: orders.cancelledReason, needsReview: orders.needsReview, createdAt: orders.createdAt,
-  shippedAt: shipments.shippedAt, itemCount, photoCount,
+  shippedAt: shipments.shippedAt, itemCount, photoCount, wallArtOnly,
 };
 
 const ORDER_BY = [sql`${orders.neededBy} asc nulls last`, asc(orders.createdAt), asc(orders.id)];

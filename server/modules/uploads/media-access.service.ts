@@ -61,6 +61,12 @@ export class MediaAccessService {
     return this.d.assets.url(upload.key);
   }
 
+  /** The public URL for an upload id (the settings module's `CatalogImageUrls` port), or null for anything but a verified catalogue image. */
+  async catalogImageUrl(uploadId: string): Promise<string | null> {
+    const upload = await this.d.uploads.find(this.d.db, uploadId);
+    return upload?.status === "verified" && isCatalogImage(upload.purpose) ? this.d.assets.url(upload.key) : null;
+  }
+
   /** `SL2052_item1_photo1.jpg` for order photos, `SL2052_slip.pdf` for other order files. */
   private async fileName(upload: UploadRecord): Promise<string> {
     const ext = EXTENSIONS[upload.mime ?? ""] ?? "bin";

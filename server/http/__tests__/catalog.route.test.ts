@@ -93,4 +93,14 @@ describe("/collections/[slug]", () => {
     const result = await lookupCollection(h.c.catalog.public, "wall-art");
     expect(result.kind === "found" && result.value.name).toBe("Wall Art Prints");
   });
+
+
+  it("lists all wall art at /collections/wall-art, whichever subcategory it is in", async () => {
+    await h.category({ slug: "wall-art", name: "Wall Art", type: "collection" });
+    const kitchen = await h.category({ slug: "kitchen-wall-art", name: "Kitchen Wall Art", type: "collection" });
+    const print = await h.product({ categoryIds: [kitchen.id], details: { kind: "wall_art", photoSlots: 0 } });
+    await h.product();
+    const result = await lookupCollection(h.c.catalog.public, "wall-art");
+    expect(result.kind === "found" && result.value.products.map((p) => p.slug)).toEqual([print.slug]);
+  });
 });

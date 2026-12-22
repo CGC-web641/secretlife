@@ -91,6 +91,11 @@ export function pageMeta(page: { readonly slug: string; readonly title: string; 
   return buildMetadata({ title: page.title, description: page.description, path: `/pages/${page.slug}`, type: "article", noindex: page.draft === true });
 }
 
+/** The search page lists the same products as the collections, so it stays out of the index (SEO guide §2). */
+export function searchMeta(): Metadata {
+  return buildMetadata({ title: "Search", description: "Search every Secret Life photo frame and wall art print by name.", path: "/search", noindex: true });
+}
+
 /** Private pages (account, checkout, proofs, sign-in): never indexed, no canonical. */
 export function privateMeta(title: string): Metadata {
   return { title: squish(title), robots: { index: false, follow: false } };

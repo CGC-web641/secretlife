@@ -15,13 +15,14 @@ export const STAGES: readonly StageMeta[] = [
   { id: "designing", label: "In design", short: "Designing", hint: "A designer is working on the photos." },
   { id: "proof_sent", label: "Awaiting approval", short: "Proof sent", hint: "A proof is with the customer." },
   { id: "production", label: "Printing & framing", short: "Production", hint: "Approved. Printing, framing and packing." },
+  { id: "ready_to_ship", label: "Ready to ship", short: "Ready", hint: "Done. The customer was told the courier gets it within 2–3 days." },
   { id: "shipped", label: "Shipped", short: "Shipped", hint: "Handed over to the courier." },
   { id: "awaiting_payment", label: "Awaiting payment", short: "Unpaid", hint: "Placed but not paid yet (card in progress or bank transfer to verify)." },
   { id: "cancelled", label: "Cancelled", short: "Cancelled", hint: "Cancelled orders. Their photos are deleted after 7 days." },
 ];
 
-/** The five stages the overview pipeline shows. */
-export const PIPELINE_STAGES: readonly OrderStage[] = ["new", "designing", "proof_sent", "production", "shipped"];
+/** The six stages the overview pipeline shows. */
+export const PIPELINE_STAGES: readonly OrderStage[] = ["new", "designing", "proof_sent", "production", "ready_to_ship", "shipped"];
 
 export const isOrderStage = (value: string | undefined): value is OrderStage => STAGES.some((s) => s.id === value);
 
@@ -45,9 +46,12 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   "proof.approved": "Customer approved the proof",
   "proof.changes_requested": "Customer asked for changes",
   "order.production_check": "Production checklist updated",
+  "order.ready_to_ship": "Ready to ship",
+  "order.stock_returned": "Not paid in time: wall art back in stock",
   "order.shipped": "Shipped",
   "order.cancelled": "Cancelled",
   "payment.succeeded": "Payment received",
+  "payment.slip_submitted": "Bank slip received",
   "payment.bank_verified": "Bank transfer verified",
   "payment.refunded": "Refunded",
   note: "Internal note",

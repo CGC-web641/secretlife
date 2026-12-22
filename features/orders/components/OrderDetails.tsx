@@ -82,7 +82,7 @@ function ItemBlock({ item, onPhoto }: { item: StaffOrderItemDto; onPhoto: (p: St
 /** WhatsApp with a message that fits the order: tracking once shipped, a reminder for unpaid bank transfers. */
 function WhatsappButton({ order }: { order: StaffOrderDto }) {
   const action = staffWhatsappAction(order);
-  return <a href={action.href} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-md bg-[#25D366]/10 px-2.5 text-xs font-medium text-[#0B6B5F]"><MessageCircle size={13} /> {action.label}</a>;
+  return <a href={action.href} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-md bg-whatsapp/10 px-2.5 text-xs font-medium text-[#0B6B5F]"><MessageCircle size={13} /> {action.label}</a>;
 }
 
 /** Delivery details. Masked orders say so instead of showing contact links. */

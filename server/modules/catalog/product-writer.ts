@@ -27,7 +27,7 @@ export type LinkChanges = Partial<{
 }>;
 
 const MISSING: Record<keyof LinkChanges, string> = {
-  categoryIds: "One of the chosen occasions no longer exists. Refresh and try again.",
+  categoryIds: "One of the chosen subcategories no longer exists. Refresh and try again.",
   sizes: "One of the chosen sizes no longer exists. Refresh and try again.",
   colourIds: "One of the chosen colours no longer exists. Refresh and try again.",
   images: "One of the chosen images no longer exists. Refresh and try again.",

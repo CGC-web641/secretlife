@@ -3,7 +3,7 @@ import Image from "next/image";
 import { useMemo, useState } from "react";
 import { Archive, Copy, Images, Pencil, Plus, Search } from "lucide-react";
 import { Modal, PageHeader } from "@/components/ui/admin";
-import type { AdminCategoryDto, AdminOptionsDto, AdminProductDto, ImageLibraryItemDto, ProductSaveResultDto } from "@/shared/catalog";
+import { CATEGORY_LABELS, CATEGORY_TYPES, type AdminCategoryDto, type AdminOptionsDto, type AdminProductDto, type ImageLibraryItemDto, type ProductSaveResultDto } from "@/shared/catalog";
 import { formatLkr } from "@/shared/format";
 import type { SaveProductInput } from "@/shared/schemas/catalog";
 import { blankDraft, draftOf, saveInputOf, type ProductDraft } from "./product-draft";
@@ -72,13 +72,15 @@ export function ProductsManager({ products, categories, options, library, canEdi
           </div>
           <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto sm:flex-nowrap">
             <div className="relative w-full sm:w-56"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" aria-hidden /><input type="search" aria-label="Search products" className="input pl-9" placeholder="Search products" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-            <select aria-label="Filter by occasion" className="input w-full sm:w-44" value={cat} onChange={(e) => setCat(e.target.value)}><option value="all">All occasions</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+            <select aria-label="Filter by subcategory" className="input w-full sm:w-44" value={cat} onChange={(e) => setCat(e.target.value)}><option value="all">All subcategories</option>
+              {CATEGORY_TYPES.map((type) => <optgroup key={type} label={CATEGORY_LABELS[type]}>{categories.filter((c) => c.type === type).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>)}
+            </select>
           </div>
         </div>
         <div className="relative overflow-x-auto">
           <table className="w-full min-w-[860px] text-sm">
             <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-600">
-              <tr><th className="px-4 py-3">Product</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Occasions</th><th className="px-4 py-3">Sizes</th><th className="px-4 py-3">Frame colours</th><th className="px-4 py-3 text-right">From</th><th className="px-4 py-3">Status</th><th className="px-4 py-3"><span className="sr-only">Actions</span></th></tr>
+              <tr><th className="px-4 py-3">Product</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Subcategories</th><th className="px-4 py-3">Sizes</th><th className="px-4 py-3">Frame colours</th><th className="px-4 py-3 text-right">From</th><th className="px-4 py-3">Status</th><th className="px-4 py-3"><span className="sr-only">Actions</span></th></tr>
             </thead>
             <tbody className="divide-y">
               {filtered.map((p) => {
@@ -101,7 +103,7 @@ export function ProductsManager({ products, categories, options, library, canEdi
                     <td className="px-4 py-3">
                       {p.kind === "personalised"
                         ? <span className="inline-flex items-center gap-1 whitespace-nowrap text-neutral-700"><Images size={14} /> {p.photoSlots} photo{p.photoSlots > 1 ? "s" : ""}</span>
-                        : <span className="text-neutral-600">Wall art</span>}
+                        : <><span className="block whitespace-nowrap text-neutral-600">Wall art</span><StockBadge soldOut={p.soldOut} quantity={p.stockQuantity} /></>}
                     </td>
                     <td className="max-w-[180px] px-4 py-3 text-neutral-600">{p.categoryIds.map((id) => categories.find((c) => c.id === id)?.name).filter(Boolean).join(", ")}</td>
                     <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{p.sizes.map((s) => <span key={s.sizeId} className="badge bg-neutral-100 text-neutral-700">{options.sizes.find((f) => f.id === s.sizeId)?.label}</span>)}</div></td>
@@ -127,5 +129,14 @@ export function ProductsManager({ products, categories, options, library, canEdi
         {editing && <ProductForm p={editing} set={setEditing} readOnly={!canEdit || pending} err={(f) => errorFor(status, f)} categories={categories} options={options} library={library} />}
       </Modal>
     </>
+  );
+}
+
+function StockBadge({ soldOut: marked, quantity }: { soldOut: boolean; quantity: number | null }) {
+  const soldOut = marked || quantity === 0;
+  return (
+    <span className={`badge mt-1 whitespace-nowrap ${soldOut ? "bg-red-50 text-red-700" : "bg-sage-soft text-sage-deep"}`}>
+      {soldOut ? "Sold out" : "In stock"}{quantity !== null && ` · ${quantity}`}
+    </span>
   );
 }

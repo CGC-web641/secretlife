@@ -6,7 +6,7 @@ import { IdInput, SaveProductInput, SetStatusInput } from "@/shared/schemas/cata
 
 // Catalogue actions for "Frames & Wall Art" (prompt 04). Staff session required before any work;
 // every service method checks again that the caller is the owner (designers get 403) and purges
-// the public pages it changed. Inputs are plain objects (arrays of sizes, images, occasions).
+// the public pages it changed. Inputs are plain objects (arrays of sizes, images, subcategories).
 
 /** The product form: details, links and status in one transaction. Larger body for the description and lists. */
 export async function saveProductAction(input: unknown): Promise<ActionResult<ProductSaveResultDto>> {

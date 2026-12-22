@@ -31,6 +31,14 @@ describe("ResendEmailAdapter", () => {
     expect(JSON.parse(String(init?.body))).not.toHaveProperty("reply_to");
   });
 
+  it("adds the one-click unsubscribe headers to marketing emails (RFC 8058)", async () => {
+    const { fetchFn, adapter } = adapterReturning(Response.json({ id: "email_3" }));
+    await adapter.send({ ...message, unsubscribeUrl: "https://secretlife.test/api/newsletter/unsubscribe/t" });
+    expect(JSON.parse(String(fetchFn.mock.calls[0]?.[1]?.body))).toMatchObject({
+      headers: { "List-Unsubscribe": "<https://secretlife.test/api/newsletter/unsubscribe/t>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+    });
+  });
+
   it("throws on an HTTP error so the outbox retries", async () => {
     const { adapter } = adapterReturning(new Response("rate limited", { status: 429 }));
     await expect(adapter.send(message)).rejects.toThrow(InternalError);

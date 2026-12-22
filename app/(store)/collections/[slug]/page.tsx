@@ -25,14 +25,14 @@ export default async function CollectionPage({ params }: Props) {
   const view = settle(await catalogPages.collection((await params).slug));
   const crumbs = breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: view.name }], SITE_URL);
   return (
-    <section className="mx-auto max-w-7xl px-4 py-14 md:px-8">
+    <section className="wide py-14">
       <header className="mb-12 text-center">
-        <h1 className="h-display text-2xl md:text-3xl">{view.name}</h1>
-        <p className="mt-3 text-sm text-neutral-700">{view.description}</p>
-        {view.category?.intro && <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-neutral-600">{view.category.intro}</p>}
+        <h1 className="h-display text-4xl md:text-5xl">{view.name}</h1>
+        <p className="mt-3 text-sm text-stone">{view.description}</p>
+        {view.category?.intro && <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-stone">{view.category.intro}</p>}
       </header>
       <CollectionGrid products={view.products} />
-      {view.category?.outro && <p className="mx-auto mt-14 max-w-2xl text-center text-sm leading-relaxed text-neutral-600">{view.category.outro}</p>}
+      {view.category?.outro && <p className="mx-auto mt-14 max-w-2xl text-center text-sm leading-relaxed text-stone">{view.category.outro}</p>}
       {/* The ItemList follows the server's (featured) order, which is what the page renders first. */}
       <JsonLd data={collectionJsonLd(view, view.products, SITE_URL)} />
       <JsonLd data={crumbs} />

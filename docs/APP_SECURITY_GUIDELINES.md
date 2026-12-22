@@ -364,7 +364,7 @@ Keep this table current. CI fails if a route exists in `app/api/**` but is missi
 - Rejections return `429` with `Retry-After`, are counted in metrics, and are **not** logged one by one (to avoid log floods).
 
 ### 10.3 Layer 3: Cloudflare Turnstile (on by default, not "if abuse appears")
-- Required on **signup, OTP resend, login, password reset and the contact form**. These send email, and an OTP endpoint without a CAPTCHA can be abused to email-bomb strangers and burn the Resend quota.
+- Required on **signup, OTP resend, login, password reset, the contact form and the newsletter sign-up**. These send email, and an OTP endpoint without a CAPTCHA can be abused to email-bomb strangers and burn the Resend quota.
 - Verify the token server-side (`siteverify`) **before** any DB lookup. Turnstile is invisible for most real visitors.
 - Not needed on checkout itself: the customer is already logged in and verified.
 

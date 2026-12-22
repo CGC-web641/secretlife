@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import type { DbOrTx, Tx } from "@/server/db/client";
 import { customers } from "@/server/db/schema";
 import type { CustomerId } from "@/server/domain/ids";
@@ -102,6 +102,14 @@ export class DrizzleCustomerRepository implements CustomerRepository {
       .update(customers)
       .set({ marketingConsentAt: version === null ? null : now, marketingConsentVersion: version, updatedAt: now })
       .where(eq(customers.id, id));
+  }
+
+  async listOptedIn(db: DbOrTx): Promise<readonly { readonly id: string; readonly email: string }[]> {
+    return db
+      .select({ id: customers.id, email: customers.email })
+      .from(customers)
+      .where(and(eq(customers.status, "active"), isNotNull(customers.emailVerifiedAt), isNotNull(customers.marketingConsentAt)))
+      .orderBy(customers.id);
   }
 
   async anonymise(tx: Tx, id: CustomerId, r: AnonymisedCustomer, now: Date): Promise<void> {

@@ -87,6 +87,29 @@ describe("Checkout page", () => {
     expect(screen.queryByRole("heading", { name: "Contact" })).toBeNull();
   });
 
+  it("stops at a sold-out item until it is removed", async () => {
+    const validateCart: ValidateCart = vi.fn(async (input: Parameters<ValidateCart>[0]) => ({ ok: true as const, data: { ok: input.items.length === 1, lines: input.items.map((_: unknown, index: number) => ({ index, problems: index === 1 ? [{ type: "sold_out" as const }] : [] })) } }));
+    const { user } = renderCheckout({ validateCart }, [line(), line({ key: "line-2", name: "Sage Print", kind: "wall_art", photoSlots: 0, photos: [] })]);
+    await user.click(await screen.findByRole("button", { name: "Continue to delivery" }));
+    expect(await screen.findByText("This item is sold out. Remove it from your cart to continue.")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Contact" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Remove Sage Print" }));
+    await user.click(screen.getByRole("button", { name: "Continue to delivery" }));
+    expect(await screen.findByRole("heading", { name: "Contact" })).toBeTruthy();
+  });
+
+  it("offers the number left when the cart asks for more", async () => {
+    const validateCart: ValidateCart = vi.fn(async (input: Parameters<ValidateCart>[0]) => ({ ok: true as const, data: { ok: true, lines: input.items.map((item, index) => ({ index, problems: item.qty > 2 ? [{ type: "not_enough_stock" as const, available: 2 }] : [] })) } }));
+    const { user } = renderCheckout({ validateCart }, [line({ name: "Sage Print", kind: "wall_art", photoSlots: 0, photos: [], qty: 3 })]);
+    await user.click(await screen.findByRole("button", { name: "Continue to delivery" }));
+    expect(await screen.findByText("Only 2 left. Lower the quantity to continue.")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Contact" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Change Sage Print to 2" }));
+    expect(screen.queryByText(/Only 2 left/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Continue to delivery" }));
+    expect(await screen.findByRole("heading", { name: "Contact" })).toBeTruthy();
+  });
+
   it("lets a price change through as a warning", async () => {
     const validateCart: ValidateCart = vi.fn(async () => ({ ok: true as const, data: { ok: false, lines: [{ index: 0, problems: [{ type: "price_changed" as const, oldUnit: 349_000, newUnit: 359_000 }] }] } }));
     const { user } = renderCheckout({ validateCart }, [line()]);

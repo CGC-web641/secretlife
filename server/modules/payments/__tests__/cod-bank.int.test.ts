@@ -61,6 +61,33 @@ describe("submitBankSlip", () => {
   });
 });
 
+describe("the slip on the staff order view", () => {
+  const view = (rc: PaymentsHarness["owner"], orderId: string) => h.c.orders.query.get(rc, { orderId });
+
+  it("shows the owner each slip once, newest first, with a thumbnail for a photo and none for a PDF", async () => {
+    const order = await bankOrder();
+    expect((await view(h.owner, order.id)).bankSlips).toEqual([]);
+    const pdf = await slip(order.id, { thumbKey: null });
+    const photo = await slip(order.id, { mime: "image/jpeg", thumbKey: "test/thumb/slip.webp" });
+    for (const uploadId of [pdf, pdf, photo]) {
+      await h.c.payments.offline.submitBankSlip(h.customer, { orderNumber: order.number, uploadId });
+      h.c.ports.clock.advance(60_000);
+    }
+    const slips = (await view(h.owner, order.id)).bankSlips;
+    expect(slips?.map((s) => s.uploadId)).toEqual([photo, pdf]);
+    expect(slips?.[0]?.thumbUrl).toContain("test/thumb/slip.webp");
+    expect(slips?.[1]?.thumbUrl).toBeNull();
+  });
+
+  it("gives no slip for a card order, or to a designer while the order's personal data is hidden", async () => {
+    const order = await bankOrder();
+    await h.c.payments.offline.submitBankSlip(h.customer, { orderNumber: order.number, uploadId: await slip(order.id) });
+    expect(await view(h.designer, order.id)).toMatchObject({ personalDataMasked: true, bankSlips: null });
+    const { order: card } = await h.cardOrder();
+    expect((await view(h.owner, card.id)).bankSlips).toBeNull();
+  });
+});
+
 describe("verifyBankPayment", () => {
   const submitted = async (overrides: Parameters<PaymentsHarness["order"]>[0] = {}) => {
     const order = await bankOrder(overrides);

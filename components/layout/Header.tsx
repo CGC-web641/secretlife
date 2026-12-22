@@ -7,7 +7,7 @@ import { Logo } from "@/components/ui/Logo";
 import { useCart } from "@/features/cart";
 import { AccountMenu } from "@/features/customer-auth";
 import { SearchBar } from "./SearchBar";
-import { OFFERS_PATH, storeNav, type NavLink } from "./store-nav";
+import { storeNav, type NavLink } from "./store-nav";
 
 const iconBtn = "grid h-11 w-11 place-items-center hover:text-burgundy";
 
@@ -20,7 +20,7 @@ interface HeaderProps {
  * Solid and sticky on every page: it takes its own space above the content, so it never covers the
  * home banner or a product page's panel.
  */
-export function Header({ nav = storeNav([]), logoutAction }: HeaderProps = {}) {
+export function Header({ nav = storeNav({ categories: [], hasNewArrivals: false, hasOffer: false }), logoutAction }: HeaderProps = {}) {
   const pathname = usePathname();
   const [panel, setPanel] = useState<"menu" | "search" | null>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
@@ -64,7 +64,7 @@ export function Header({ nav = storeNav([]), logoutAction }: HeaderProps = {}) {
           {nav.map((n) => (
             <li key={n.href}>
               <Link href={n.href} aria-current={pathname === n.href ? "page" : undefined}
-                className={`inline-flex min-h-9 items-center underline-offset-8 hover:text-burgundy ${pathname === n.href ? "underline" : ""} ${n.href === OFFERS_PATH ? "text-burgundy" : ""}`}>{n.label}</Link>
+                className={`inline-flex min-h-9 items-center underline-offset-8 hover:text-burgundy ${pathname === n.href ? "underline" : ""} ${n.highlight ? "text-burgundy" : ""}`}>{n.label}</Link>
             </li>
           ))}
         </ul>
@@ -81,7 +81,7 @@ function MobileNav({ nav, pathname, onNavigate }: { nav: readonly NavLink[]; pat
     <nav id="mobile-nav" aria-label="Mobile" className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-y border-line bg-paper md:hidden">
       <ul className="flex flex-col px-6 py-4">
         {nav.map((n) => (
-          <li key={n.href}><Link onClick={onNavigate} href={n.href} aria-current={pathname === n.href ? "page" : undefined} className={`${item} ${n.href === OFFERS_PATH ? "text-burgundy" : ""}`}>{n.label}</Link></li>
+          <li key={n.href}><Link onClick={onNavigate} href={n.href} aria-current={pathname === n.href ? "page" : undefined} className={`${item} ${n.highlight ? "text-burgundy" : ""}`}>{n.label}</Link></li>
         ))}
         <li className="mt-2 border-t border-line pt-2"><Link onClick={onNavigate} href="/account" className={item}>My account</Link></li>
       </ul>

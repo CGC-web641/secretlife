@@ -2,27 +2,36 @@
 // and Header (a Client Component) only receives the result as a prop. A plain function exported
 // from a "use client" module can't be called on the server, and `next build` fails if it is.
 
-import { CATEGORY_LABELS, type CategoryDto } from "@/shared/catalog";
+import type { CategoryDto } from "@/shared/catalog";
 
 export interface NavLink {
   readonly label: string;
   readonly href: string;
+  /** Special Offers stands out in the menu. */
+  readonly highlight?: boolean;
 }
 
-/** Special Offers stands out in the menu. */
-export const OFFERS_PATH = "/collections/special-offers";
+/** The home page sections the menu scrolls to (their element ids). */
+export const HOME_SECTIONS = { newArrivals: "new-arrivals", occasions: "occasions", wallArt: "wall-art", offers: "special-offers" } as const;
+
+/** What the home page shows right now: a section appears only while it has something in it. */
+export interface HomeSections {
+  readonly categories: readonly Pick<CategoryDto, "type">[];
+  readonly hasNewArrivals: boolean;
+  readonly hasOffer: boolean;
+}
 
 /**
- * The main menu: New Arrivals, then the occasions the owner made visible (in their order), Wall Art
- * as one link (its subcategories are on the home page) while it has a visible one, then Special
- * Offers. Built from the same visible-category list as the home page, so hiding an occasion in the
- * admin takes it out of the header too.
+ * The main menu: four fixed links to the home page's sections, never one per category. A section
+ * the home page hides (no new products, no visible occasion, no live discount) would leave its
+ * anchor pointing nowhere, so that link goes to the matching collection page instead.
  */
-export function storeNav(categories: readonly Pick<CategoryDto, "name" | "slug" | "type">[]): NavLink[] {
+export function storeNav({ categories, hasNewArrivals, hasOffer }: HomeSections): NavLink[] {
+  const to = (shown: boolean, section: string, fallback: string) => (shown ? `/#${section}` : fallback);
   return [
-    { label: "New Arrivals", href: "/collections/new-arrivals" },
-    ...categories.filter((c) => c.type === "occasion").map((c) => ({ label: c.name, href: `/collections/${c.slug}` })),
-    ...(categories.some((c) => c.type === "collection") ? [{ label: CATEGORY_LABELS.collection, href: "/collections/wall-art" }] : []),
-    { label: "Special Offers", href: OFFERS_PATH },
+    { label: "New Arrivals", href: to(hasNewArrivals, HOME_SECTIONS.newArrivals, "/collections/new-arrivals") },
+    { label: "Occasion", href: to(categories.some((c) => c.type === "occasion"), HOME_SECTIONS.occasions, "/collections/personalised") },
+    { label: "Wall Art", href: to(categories.some((c) => c.type === "collection"), HOME_SECTIONS.wallArt, "/collections/wall-art") },
+    { label: "Special Offers", href: to(hasOffer, HOME_SECTIONS.offers, "/collections/special-offers"), highlight: true },
   ];
 }

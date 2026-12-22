@@ -75,21 +75,23 @@ describe("product writes", () => {
 });
 
 describe("category writes", () => {
-  it("create, update (old and new slug), reorder, visibility, featured and delete purge collections, home and sitemap", async () => {
+  it("create, update (old and new slug), reorder, visibility, featured and delete purge collections, Personalised, home and sitemap", async () => {
+    // Personalised lists every visible occasion's products, so any category write can change it.
+    const SITE_AND_PERSONALISED = [...SITE, "/collections/personalised"];
     h.c.ports.cache.clear();
     const cat = await h.category({ slug: "birthday" });
-    expect(last()).toEqual({ tags: ["catalog", "category:birthday"], paths: [...SITE, "/collections/birthday"] });
+    expect(last()).toEqual({ tags: ["catalog", "category:birthday"], paths: [...SITE_AND_PERSONALISED, "/collections/birthday"] });
     await h.c.catalog.categories.update(h.owner, { ...categoryFieldsOf(await h.adminCategory(cat.id)), slug: "birthdays" });
-    expect(last()).toEqual({ tags: ["catalog", "category:birthday", "category:birthdays"], paths: [...SITE, "/collections/birthday", "/collections/birthdays"] });
+    expect(last()).toEqual({ tags: ["catalog", "category:birthday", "category:birthdays"], paths: [...SITE_AND_PERSONALISED, "/collections/birthday", "/collections/birthdays"] });
     await h.c.catalog.categories.reorder(h.owner, { ids: [cat.id] });
-    expect(last()).toEqual({ tags: ["catalog"], paths: SITE });
+    expect(last()).toEqual({ tags: ["catalog"], paths: SITE_AND_PERSONALISED });
     await h.c.catalog.categories.setVisibility(h.owner, { id: cat.id, visible: false });
     expect(last()?.tags).toEqual(["catalog", "category:birthdays"]);
     await h.c.catalog.categories.setVisibility(h.owner, { id: cat.id, visible: true });
     await h.c.catalog.categories.setFeatured(h.owner, { id: cat.id, featured: true });
     expect(last()?.tags).toEqual(["catalog", "category:birthdays"]);
     await h.c.catalog.categories.delete(h.owner, { id: cat.id });
-    expect(last()).toEqual({ tags: ["catalog", "category:birthdays"], paths: [...SITE, "/collections/birthdays"] });
+    expect(last()).toEqual({ tags: ["catalog", "category:birthdays"], paths: [...SITE_AND_PERSONALISED, "/collections/birthdays"] });
   });
 });
 

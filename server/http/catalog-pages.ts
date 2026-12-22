@@ -62,7 +62,8 @@ export function lookupProduct(catalog: Catalog, slug: string): Promise<PageResul
 }
 
 async function specialView(catalog: Catalog, special: SpecialCollection): Promise<PageResult<CollectionView>> {
-  const { items } = await catalog.listProducts({ special, limit: 48 });
+  // Personalised is every occasion's products, so it lists them all (like Wall Art), not one page.
+  const items = special === "personalised" ? await allProducts(catalog, special) : (await catalog.listProducts({ special, limit: 48 })).items;
   return { kind: "found", value: { slug: special, ...SPECIAL_COLLECTION_COPY[special], category: null, products: items } };
 }
 

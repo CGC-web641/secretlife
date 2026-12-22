@@ -1,3 +1,4 @@
+import { storeNav } from "@/components/layout/store-nav";
 import { act, render } from "@testing-library/react";
 import type { Metadata } from "next";
 import { renderToString } from "react-dom/server";
@@ -84,7 +85,15 @@ describe("storefront pages", () => {
     // The old catch-all "Wall Art" category isn't a tile beside its own subcategories.
     expect(names("Shop wall art")).toEqual(["Baby Wall Art", "Kitchen Wall Art"]);
     const order = [...container.querySelectorAll("section[aria-labelledby]")].map((s) => s.getAttribute("aria-labelledby"));
-    expect(order.slice(order.indexOf("how"), order.indexOf("offers") + 1)).toEqual(["how", "wall-art", "offers"]);
+    expect(order.slice(order.indexOf("how"), order.indexOf("special-offers-title") + 1)).toEqual(["how", "wall-art-title", "special-offers-title"]);
+  });
+
+  it("have a home page section for each header menu link", async () => {
+    const home = (await catalog.home()) as HomeView;
+    catalog.home.mockResolvedValue({ ...home, categories: [BIRTHDAY, { ...BIRTHDAY, id: "c9", slug: "baby-wall-art", name: "Baby Wall Art", type: "collection" }] });
+    const { container } = render((await pages()).home.ui);
+    const nav = storeNav({ categories: [{ type: "occasion" }, { type: "collection" }], hasNewArrivals: true, hasOffer: true });
+    for (const { href } of nav) expect(container.querySelector(`section${href.slice(1)}`), href).not.toBeNull();
   });
 
   it("show New arrivals and Special offers on the home page only when there is something in them", async () => {

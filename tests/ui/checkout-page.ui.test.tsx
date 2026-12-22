@@ -129,6 +129,22 @@ describe("Checkout page", () => {
     expect(screen.getByRole("heading", { name: "Contact" })).toBeTruthy();
   });
 
+  it("says the WhatsApp proof goes to the number ending in its last 3 digits, and the confirmation by email", async () => {
+    const { user } = renderCheckout({}, [line()]);
+    await user.click(await screen.findByRole("button", { name: "Continue to delivery" }));
+    const note = screen.getByText(/design proof on WhatsApp/);
+    expect(note.textContent).toBe("We'll send your design proof on WhatsApp to the number ending in •••567. Your order confirmation goes to nimali@example.test.");
+    expect(note.textContent).not.toContain("0771234567");
+  });
+
+  it("says the proof and confirmation go by email when email was chosen", async () => {
+    const { user } = renderCheckout({}, [line()]);
+    await user.click(await screen.findByRole("radio", { name: "Email" }));
+    await user.click(screen.getByRole("button", { name: "Continue to delivery" }));
+    expect(screen.getByText(/We'll send your confirmation and proof to/).textContent).toBe("We'll send your confirmation and proof to nimali@example.test.");
+    expect(screen.queryByText(/WhatsApp to/)).toBeNull();
+  });
+
   it("places the order with the cart, choices and current terms, then follows the server", async () => {
     const createOrder = placed();
     const { user } = await atPaymentStep({ createOrder });

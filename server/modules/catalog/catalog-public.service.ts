@@ -96,17 +96,25 @@ export class CatalogPublicService {
 
   /** Purchasable active products, filtered and sorted, in pages (keyset cursor). */
   async listProducts(query: ListProductsQuery = {}): Promise<{ readonly items: ProductCardDto[]; readonly nextCursor: string | null }> {
-    let categoryId: string | undefined;
-    if (query.categorySlug !== undefined) {
-      const category = isSlug(query.categorySlug) ? await this.d.reads.findCategoryBySlug(this.d.db, query.categorySlug) : null;
-      if (!category?.visible) throw new NotFoundError();
-      categoryId = category.id;
-    }
+    const categoryId = query.categorySlug === undefined ? undefined : await this.visibleCategoryId(query.categorySlug);
     const special = query.special && SPECIAL_COLLECTIONS.includes(query.special) ? query.special : undefined;
     const limit = Math.min(Math.max(1, Math.trunc(query.limit ?? DEFAULT_LIST_LIMIT)), MAX_LIST_LIMIT);
-    const cards = await this.d.reads.activeProductCards(this.d.db);
-    const page = listProducts(cards, { categoryId, special, sort: query.sort ?? "featured", cursor: query.cursor, limit, now: this.d.clock.now() });
+    const [cards, occasionIds] = await Promise.all([this.d.reads.activeProductCards(this.d.db), special === "personalised" ? this.visibleOccasionIds() : undefined]);
+    const page = listProducts(cards, { categoryId, special, occasionIds, sort: query.sort ?? "featured", cursor: query.cursor, limit, now: this.d.clock.now() });
     return { items: page.items.map((c) => this.cardDto(c)), nextCursor: page.nextCursor };
+  }
+
+  /** @throws NotFoundError for an unknown, malformed or hidden category slug. */
+  private async visibleCategoryId(slug: string): Promise<string> {
+    const category = isSlug(slug) ? await this.d.reads.findCategoryBySlug(this.d.db, slug) : null;
+    if (!category?.visible) throw new NotFoundError();
+    return category.id;
+  }
+
+  /** The ids of the visible occasion categories (the Personalised collection lists their products). */
+  private async visibleOccasionIds(): Promise<ReadonlySet<string>> {
+    const categories = await this.d.reads.listVisibleCategories(this.d.db);
+    return new Set(categories.filter((c) => c.type === "occasion").map((c) => c.id));
   }
 
   /** Up to `limit` other products: ones sharing a category first, then the rest, in featured order. */

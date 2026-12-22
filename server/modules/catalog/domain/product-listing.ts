@@ -28,10 +28,18 @@ export function cardPrices(card: Purchasable, now: Date): { readonly baseCents: 
 }
 type Key = readonly (number | string)[];
 
-const SPECIAL_FILTERS: Record<SpecialCollection, (card: Purchasable, now: Date) => boolean> = {
+/** What a special collection's filter may look at besides the card. */
+interface FilterContext {
+  readonly now: Date;
+  /** The visible occasion categories (Birthday, Wedding…): Personalised lists what's in them. */
+  readonly occasionIds: ReadonlySet<string>;
+}
+
+const SPECIAL_FILTERS: Record<SpecialCollection, (card: Purchasable, ctx: FilterContext) => boolean> = {
   "new-arrivals": (card) => card.isNew,
-  "special-offers": (card, now) => liveDiscount(card, now) !== null,
-  personalised: (card) => card.kind === "personalised",
+  "special-offers": (card, { now }) => liveDiscount(card, now) !== null,
+  // Every frame for an occasion, wall art included, plus personalised frames not filed under one yet.
+  personalised: (card, { occasionIds }) => card.kind === "personalised" || card.categoryIds.some((id) => occasionIds.has(id)),
   "wall-art": (card) => card.kind === "wall_art",
 };
 
@@ -80,6 +88,8 @@ function decodeCursor(raw: string, sort: ProductSort): Key {
 export interface ListingQuery {
   readonly categoryId?: string | undefined;
   readonly special?: SpecialCollection | undefined;
+  /** Needed for the Personalised collection; without it only personalised frames match. */
+  readonly occasionIds?: ReadonlySet<string> | undefined;
   readonly sort: ProductSort;
   readonly cursor?: string | undefined;
   readonly limit: number;
@@ -95,10 +105,11 @@ export function listProducts(cards: readonly ProductCardRecord[], q: ListingQuer
   const sort: ProductSort = q.special === "new-arrivals" && q.sort === "featured" ? "newest" : q.sort;
   const { key, desc } = SORTS[sort];
   const special = q.special ? SPECIAL_FILTERS[q.special] : null;
+  const ctx: FilterContext = { now: q.now, occasionIds: q.occasionIds ?? new Set() };
   const matching = cards
     .filter((c): c is Purchasable => c.fromPriceCents !== null)
     .filter((c) => (q.categoryId ? c.categoryIds.includes(q.categoryId) : true))
-    .filter((c) => (special ? special(c, q.now) : true))
+    .filter((c) => (special ? special(c, ctx) : true))
     .sort((a, b) => compareKeys(key(a, q.now), key(b, q.now), desc));
   const after = q.cursor ? decodeCursor(q.cursor, q.sort) : null;
   const rest = after ? matching.filter((c) => compareKeys(key(c, q.now), after, desc) > 0) : matching;

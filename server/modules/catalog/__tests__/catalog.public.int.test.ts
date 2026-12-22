@@ -167,6 +167,17 @@ describe("listing", () => {
     expect((await pub().listProducts({ special: "personalised" })).items).toHaveLength(3);
   });
 
+  it("lists every product in a visible occasion under Personalised, whatever its kind", async () => {
+    const birthday = await h.category({ slug: "birthday" });
+    const hidden = await h.category({ slug: "retired-occasion", visible: false });
+    const kitchen = await h.category({ slug: "kitchen-wall-art", type: "collection" });
+    const occasionArt = await priced(300_000, { categoryIds: [birthday.id], details: { kind: "wall_art", photoSlots: 0 } });
+    const frame = await priced(300_000);
+    await priced(300_000, { categoryIds: [kitchen.id], details: { kind: "wall_art", photoSlots: 0 } });
+    await priced(300_000, { categoryIds: [hidden.id], details: { kind: "wall_art", photoSlots: 0 } });
+    expect(slugs((await pub().listProducts({ special: "personalised" })).items).sort()).toEqual([occasionArt.slug, frame.slug].sort());
+  });
+
   it("ends a discount once its end date passes", async () => {
     const p = await priced(400_000, { details: { discountPct: 25, discountEndsAt: "2026-12-11T00:00:00.000Z" } });
     expect((await pub().listProducts()).items[0]?.discountPct).toBe(25);

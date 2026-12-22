@@ -15,10 +15,14 @@ export function productChange(productSlugs: readonly string[], categorySlugs: re
   };
 }
 
-/** What to purge after a category write: its collection page (old and new slug), the home page and the sitemap. */
+/**
+ * What to purge after a category write: its collection page (old and new slug), Personalised (it
+ * lists every visible occasion's products, so a renamed, hidden or retyped category changes it),
+ * the home page and the sitemap.
+ */
 export function categoryChange(categorySlugs: readonly string[]): CacheInvalidation {
   return {
     tags: unique(["catalog", ...categorySlugs.map((s) => `category:${s}`)]),
-    paths: unique([...SITE_WIDE, ...categorySlugs.map((s) => `/collections/${s}`)]),
+    paths: unique([...SITE_WIDE, "/collections/personalised", ...categorySlugs.map((s) => `/collections/${s}`)]),
   };
 }

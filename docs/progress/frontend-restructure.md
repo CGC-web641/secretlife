@@ -179,3 +179,4 @@ New palette, fonts, wordmark, header, footer and home page, applied to every sto
 - **Everywhere an item is listed** (cart, checkout, order pages, receipt, proof page, admin order) the frame type follows the colour.
 - Migration `0015_frame_types` (three tables, `order_items.frame_type_name`). No new dependencies.
 - TODO(client): confirm the discount also applies to the frame type; add the real frame types and prices.
+- **Several items in one checkout (checked 2026-12-23):** the customer pays once and staff get one order. Each item stays its own order line, in cart order, with its own size, colour, frame type, photos and text. Admin numbers the items ("Item 2 of 3") to match the photo file names (`SL…_item2_photo1.jpg`). Covered by `createOrder.multi-item.int.test.ts` and new checkout and orders page UI tests.

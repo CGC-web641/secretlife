@@ -91,6 +91,26 @@ describe("Admin orders board", () => {
     expect(actions.list).toHaveBeenLastCalledWith({ stage: "designing", q: "071 234 5678" });
   });
 
+  it("lists each item of a multi-item order on its own, numbered, with its own options and photos", async () => {
+    const user = userEvent.setup();
+    const base = detail(card());
+    const [first] = base.items;
+    if (!first) throw new Error("fixture has no item");
+    const second = { ...first, id: "item-2", frameTypeName: "Teak", personalisation: { names: "Nimali & Kasun" },
+      photos: [{ uploadId: "00000000-0000-4000-8000-000000000201", slot: 1, thumbUrl: null, fileName: `${base.number}_item2_photo1.jpg` }] };
+    renderBoard({ ...base, items: [{ ...first, frameTypeName: "Glass" }, second] });
+    await user.click(screen.getByRole("button", { name: /Open order/ }));
+
+    expect(await screen.findByText("Item 1 of 2")).toBeTruthy();
+    expect(screen.getByText("Item 2 of 2")).toBeTruthy();
+    expect(screen.getAllByText("Classic Frame")).toHaveLength(2);
+    expect(screen.getByText(/Black · Glass · Qty 1/)).toBeTruthy();
+    expect(screen.getByText(/Black · Teak · Qty 1/)).toBeTruthy();
+    expect(screen.getByText("“Nimali & Kasun”")).toBeTruthy();
+    expect(screen.getByText("Customer photos (1)")).toBeTruthy();
+    expect(screen.getByText("Customer photos (2)")).toBeTruthy();
+  });
+
   it("shows only the buttons for the stages this person may move the order to", async () => {
     const user = userEvent.setup();
     renderBoard(detail(card({ stage: "proof_sent", allowedNextStages: ["designing", "production"] })));

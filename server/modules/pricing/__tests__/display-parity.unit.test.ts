@@ -14,8 +14,8 @@ describe("display parity", () => {
   });
 
   it("previewUnitPrice equals unitPrice", () => {
-    fc.assert(fc.property(fc.integer({ min: 1, max: 10_000_000 }), fc.integer({ min: 0, max: 1_000_000 }), fc.option(fc.integer({ min: 1, max: 90 }), { nil: null }), (size, surcharge, pct) => {
-      expect(previewUnitPrice(size, surcharge, pct)).toEqual(unitPrice(size, surcharge, pct));
+    fc.assert(fc.property(fc.integer({ min: 1, max: 10_000_000 }), fc.integer({ min: 0, max: 1_000_000 }), fc.integer({ min: 0, max: 1_000_000 }), fc.option(fc.integer({ min: 1, max: 90 }), { nil: null }), (size, surcharge, frame, pct) => {
+      expect(previewUnitPrice(size, surcharge, frame, pct)).toEqual(unitPrice(size, surcharge, frame, pct));
     }), { numRuns: 500, seed: 7 });
   });
 

@@ -7,6 +7,7 @@ const lineArb = fc.record({
   kind: fc.constantFrom("personalised" as const, "wall_art" as const),
   sizePriceCents: fc.integer({ min: 100, max: 10_000_000 }),
   colourSurchargeCents: fc.integer({ min: 0, max: 10_000_000 }),
+  frameTypeCents: fc.integer({ min: 0, max: 10_000_000 }),
   discountPct: fc.option(fc.integer({ min: 1, max: 90 }), { nil: null }),
   qty: fc.integer({ min: 1, max: 10 }),
 });

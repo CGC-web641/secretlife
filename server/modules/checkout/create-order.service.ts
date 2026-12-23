@@ -143,9 +143,10 @@ export class CreateOrderService {
 
   private async place(tx: Tx, p: Placement): Promise<CreateOrderResultDto> {
     const { input, now } = p;
-    const quote = await this.d.quotes.quote({ items: input.items.map(({ productId, sizeId, colourId, qty }) => ({ productId, sizeId, colourId, qty })), addOnCodes: input.addOnCodes }, tx);
+    const quote = await this.d.quotes.quote({ items: input.items.map(({ productId, sizeId, colourId, frameTypeId, qty }) => ({ productId, sizeId, colourId, frameTypeId, qty })), addOnCodes: input.addOnCodes }, tx);
     const snapshot = await this.d.catalog.snapshot(tx, {
       productIds: input.items.map((i) => i.productId), sizeIds: input.items.map((i) => i.sizeId), colourIds: input.items.map((i) => i.colourId),
+      frameTypeIds: input.items.flatMap((i) => (i.frameTypeId === null ? [] : [i.frameTypeId])),
     });
     const wanted = buildOrderItems(input.items, quote, snapshot, () => this.d.random.uuid());
     const items = withStockTaken(wanted, await this.d.stock.takeUpTo(tx, wanted));

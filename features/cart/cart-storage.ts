@@ -57,6 +57,15 @@ function hasLineShape(v: Fields): boolean {
     && isCount(v["qty"], 1, 99) && isCount(v["photoSlots"], 0, 40);
 }
 
+/** A cart saved before frame types existed has none: the line keeps no frame type and no price for one. */
+function readFrameType(v: Fields): Pick<CartLine, "frameTypeId" | "frameTypeName" | "frameTypeCents"> {
+  const id = v["frameTypeId"];
+  const name = v["frameTypeName"];
+  const cents = v["frameTypeCents"];
+  if (!isText(id) || !isText(name) || !isCents(cents)) return { frameTypeId: null, frameTypeName: null, frameTypeCents: 0 };
+  return { frameTypeId: id, frameTypeName: name, frameTypeCents: cents };
+}
+
 function readLine(v: unknown): CartLine | null {
   if (!isObject(v) || !hasLineShape(v)) return null;
   const line = v as unknown as CartLine;
@@ -65,7 +74,7 @@ function readLine(v: unknown): CartLine | null {
   return {
     key: line.key, productId: line.productId, sizeId: line.sizeId, colourId: line.colourId, slug: line.slug, name: line.name, image: line.image,
     kind: line.kind, sizeLabel: line.sizeLabel, colourName: line.colourName, colourHex: line.colourHex, sizePriceCents: line.sizePriceCents,
-    colourSurchargeCents: line.colourSurchargeCents, discountPct: line.discountPct, qty: line.qty, photoSlots: line.photoSlots,
+    colourSurchargeCents: line.colourSurchargeCents, ...readFrameType(v), discountPct: line.discountPct, qty: line.qty, photoSlots: line.photoSlots,
     textFields: Array.isArray(v["textFields"]) ? v["textFields"].filter(isTextField) : [],
     photos: Array.from({ length: line.photoSlots }, (_, i) => readPhoto(saved[i])),
     personalisation: Object.fromEntries(Object.entries(texts).filter(([field, text]) => isTextField(field) && isText(text))),

@@ -63,7 +63,10 @@ export interface ProductCardRecord {
   readonly images: readonly ImageRef[];
   /** Visible categories only. */
   readonly categoryIds: readonly string[];
-  /** Lowest price among active sizes; null when no size is active (not purchasable). */
+  /**
+   * Lowest price among the sizes it can be bought in, with that size's cheapest frame type when it
+   * offers any; null when none can be bought (not purchasable).
+   */
   readonly fromPriceCents: number | null;
   /** Cheapest active colour surcharge; null when no colour is active. */
   readonly minSurchargeCents: number | null;
@@ -74,6 +77,8 @@ export interface ProductDetailRecord {
   readonly categories: readonly { readonly id: string; readonly slug: string; readonly name: string }[];
   readonly sizes: readonly { readonly id: string; readonly label: string; readonly widthIn: number; readonly heightIn: number; readonly priceCents: number }[];
   readonly colours: readonly { readonly id: string; readonly name: string; readonly hex: string; readonly surchargeCents: number }[];
+  /** Active linked frame types with every size price they have (the service applies `offeredFrameTypes`). */
+  readonly frameTypes: readonly { readonly id: string; readonly name: string; readonly description: string; readonly prices: readonly { readonly sizeId: string; readonly priceCents: number }[] }[];
 }
 
 export type SlugEntity = "product" | "category";
@@ -108,6 +113,7 @@ export interface ProductLinks {
   readonly categoryIds: readonly string[];
   readonly sizes: readonly { readonly sizeId: string; readonly priceCents: number }[];
   readonly colourIds: readonly string[];
+  readonly frameTypeIds: readonly string[];
   readonly images: readonly { readonly uploadId: string; readonly alt: string; readonly key: string }[];
 }
 
@@ -124,6 +130,7 @@ export interface ProductRepository {
   replaceCategories(tx: Tx, productId: string, categoryIds: readonly string[]): Promise<boolean>;
   replaceSizes(tx: Tx, productId: string, sizes: ProductLinks["sizes"]): Promise<boolean>;
   replaceColours(tx: Tx, productId: string, colourIds: readonly string[]): Promise<boolean>;
+  replaceFrameTypes(tx: Tx, productId: string, frameTypeIds: readonly string[]): Promise<boolean>;
   replaceImages(tx: Tx, productId: string, images: readonly { readonly id: string; readonly uploadId: string; readonly alt: string }[]): Promise<boolean>;
 }
 

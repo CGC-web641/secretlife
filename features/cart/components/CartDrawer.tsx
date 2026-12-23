@@ -42,7 +42,7 @@ export function CartDrawer({ delivery }: { delivery: DeliverySettingsDto }) {
                 <div className="min-w-0 flex-1">
                   <p className="text-xs uppercase tracking-[0.18em]">{l.name}</p>
                   <p className="mt-1 text-sm text-stone">{formatLkr(linePrice(l).unitPriceCents)}</p>
-                  <p className="mt-1 text-[11px] uppercase tracking-[0.12em] text-stone">{l.sizeLabel} · {l.colourName}</p>
+                  <p className="mt-1 text-[11px] uppercase tracking-[0.12em] text-stone">{l.sizeLabel} · {l.colourName}{l.frameTypeName ? ` · ${l.frameTypeName}` : ""}</p>
                   {l.photoSlots > 0 && (
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       {l.photos.map((ph, i) => ph

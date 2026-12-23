@@ -50,7 +50,7 @@ function ItemBlock({ item, onPhoto }: { item: StaffOrderItemDto; onPhoto: (p: St
       <div className="flex gap-3 text-sm">
         <div className="flex-1">
           <p className="font-medium">{item.productName}</p>
-          <p className="text-xs text-neutral-600">{item.sizeLabel} ({item.sizeDims}){item.colourName ? ` · ${item.colourName}` : ""} · Qty {item.qty}</p>
+          <p className="text-xs text-neutral-600">{item.sizeLabel} ({item.sizeDims}){item.colourName ? ` · ${item.colourName}` : ""}{item.frameTypeName ? ` · ${item.frameTypeName}` : ""} · Qty {item.qty}</p>
         </div>
         <span className="tabular-nums">{formatLkr(item.unitPriceCents * item.qty)}</span>
       </div>

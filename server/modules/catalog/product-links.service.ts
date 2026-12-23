@@ -3,7 +3,7 @@ import type { Tx } from "@/server/db/client";
 import type { RequestContext } from "@/server/domain/request-context";
 import type { AuditLog } from "@/server/lib/audit/audit-log";
 import { parseInput } from "@/server/lib/validation";
-import { SetCategoriesInput, SetColoursInput, SetImagesInput, SetSizesInput } from "@/shared/schemas/catalog";
+import { SetCategoriesInput, SetColoursInput, SetFrameTypesInput, SetImagesInput, SetSizesInput } from "@/shared/schemas/catalog";
 import type { CatalogWrites } from "./catalog-writes";
 import type { ProductLinks, ProductRepository } from "./ports";
 import type { LinkChanges, ProductWriter } from "./product-writer";
@@ -21,10 +21,11 @@ const AUDIT_ACTION: Record<LinkField, string> = {
   images: "catalog.product.images_set",
   sizes: "catalog.product.sizes_set",
   colourIds: "catalog.product.colours_set",
+  frameTypeIds: "catalog.product.frame_types_set",
   categoryIds: "catalog.product.categories_set",
 };
 
-/** A product's images, sizes and prices, colours and occasions. Owner only, audited with before/after. */
+/** A product's images, sizes and prices, colours, frame types and occasions. Owner only, audited with before/after. */
 export class ProductLinksService {
   constructor(private readonly d: ProductLinksDeps) {}
 
@@ -44,6 +45,12 @@ export class ProductLinksService {
   async setColours(rc: RequestContext, raw: unknown): Promise<void> {
     const { productId, colourIds } = parseInput(SetColoursInput, raw);
     await this.replace(rc, { productId, field: "colourIds", change: { colourIds }, current: (links) => links.colourIds });
+  }
+
+  /** Sets the frame types offered (their prices are set per size in "Sizes & Frames"). */
+  async setFrameTypes(rc: RequestContext, raw: unknown): Promise<void> {
+    const { productId, frameTypeIds } = parseInput(SetFrameTypesInput, raw);
+    await this.replace(rc, { productId, field: "frameTypeIds", change: { frameTypeIds }, current: (links) => links.frameTypeIds });
   }
 
   /** Sets the occasions and collections the product appears in. */

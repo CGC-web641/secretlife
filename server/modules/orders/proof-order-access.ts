@@ -44,8 +44,8 @@ export class ProofOrderAccess {
   }
 
   /** The order's lines (no photos or personalisation), for the proof page. */
-  async items(db: DbOrTx, orderId: string): Promise<readonly { readonly productName: string; readonly sizeLabel: string; readonly colourName: string | null; readonly qty: number }[]> {
-    return (await this.d.orders.items(db, orderId)).map((item) => ({ productName: item.productName, sizeLabel: item.sizeLabel, colourName: item.colourName, qty: item.qty }));
+  async items(db: DbOrTx, orderId: string): Promise<readonly { readonly productName: string; readonly sizeLabel: string; readonly colourName: string | null; readonly frameTypeName: string | null; readonly qty: number }[]> {
+    return (await this.d.orders.items(db, orderId)).map((item) => ({ productName: item.productName, sizeLabel: item.sizeLabel, colourName: item.colourName, frameTypeName: item.frameTypeName, qty: item.qty }));
   }
 
   move(tx: Tx, rc: RequestContext, move: StageMove): Promise<void> {

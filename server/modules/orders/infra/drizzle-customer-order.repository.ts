@@ -41,7 +41,7 @@ export class DrizzleCustomerOrderRepository implements CustomerOrderRepository {
     const rows = await db
       .select({
         orderId: orderItems.orderId, productName: orderItems.productName, sizeLabel: orderItems.sizeLabel,
-        colourName: orderItems.colourName, qty: orderItems.qty, unitPriceCents: orderItems.unitPriceCents,
+        colourName: orderItems.colourName, frameTypeName: orderItems.frameTypeName, qty: orderItems.qty, unitPriceCents: orderItems.unitPriceCents,
         personalisation: orderItems.personalisation,
       })
       .from(orderItems)

@@ -27,7 +27,7 @@ const UNREACHABLE = "We couldn't confirm the latest prices. Please check your co
 export function useCheckoutQuote(lines: readonly CartLine[], addOns: readonly AddOnDto[], delivery: DeliverySettingsDto, getQuote: GetQuote): CheckoutQuote {
   // The cart changes identity on every render; the serialised request is the stable key.
   const key = JSON.stringify({
-    items: lines.map((l) => ({ productId: l.productId, sizeId: l.sizeId, colourId: l.colourId, qty: l.qty })),
+    items: lines.map((l) => ({ productId: l.productId, sizeId: l.sizeId, colourId: l.colourId, frameTypeId: l.frameTypeId, qty: l.qty })),
     addOnCodes: addOns.map((a) => a.code),
   } satisfies QuoteInput);
   const request = useMemo(() => JSON.parse(key) as QuoteInput, [key]);
@@ -46,7 +46,7 @@ export function useCheckoutQuote(lines: readonly CartLine[], addOns: readonly Ad
   const current = answer?.key === key ? answer.result : null;
   if (current?.ok) return { totals: current.data, confirmed: true, error: null };
   const preview = previewOrder({
-    lines: lines.map((l) => ({ productId: l.productId, kind: l.kind, sizePriceCents: l.sizePriceCents, colourSurchargeCents: l.colourSurchargeCents, discountPct: l.discountPct, qty: l.qty })),
+    lines: lines.map((l) => ({ productId: l.productId, kind: l.kind, sizePriceCents: l.sizePriceCents, colourSurchargeCents: l.colourSurchargeCents, frameTypeCents: l.frameTypeCents, discountPct: l.discountPct, qty: l.qty })),
     addOns, delivery,
   });
   return { totals: preview, confirmed: false, error: current ? current.error.message : null };

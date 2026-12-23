@@ -231,7 +231,7 @@ describe("Checkout page", () => {
       const getQuote = fakeGetQuote(seed);
       renderCheckout({ getQuote }, seed);
       await screen.findByText("Total");
-      expect(getQuote).toHaveBeenCalledWith({ items: [{ productId: seed[0]?.productId, sizeId: seed[0]?.sizeId, colourId: seed[0]?.colourId, qty: 2 }], addOnCodes: [] });
+      expect(getQuote).toHaveBeenCalledWith({ items: [{ productId: seed[0]?.productId, sizeId: seed[0]?.sizeId, colourId: seed[0]?.colourId, frameTypeId: null, qty: 2 }], addOnCodes: [] });
     });
 
     it("shows the server's total when it differs from the display price", async () => {

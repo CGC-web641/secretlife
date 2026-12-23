@@ -2,7 +2,7 @@
 // Client-safe and instant, for the product page, cart drawer and checkout summary while the server
 // quote loads. The server value is authoritative; `display-parity.unit.test.ts` checks the two agree.
 //
-// One rounding rule: a discount applies per unit to (size price + colour surcharge), rounding half up
+// One rounding rule: a discount applies per unit to (size price + colour surcharge + frame type price), rounding half up
 // to the nearest cent. Free delivery compares the subtotal only (add-ons are excluded).
 
 export const MIN_QTY = 1;
@@ -15,6 +15,8 @@ export interface PriceLineInput {
   readonly kind: "personalised" | "wall_art";
   readonly sizePriceCents: number;
   readonly colourSurchargeCents: number;
+  /** The chosen frame type's price at this size; 0 when the product offers no frame types. */
+  readonly frameTypeCents: number;
   /** Already filtered for expiry by the caller. */
   readonly discountPct: number | null;
   readonly qty: number;
@@ -58,9 +60,9 @@ export function salePriceCents(cents: number, discountPct: number | null): numbe
   return Math.floor((cents * (100 - discountPct) + 50) / 100);
 }
 
-/** One unit: (size + surcharge), then the discount. */
-export function previewUnitPrice(sizePriceCents: number, colourSurchargeCents: number, discountPct: number | null): UnitPrice {
-  const base = sizePriceCents + colourSurchargeCents;
+/** One unit: (size + colour surcharge + frame type), then the discount. */
+export function previewUnitPrice(sizePriceCents: number, colourSurchargeCents: number, frameTypeCents: number, discountPct: number | null): UnitPrice {
+  const base = sizePriceCents + colourSurchargeCents + frameTypeCents;
   const price = salePriceCents(base, discountPct);
   return { base, discount: base - price, price };
 }
@@ -76,11 +78,11 @@ export function freeDeliveryRemainingCents(subtotalCents: number, freeThresholdC
 }
 
 /** What a line needs to be priced (cart lines carry these from the product page). */
-export type PricedLine = Pick<PriceLineInput, "sizePriceCents" | "colourSurchargeCents" | "discountPct" | "qty">;
+export type PricedLine = Pick<PriceLineInput, "sizePriceCents" | "colourSurchargeCents" | "frameTypeCents" | "discountPct" | "qty">;
 
 /** One line: unit price and line total. */
 export function previewLine(line: PricedLine): PriceLine {
-  const unit = previewUnitPrice(line.sizePriceCents, line.colourSurchargeCents, line.discountPct);
+  const unit = previewUnitPrice(line.sizePriceCents, line.colourSurchargeCents, line.frameTypeCents, line.discountPct);
   return { unitBaseCents: unit.base, unitDiscountCents: unit.discount, unitPriceCents: unit.price, lineTotalCents: unit.price * line.qty };
 }
 

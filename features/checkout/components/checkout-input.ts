@@ -52,7 +52,7 @@ export function deliveryErrors(form: DeliveryForm, today: string): Partial<Recor
 export function toValidateInput(lines: readonly CartLine[]): ValidateCartInput {
   return {
     items: lines.map((l) => ({
-      productId: l.productId, sizeId: l.sizeId, colourId: l.colourId, qty: l.qty,
+      productId: l.productId, sizeId: l.sizeId, colourId: l.colourId, frameTypeId: l.frameTypeId, qty: l.qty,
       photoUploadIds: l.photos.map((p) => p?.uploadId ?? null),
       shownUnitCents: previewLine(l).unitPriceCents,
     })),
@@ -78,7 +78,7 @@ export function toCreateInput(lines: readonly CartLine[], choices: OrderChoices)
   return {
     idempotencyKey: choices.idempotencyKey,
     items: lines.map((l) => ({
-      productId: l.productId, sizeId: l.sizeId, colourId: l.colourId, qty: l.qty,
+      productId: l.productId, sizeId: l.sizeId, colourId: l.colourId, frameTypeId: l.frameTypeId, qty: l.qty,
       photoUploadIds: l.photos.flatMap((p) => (p?.uploadId ? [p.uploadId] : [])),
       personalisation: personalisationOf(l),
       instructions: l.instructions ?? "",

@@ -29,7 +29,7 @@ export function Receipt({ order, refunds, seller }: { order: OrderDetailView; re
         <tbody className="divide-y divide-line">
           {order.items.map((item, i) => (
             <tr key={`${item.productName}-${i}`}>
-              <td className="py-2">{item.productName} <span className="text-stone">({item.sizeLabel}{item.colourName && `, ${item.colourName}`})</span></td>
+              <td className="py-2">{item.productName} <span className="text-stone">({item.sizeLabel}{item.colourName && `, ${item.colourName}`}{item.frameTypeName && `, ${item.frameTypeName}`})</span></td>
               <td className="text-right">{item.qty}</td>
               <td className="text-right">{formatLkr(item.unitPriceCents)}</td>
               <td className="text-right">{formatLkr(item.unitPriceCents * item.qty)}</td>

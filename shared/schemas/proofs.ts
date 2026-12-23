@@ -62,7 +62,7 @@ export interface CustomerProofDto {
   readonly isLatest: boolean;
   readonly revisionsUsed: number;
   readonly freeRevisions: number;
-  readonly items: readonly { readonly productName: string; readonly sizeLabel: string; readonly colourName: string | null; readonly qty: number }[];
+  readonly items: readonly { readonly productName: string; readonly sizeLabel: string; readonly colourName: string | null; readonly frameTypeName: string | null; readonly qty: number }[];
 }
 
 export interface ProofDecisionResultDto {

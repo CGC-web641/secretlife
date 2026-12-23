@@ -27,7 +27,7 @@ function detail(c: OrderCardDto, overrides: Partial<StaffOrderDto> = {}): StaffO
     ...c,
     customer: { name: c.customerName, email: "nethmi@example.com", phone: "+94771234567" },
     shipping: { address: "45/2, Temple Road", apartment: null, city: c.city, district: "Colombo", postalCode: "10250" },
-    items: [{ id: "item-1", productName: "Classic Frame", kind: "personalised", sizeLabel: "A4", sizeDims: "8×12 in", colourName: "Black", qty: 1, unitPriceCents: 399_000, personalisation: {}, instructions: null,
+    items: [{ id: "item-1", productName: "Classic Frame", kind: "personalised", sizeLabel: "A4", sizeDims: "8×12 in", colourName: "Black", frameTypeName: null, qty: 1, unitPriceCents: 399_000, personalisation: {}, instructions: null,
       photos: [1, 2].map((slot) => ({ uploadId: `00000000-0000-4000-8000-00000000010${slot}`, slot, thumbUrl: `https://files.example/thumb-${slot}.webp`, fileName: `${c.number}_item1_photo${slot}.jpg` })) }],
     bankSlips: null, addOns: [], giftMessage: null, proofChannel: "whatsapp",
     payment: { subtotalCents: 399_000, addonsCents: 0, shippingCents: 20_000, discountCents: 0, totalCents: c.totalCents },

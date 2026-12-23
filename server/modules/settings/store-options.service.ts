@@ -9,8 +9,8 @@ import { assertNever } from "@/server/lib/assert-never";
 import type { AuditLog } from "@/server/lib/audit/audit-log";
 import { ConflictError, NotFoundError, ValidationError } from "@/server/lib/errors";
 import { parseInput } from "@/server/lib/validation";
-import { DeleteOptionInput, SaveAddOnInput, SaveFrameColourInput, SaveFrameSizeInput } from "@/shared/schemas/catalog";
-import type { AddOnRecord, FrameColourRecord, FrameSizeRecord, OptionRecord, OptionStore, OptionUsage, StoreSettingsRepository } from "./ports";
+import { DeleteOptionInput, SaveAddOnInput, SaveFrameColourInput, SaveFrameSizeInput, SaveFrameTypeInput } from "@/shared/schemas/catalog";
+import type { AddOnRecord, FrameColourRecord, FrameSizeRecord, FrameTypeRecord, OptionRecord, OptionStore, OptionUsage, StoreSettingsRepository } from "./ports";
 import type { AdminOptionsDto, AffectedProductDto, DeliverySettingsDto, OptionKind, OptionSaveResultDto, StoreOptionsDto } from "./types";
 
 /** Staff authorization (the auth module's AdminGuard satisfies it). */
@@ -28,6 +28,7 @@ export interface StoreOptionsDeps {
   readonly cache: CacheInvalidator;
   readonly sizes: OptionStore<FrameSizeRecord>;
   readonly colours: OptionStore<FrameColourRecord>;
+  readonly frameTypes: OptionStore<FrameTypeRecord>;
   readonly addOns: OptionStore<AddOnRecord>;
   readonly settings: StoreSettingsRepository;
   readonly usage: OptionUsage;
@@ -40,15 +41,16 @@ const DELIVERY_KEYS = { feeCents: "delivery_fee_cents", freeThresholdCents: "fre
 /** Options feed every product page, the configurator and checkout. */
 export const OPTIONS_CHANGED: CacheInvalidation = { tags: ["catalog", "store-options"], paths: ["/", "/sitemap.xml"] };
 
-const UNIQUE_FIELD: Record<OptionKind, string> = { size: "label", colour: "name", add_on: "code" };
+const UNIQUE_FIELD: Record<OptionKind, string> = { size: "label", colour: "name", frame_type: "name", add_on: "code" };
 const ALREADY_USED: Record<OptionKind, string> = {
   size: "Another size already has this name.",
   colour: "Another colour already has this name.",
+  frame_type: "Another frame type already has this name.",
   add_on: "Another extra already uses this code.",
 };
 
 /**
- * Store options (prompt 04, `settings` module): frame sizes, frame colours, checkout add-ons and
+ * Store options (prompt 04, `settings` module): frame sizes, colours and types, checkout add-ons and
  * delivery settings. Reads are public or staff; every write is owner only, audited and purges the
  * public pages that show options.
  */
@@ -57,15 +59,17 @@ export class StoreOptionsService {
 
   /** Active options plus delivery settings, for the configurator and checkout. Public. */
   async getStoreOptions(): Promise<StoreOptionsDto> {
-    const [sizes, colours, addOns, delivery] = await Promise.all([
+    const [sizes, colours, frameTypes, addOns, delivery] = await Promise.all([
       this.d.sizes.list(this.d.db, { activeOnly: true }),
       this.d.colours.list(this.d.db, { activeOnly: true }),
+      this.d.frameTypes.list(this.d.db, { activeOnly: true }),
       this.d.addOns.list(this.d.db, { activeOnly: true }),
       this.delivery(this.d.db),
     ]);
     return {
       sizes: sizes.map(({ active: _a, sort: _s, ...size }) => size),
       colours: colours.map(({ active: _a, sort: _s, ...colour }) => colour),
+      frameTypes: frameTypes.map(({ active: _a, sort: _s, ...type }) => type),
       addOns: addOns.map(({ active: _a, sort: _s, ...addOn }) => addOn),
       delivery,
     };
@@ -74,14 +78,15 @@ export class StoreOptionsService {
   /** Every option, active or not. Owner and designer (read-only for designers). @throws 401, 403. */
   async listForAdmin(rc: RequestContext): Promise<AdminOptionsDto> {
     await this.d.guard.requireRole(rc, "owner", "designer");
-    const [sizes, colours, addOns, delivery] = await Promise.all([
+    const [sizes, colours, frameTypes, addOns, delivery] = await Promise.all([
       this.d.sizes.list(this.d.db, { activeOnly: false }),
       this.d.colours.list(this.d.db, { activeOnly: false }),
+      this.d.frameTypes.list(this.d.db, { activeOnly: false }),
       this.d.addOns.list(this.d.db, { activeOnly: false }),
       this.delivery(this.d.db),
     ]);
     const strip = <R extends OptionRecord>({ sort: _s, ...rest }: R): Omit<R, "sort"> => rest;
-    return { sizes: sizes.map(strip), colours: colours.map(strip), addOns: addOns.map(strip), delivery };
+    return { sizes: sizes.map(strip), colours: colours.map(strip), frameTypes: frameTypes.map(strip), addOns: addOns.map(strip), delivery };
   }
 
   /**
@@ -99,6 +104,18 @@ export class StoreOptionsService {
     const input = parseInput(SaveFrameColourInput, raw);
     const { id, ...fields } = input;
     return this.save(rc, this.d.colours, id, (base) => ({ ...base, ...fields, hex: fields.hex.toLowerCase() }));
+  }
+
+  /**
+   * Creates or updates a frame type with its price at each size (sizes left out don't offer it).
+   * Same rules as `saveSize`. @throws ValidationError when a size no longer exists.
+   */
+  async saveFrameType(rc: RequestContext, raw: unknown): Promise<OptionSaveResultDto> {
+    const { id, ...fields } = parseInput(SaveFrameTypeInput, raw);
+    const known = new Set((await this.d.sizes.list(this.d.db, { activeOnly: false })).map((s) => s.id));
+    const missing = fields.prices.findIndex((p) => !known.has(p.sizeId));
+    if (missing >= 0) throw new ValidationError(undefined, { [`prices.${missing}.sizeId`]: ["This size no longer exists. Refresh and try again."] });
+    return this.save(rc, this.d.frameTypes, id, (base) => ({ ...base, ...fields }));
   }
 
   /** Creates or updates a checkout add-on. Owner only. */
@@ -163,7 +180,7 @@ export class StoreOptionsService {
     return found;
   }
 
-  /** Active products that lose this size or colour because it was just deactivated (a warning for the owner). */
+  /** Active products that lose this size, colour or frame type because it was just deactivated (a warning for the owner). */
   private async hiddenFrom(tx: Tx, kind: OptionKind, before: OptionRecord | null, after: OptionRecord): Promise<AffectedProductDto[]> {
     if (kind === "add_on" || before?.active !== true || after.active) return [];
     return this.d.usage.productsUsingOption(tx, kind, after.id, { activeOnly: true });
@@ -175,6 +192,8 @@ export class StoreOptionsService {
         return this.d.sizes;
       case "colour":
         return this.d.colours;
+      case "frame_type":
+        return this.d.frameTypes;
       case "add_on":
         return this.d.addOns;
       default:

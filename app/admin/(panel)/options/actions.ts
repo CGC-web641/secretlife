@@ -2,7 +2,7 @@
 import { performAction } from "@/server/http/next-admin";
 import type { ActionResult } from "@/shared/action-result";
 import type { OptionSaveResultDto } from "@/shared/catalog";
-import { DeleteOptionInput, SaveAddOnInput, SaveFrameColourInput, SaveFrameSizeInput } from "@/shared/schemas/catalog";
+import { DeleteOptionInput, SaveAddOnInput, SaveFrameColourInput, SaveFrameSizeInput, SaveFrameTypeInput } from "@/shared/schemas/catalog";
 
 // "Sizes & Frames" actions (prompt 04, settings module). Staff session first; owners only in the service.
 
@@ -17,6 +17,13 @@ export async function saveColourAction(input: unknown): Promise<ActionResult<Opt
   return performAction({
     name: "settings.colour.save", schema: SaveFrameColourInput, auth: "staff",
     handler: ({ container, rc }, data) => container.settings.options.saveColour(rc, data),
+  }, input);
+}
+
+export async function saveFrameTypeAction(input: unknown): Promise<ActionResult<OptionSaveResultDto>> {
+  return performAction({
+    name: "settings.frame_type.save", schema: SaveFrameTypeInput, auth: "staff",
+    handler: ({ container, rc }, data) => container.settings.options.saveFrameType(rc, data),
   }, input);
 }
 

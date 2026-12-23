@@ -19,7 +19,7 @@ const CATEGORIES = [
 
 function Form({ start = {} }: { start?: Partial<ProductDraft> }) {
   const [p, setP] = useState<ProductDraft>({ ...blankDraft(), name: "Sage Print", ...start });
-  return <><output data-testid="saved">{JSON.stringify(saveInputOf(p))}</output><ProductForm p={p} set={setP} readOnly={false} err={() => undefined} categories={CATEGORIES} library={[]} options={{ sizes: [], colours: [], addOns: [], delivery: { feeCents: 0, freeThresholdCents: 0 } }} /></>;
+  return <><output data-testid="saved">{JSON.stringify(saveInputOf(p))}</output><ProductForm p={p} set={setP} readOnly={false} err={() => undefined} categories={CATEGORIES} library={[]} options={{ sizes: [], colours: [], frameTypes: [], addOns: [], delivery: { feeCents: 0, freeThresholdCents: 0 } }} /></>;
 }
 /** What the form would send to the server now. */
 const saved = () => JSON.parse(screen.getByTestId("saved").textContent ?? "null") as SaveProductInput;

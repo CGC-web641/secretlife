@@ -23,6 +23,7 @@ export type LinkChanges = Partial<{
   readonly categoryIds: readonly string[];
   readonly sizes: ProductLinks["sizes"];
   readonly colourIds: readonly string[];
+  readonly frameTypeIds: readonly string[];
   readonly images: readonly { readonly uploadId: string; readonly alt: string }[];
 }>;
 
@@ -30,6 +31,7 @@ const MISSING: Record<keyof LinkChanges, string> = {
   categoryIds: "One of the chosen subcategories no longer exists. Refresh and try again.",
   sizes: "One of the chosen sizes no longer exists. Refresh and try again.",
   colourIds: "One of the chosen colours no longer exists. Refresh and try again.",
+  frameTypeIds: "One of the chosen frame types no longer exists. Refresh and try again.",
   images: "One of the chosen images no longer exists. Refresh and try again.",
 };
 
@@ -78,6 +80,7 @@ export class ProductWriter {
     if (links.categoryIds) results.push(["categoryIds", await this.d.products.replaceCategories(tx, productId, links.categoryIds)]);
     if (links.sizes) results.push(["sizes", await this.d.products.replaceSizes(tx, productId, links.sizes)]);
     if (links.colourIds) results.push(["colourIds", await this.d.products.replaceColours(tx, productId, links.colourIds)]);
+    if (links.frameTypeIds) results.push(["frameTypeIds", await this.d.products.replaceFrameTypes(tx, productId, links.frameTypeIds)]);
     if (links.images) {
       const rows = links.images.map((image) => ({ ...image, id: this.d.random.uuid() }));
       results.push(["images", await this.d.products.replaceImages(tx, productId, rows)]);

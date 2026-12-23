@@ -13,9 +13,13 @@ export type CartLine = {
   sizeLabel: string;
   colourName: string;
   colourHex: string;
+  /** The chosen frame type, or null when the product offers none (ADR 0034). */
+  frameTypeId: string | null;
+  frameTypeName: string | null;
   /** Integer cents (LKR) from the product page the server rendered; the server re-prices at checkout. */
   sizePriceCents: number;
   colourSurchargeCents: number;
+  frameTypeCents: number;
   discountPct: number | null;
   qty: number;
   photoSlots: number;

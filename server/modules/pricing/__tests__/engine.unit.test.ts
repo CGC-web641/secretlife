@@ -5,13 +5,13 @@ const DELIVERY = { feeCents: 40_000, freeThresholdCents: 1_200_000 };
 
 type Line = PriceInputs["lines"][number];
 const line = (overrides: Partial<Line> = {}): Line => ({
-  productId: "p1", kind: "personalised", sizePriceCents: 549_000, colourSurchargeCents: 0, discountPct: null, qty: 1, ...overrides,
+  productId: "p1", kind: "personalised", sizePriceCents: 549_000, colourSurchargeCents: 0, frameTypeCents: 0, discountPct: null, qty: 1, ...overrides,
 });
 const order = (lines: Line[], extra: Partial<PriceInputs> = {}): PriceInputs => ({ lines, addOns: [], delivery: DELIVERY, ...extra });
 
 describe("unitPrice", () => {
   it("charges the size price plus the surcharge when there is no discount", () => {
-    expect(unitPrice(549_000, 30_000, null)).toEqual({ base: 579_000, discount: 0, price: 579_000 });
+    expect(unitPrice(549_000, 30_000, 0, null)).toEqual({ base: 579_000, discount: 0, price: 579_000 });
   });
 
   it.each([
@@ -20,25 +20,38 @@ describe("unitPrice", () => {
     [25, 10_000, 7_500],
     [90, 10_000, 1_000],
   ])("takes %i%% off", (pct, base, price) => {
-    expect(unitPrice(base, 0, pct)).toEqual({ base, discount: base - price, price });
+    expect(unitPrice(base, 0, 0, pct)).toEqual({ base, discount: base - price, price });
   });
 
   it("rounds half up to the nearest cent (4990 at 15% is 4241.5 → 4242)", () => {
-    expect(unitPrice(4_990, 0, 15)).toEqual({ base: 4_990, discount: 748, price: 4_242 });
+    expect(unitPrice(4_990, 0, 0, 15)).toEqual({ base: 4_990, discount: 748, price: 4_242 });
   });
 
   it("rounds just below half down (4989 at 15% is 4240.65 → 4241)", () => {
-    expect(unitPrice(4_989, 0, 15).price).toBe(4_241);
+    expect(unitPrice(4_989, 0, 0, 15).price).toBe(4_241);
   });
 
   it("rounds just above half up (4991 at 15% is 4242.35 → 4242; 4993 → 4244.05 → 4244)", () => {
-    expect(unitPrice(4_991, 0, 15).price).toBe(4_242);
-    expect(unitPrice(4_993, 0, 15).price).toBe(4_244);
+    expect(unitPrice(4_991, 0, 0, 15).price).toBe(4_242);
+    expect(unitPrice(4_993, 0, 0, 15).price).toBe(4_244);
   });
 
   it("applies the discount to the colour surcharge too", () => {
     // (4000 + 990) at 15% = 4241.5 → 4242, not 4000 × 0.85 + 990 = 4390.
-    expect(unitPrice(4_000, 990, 15)).toEqual({ base: 4_990, discount: 748, price: 4_242 });
+    expect(unitPrice(4_000, 990, 0, 15)).toEqual({ base: 4_990, discount: 748, price: 4_242 });
+  });
+
+  it("adds the frame type price and discounts it with the rest", () => {
+    // (4000 + 490 + 500) at 15% = 4241.5 → 4242.
+    expect(unitPrice(4_000, 490, 500, 15)).toEqual({ base: 4_990, discount: 748, price: 4_242 });
+    expect(unitPrice(549_000, 0, 120_000, null)).toEqual({ base: 669_000, discount: 0, price: 669_000 });
+  });
+
+  it.each([
+    ["a negative frame type price", -1],
+    ["a fractional frame type price", 0.5],
+  ])("throws on %s", (_label, frame) => {
+    expect(() => unitPrice(1_000, 0, frame, null)).toThrow(PricingInputError);
   });
 
   it.each([
@@ -51,7 +64,7 @@ describe("unitPrice", () => {
     ["a zero discount", 1_000, 0, 0],
     ["a fractional discount", 1_000, 0, 12.5],
   ])("throws on %s", (_label, size, surcharge, pct) => {
-    expect(() => unitPrice(size, surcharge, pct)).toThrow(PricingInputError);
+    expect(() => unitPrice(size, surcharge, 0, pct)).toThrow(PricingInputError);
   });
 });
 

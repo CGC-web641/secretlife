@@ -14,7 +14,7 @@ export interface CartValidationDeps {
 }
 
 type Line = ReturnType<typeof ValidateCartInput.parse>["items"][number];
-const OPTION_FIELDS = ["productId", "sizeId", "colourId"] as const;
+const OPTION_FIELDS = ["productId", "sizeId", "colourId", "frameTypeId"] as const;
 
 /** Lines of the same product share its stock: `earlier` is what the lines above already ask for. */
 function stockProblems(qty: number, earlier: number, product: CheckoutProductRecord | undefined): CartProblem[] {
@@ -30,7 +30,7 @@ export class CartValidationService {
   constructor(private readonly d: CartValidationDeps) {}
 
   /**
-   * Checks each line: product, size and colour still on sale and in stock, every photo slot filled, and the unit
+   * Checks each line: product, size, colour and frame type still on sale and in stock, every photo slot filled, and the unit
    * price unchanged since the item was added (`{ oldUnit, newUnit }`). Reads only; nothing is charged.
    * Signed-in customers (flood control is the edge limiter's `api` budget).
    * @throws UnauthorizedError, ValidationError (malformed input), RateLimitedError.
@@ -38,7 +38,7 @@ export class CartValidationService {
   async validateCart(rc: RequestContext, raw: unknown): Promise<CartValidationDto> {
     this.d.guard.requireCustomer(rc);
     const { items } = parseInput(ValidateCartInput, raw);
-    const { products } = await this.d.catalog.snapshot(this.d.db, { productIds: items.map((i) => i.productId), sizeIds: [], colourIds: [] });
+    const { products } = await this.d.catalog.snapshot(this.d.db, { productIds: items.map((i) => i.productId), sizeIds: [], colourIds: [], frameTypeIds: [] });
     const lines = await Promise.all(
       items.map(async (item, index) => {
         const product = products.find((p) => p.id === item.productId);
@@ -53,9 +53,9 @@ export class CartValidationService {
   }
 
   private async priceProblems(item: Line): Promise<CartProblem[]> {
-    const { productId, sizeId, colourId, qty } = item;
+    const { productId, sizeId, colourId, frameTypeId, qty } = item;
     try {
-      const quote = await this.d.quotes.quote({ items: [{ productId, sizeId, colourId, qty }], addOnCodes: [] });
+      const quote = await this.d.quotes.quote({ items: [{ productId, sizeId, colourId, frameTypeId, qty }], addOnCodes: [] });
       const newUnit = quote.lines[0]?.unitPriceCents ?? item.shownUnitCents;
       return newUnit === item.shownUnitCents ? [] : [{ type: "price_changed", oldUnit: item.shownUnitCents, newUnit }];
     } catch (error) {

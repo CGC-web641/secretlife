@@ -173,6 +173,7 @@ export const SizesSchema = z
 export const SetImagesInput = z.strictObject({ productId: uuid, images: ImagesSchema });
 export const SetSizesInput = z.strictObject({ productId: uuid, sizes: SizesSchema });
 export const SetColoursInput = z.strictObject({ productId: uuid, colourIds: uniqueIds(30) });
+export const SetFrameTypesInput = z.strictObject({ productId: uuid, frameTypeIds: uniqueIds(30) });
 export const SetCategoriesInput = z.strictObject({ productId: uuid, categoryIds: uniqueIds(30) });
 
 /** The admin form's single save: details, links and the wanted status in one transaction. */
@@ -182,6 +183,7 @@ export const SaveProductInput = z.strictObject({
   categoryIds: uniqueIds(30).default([]),
   sizes: SizesSchema.default([]),
   colourIds: uniqueIds(30).default([]),
+  frameTypeIds: uniqueIds(30).default([]),
   images: ImagesSchema.default([]),
   status: z.enum(["active", "draft"]).default("draft"),
   /** The quantity the form was opened with. If it wasn't edited, orders placed meanwhile keep their effect. */
@@ -223,7 +225,25 @@ export const SaveAddOnInput = z.strictObject({
 });
 export type SaveAddOnInput = z.input<typeof SaveAddOnInput>;
 
-export const OPTION_KINDS = ["size", "colour", "add_on"] as const;
+const FrameTypePriceInput = z.strictObject({
+  sizeId: uuid,
+  priceCents: z.number().int("Use whole cents.").min(0, "The price can't be negative.").max(LIMITS.priceCents.max, "The highest price is Rs 100,000.00."),
+});
+
+/** A frame type and its price at each size it comes in (sizes left out don't offer it). */
+export const SaveFrameTypeInput = z.strictObject({
+  id: uuid.nullable().default(null),
+  name: z.string().trim().min(2, "Name the frame type.").max(40, "Use at most 40 characters."),
+  description: z.string().trim().max(160, "Use at most 160 characters.").default(""),
+  prices: z
+    .array(FrameTypePriceInput)
+    .max(30)
+    .refine((prices) => new Set(prices.map((p) => p.sizeId)).size === prices.length, "Each size can have one price."),
+  active: z.boolean().default(true),
+});
+export type SaveFrameTypeInput = z.input<typeof SaveFrameTypeInput>;
+
+export const OPTION_KINDS = ["size", "colour", "frame_type", "add_on"] as const;
 export type OptionKind = (typeof OPTION_KINDS)[number];
 export const DeleteOptionInput = z.strictObject({ kind: z.enum(OPTION_KINDS), id: uuid });
 

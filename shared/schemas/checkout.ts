@@ -125,7 +125,7 @@ export const ValidateCartInput = z.strictObject({
 export type ValidateCartInput = z.input<typeof ValidateCartInput>;
 
 export type CartProblem =
-  | { readonly type: "unavailable"; readonly field: "productId" | "sizeId" | "colourId"; readonly message: string }
+  | { readonly type: "unavailable"; readonly field: "productId" | "sizeId" | "colourId" | "frameTypeId"; readonly message: string }
   | { readonly type: "sold_out" }
   /** `available`: the most this line can have (lines of the same product share its stock). */
   | { readonly type: "not_enough_stock"; readonly available: number }
@@ -153,7 +153,7 @@ export interface CustomerOrderStatusDto {
   readonly paymentMethod: PaymentMethod;
   readonly paymentStatus: string;
   readonly stage: string;
-  readonly items: readonly { readonly productName: string; readonly sizeLabel: string; readonly colourName: string | null; readonly qty: number }[];
+  readonly items: readonly { readonly productName: string; readonly sizeLabel: string; readonly colourName: string | null; readonly frameTypeName: string | null; readonly qty: number }[];
   readonly totals: { readonly subtotalCents: number; readonly addonsCents: number; readonly shippingCents: number; readonly discountCents: number; readonly totalCents: number };
   readonly neededBy: string | null;
   /** Only for bank-transfer orders. */

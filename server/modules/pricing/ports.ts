@@ -2,7 +2,7 @@ import "server-only";
 import type { DbOrTx } from "@/server/db/client";
 import type { ProductKind, ProductStatus } from "@/shared/catalog";
 
-/** A product's current prices: every size and colour it offers, active or not. */
+/** A product's current prices: every size, colour and frame type it offers, active or not. */
 export interface ProductPriceRecord {
   readonly id: string;
   readonly kind: ProductKind;
@@ -11,6 +11,8 @@ export interface ProductPriceRecord {
   readonly discountEndsAt: Date | null;
   readonly sizes: readonly { readonly sizeId: string; readonly priceCents: number; readonly active: boolean }[];
   readonly colours: readonly { readonly colourId: string; readonly surchargeCents: number; readonly active: boolean }[];
+  /** Linked frame types with every size price they have. */
+  readonly frameTypes: readonly { readonly frameTypeId: string; readonly active: boolean; readonly prices: readonly { readonly sizeId: string; readonly priceCents: number }[] }[];
 }
 
 /**

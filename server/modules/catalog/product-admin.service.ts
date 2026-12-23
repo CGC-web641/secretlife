@@ -113,7 +113,7 @@ export class ProductAdminService {
   }
 
   /**
-   * The product form's save: details, subcategories, sizes, colours, images and the wanted status, all
+   * The product form's save: details, subcategories, sizes, colours, frame types, images and the wanted status, all
    * in one transaction (nothing changes if publishing fails). Owner only.
    * @throws NotFoundError, ValidationError (field errors, keyed like the input).
    */
@@ -127,7 +127,7 @@ export class ProductAdminService {
       const saved = await this.d.writer.writeStatus(tx, after, input.status);
       await this.d.audit.record(tx, rc, {
         action: before ? "catalog.product.updated" : "catalog.product.created", entityType: "product", entityId: saved.id,
-        details: { before: before ? audited(before) : null, after: audited(saved), links: { categoryIds: input.categoryIds, sizes: input.sizes, colourIds: input.colourIds, images: input.images.length } },
+        details: { before: before ? audited(before) : null, after: audited(saved), links: { categoryIds: input.categoryIds, sizes: input.sizes, colourIds: input.colourIds, frameTypeIds: input.frameTypeIds, images: input.images.length } },
       });
       const categoriesAfter = await this.d.writer.categorySlugs(tx, saved.id);
       return {
@@ -150,7 +150,7 @@ export class ProductAdminService {
       id: p.id, slug: p.slug, name: p.name, kind: p.kind, status: p.status, description: p.description, included: p.included,
       photoSlots: p.photoSlots, textFields: p.textFields, isNew: p.isNew, discountPct: p.discountPct,
       discountEndsAt: p.discountEndsAt?.toISOString() ?? null, stockQuantity: p.stockQuantity, soldOut: p.soldOut, seoTitle: p.seoTitle, seoDescription: p.seoDescription,
-      categoryIds: p.categoryIds, sizes: p.sizes, colourIds: p.colourIds,
+      categoryIds: p.categoryIds, sizes: p.sizes, colourIds: p.colourIds, frameTypeIds: p.frameTypeIds,
       images: p.images.map((i) => ({ uploadId: i.uploadId, alt: i.alt, url: this.d.assets.url(i.key) })),
       createdAt: p.createdAt.toISOString(), updatedAt: p.updatedAt.toISOString(),
     };

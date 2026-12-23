@@ -47,7 +47,7 @@ describe("productJsonLd", () => {
 
   it("has one Offer per size, priced by the pricing engine in LKR (cheapest colour)", () => {
     expect(Array.isArray(offers) && offers.length).toBe(2);
-    const expected = product.sizes.map((s) => unitPrice(s.priceCents, 0, null).price);
+    const expected = product.sizes.map((s) => unitPrice(s.priceCents, 0, 0, null).price);
     expect(expected).toEqual([349_000, 549_000]);
     expect(offers).toMatchObject([
       { "@type": "Offer", price: "3490.00", priceCurrency: "LKR", name: "Small (6 × 8 in)", availability: "https://schema.org/InStock" },
@@ -58,7 +58,7 @@ describe("productJsonLd", () => {
   it("applies a live discount through the engine, with priceValidUntil only when it has an end date", () => {
     const ending = productJsonLd(productDto({ discountPct: 10, discountEndsAt: "2026-12-31T18:30:00.000Z" }), { origin: ORIGIN, delivery: DELIVERY });
     const open = productJsonLd(productDto({ discountPct: 10, discountEndsAt: null }), { origin: ORIGIN, delivery: DELIVERY });
-    expect(asJson(ending.offers)).toMatchObject([{ price: (unitPrice(349_000, 0, 10).price / 100).toFixed(2), priceValidUntil: "2026-12-31" }, { priceValidUntil: "2026-12-31" }]);
+    expect(asJson(ending.offers)).toMatchObject([{ price: (unitPrice(349_000, 0, 0, 10).price / 100).toFixed(2), priceValidUntil: "2026-12-31" }, { priceValidUntil: "2026-12-31" }]);
     expect(JSON.stringify(open.offers)).not.toContain("priceValidUntil");
     expect(JSON.stringify(doc.offers)).not.toContain("priceValidUntil");
   });

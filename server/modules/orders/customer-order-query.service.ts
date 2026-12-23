@@ -79,7 +79,7 @@ export class CustomerOrderQueryService {
 
 function toItem(item: OrderItemRow): OrderItemDto {
   return {
-    productName: item.productName, sizeLabel: item.sizeLabel, colourName: item.colourName, qty: item.qty,
+    productName: item.productName, sizeLabel: item.sizeLabel, colourName: item.colourName, frameTypeName: item.frameTypeName, qty: item.qty,
     unitPriceCents: item.unitPriceCents, personalisation: item.personalisation,
   };
 }

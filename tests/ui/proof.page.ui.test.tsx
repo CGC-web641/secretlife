@@ -11,7 +11,7 @@ function proof(overrides: Partial<CustomerProofDto> = {}): CustomerProofDto {
   return {
     orderNumber: "SL2051", version: 2, sentAt: "2026-12-10T04:30:00.000Z", previewUrl: "https://files.example/preview.webp",
     message: "Here is your frame with the new date.", decision: "pending", decidedAt: null, canDecide: true, isLatest: true,
-    revisionsUsed: 1, freeRevisions: 2, items: [{ productName: "Classic Frame", sizeLabel: "A4", colourName: "Black", qty: 1 }], ...overrides,
+    revisionsUsed: 1, freeRevisions: 2, items: [{ productName: "Classic Frame", sizeLabel: "A4", colourName: "Black", frameTypeName: null, qty: 1 }], ...overrides,
   };
 }
 

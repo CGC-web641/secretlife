@@ -21,6 +21,16 @@ export interface FrameColourRecord {
   readonly sort: number;
 }
 
+export interface FrameTypeRecord {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  /** Its price at each size it comes in; a size without a row doesn't offer this type. */
+  readonly prices: readonly { readonly sizeId: string; readonly priceCents: number }[];
+  readonly active: boolean;
+  readonly sort: number;
+}
+
 export interface AddOnRecord {
   readonly id: string;
   readonly code: string;
@@ -31,11 +41,11 @@ export interface AddOnRecord {
   readonly sort: number;
 }
 
-export type OptionRecord = FrameSizeRecord | FrameColourRecord | AddOnRecord;
+export type OptionRecord = FrameSizeRecord | FrameColourRecord | FrameTypeRecord | AddOnRecord;
 
 /**
- * One option table (frame sizes, frame colours or add-ons). The same small contract for each,
- * so the service handles all three kinds with one code path.
+ * One option table (frame sizes, frame colours, frame types or add-ons). The same small contract
+ * for each, so the service handles every kind with one code path.
  */
 export interface OptionStore<R extends OptionRecord> {
   readonly kind: OptionKind;
@@ -66,9 +76,9 @@ export interface CatalogImageUrls {
 }
 
 /**
- * Which products use a size or colour. Implemented by the catalog module (it owns the product
+ * Which products use a size, colour or frame type. Implemented by the catalog module (it owns the product
  * tables) and handed in by the composition root.
  */
 export interface OptionUsage {
-  productsUsingOption(db: DbOrTx, kind: "size" | "colour", id: string, options: { readonly activeOnly: boolean }): Promise<AffectedProductDto[]>;
+  productsUsingOption(db: DbOrTx, kind: "size" | "colour" | "frame_type", id: string, options: { readonly activeOnly: boolean }): Promise<AffectedProductDto[]>;
 }

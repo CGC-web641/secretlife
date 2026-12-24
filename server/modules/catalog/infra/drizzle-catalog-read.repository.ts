@@ -1,12 +1,16 @@
 import "server-only";
 import { and, asc, eq, inArray, min } from "drizzle-orm";
+import { frameTypeRangeAt, offeredFrameTypes } from "@/shared/catalog";
 import type { DbOrTx } from "@/server/db/client";
 import {
   categories,
   frameColours,
   frameSizes,
+  frameTypePrices,
+  frameTypes,
   productCategories,
   productColours,
+  productFrameTypes,
   productImages,
   products,
   productSizes,
@@ -65,7 +69,7 @@ export class DrizzleCatalogReadRepository implements CatalogReadRepository {
   }
 
   async productDetail(db: DbOrTx, productId: string): Promise<ProductDetailRecord> {
-    const [images, cats, sizes, colours] = await Promise.all([
+    const [images, cats, sizes, colours, linkedTypes] = await Promise.all([
       this.images(db, [productId]),
       db.select({ id: categories.id, slug: categories.slug, name: categories.name }).from(productCategories)
         .innerJoin(categories, eq(categories.id, productCategories.categoryId))
@@ -79,12 +83,14 @@ export class DrizzleCatalogReadRepository implements CatalogReadRepository {
         .from(productColours).innerJoin(frameColours, eq(frameColours.id, productColours.colourId))
         .where(and(eq(productColours.productId, productId), eq(frameColours.active, true)))
         .orderBy(asc(frameColours.sort), asc(frameColours.name)),
+      this.linkedFrameTypes(db, [productId]),
     ]);
     return {
       images: images.get(productId) ?? [],
       categories: cats,
       sizes: sizes.map((s) => ({ ...s, widthIn: Number(s.widthIn), heightIn: Number(s.heightIn) })),
       colours,
+      frameTypes: linkedTypes.get(productId) ?? [],
     };
   }
 
@@ -120,12 +126,48 @@ export class DrizzleCatalogReadRepository implements CatalogReadRepository {
     return groupBy(rows, (r) => r.productId, (r) => r.categoryId);
   }
 
+  /**
+   * The cheapest way to buy each product: over the sizes it can be bought in, the size price plus
+   * that size's cheapest frame type (when it offers any). Missing when it can't be bought at all.
+   */
   private async fromPrices(db: DbOrTx, ids: readonly string[]): Promise<Map<string, number>> {
-    const rows = await db.select({ productId: productSizes.productId, price: min(productSizes.priceCents) })
-      .from(productSizes).innerJoin(frameSizes, eq(frameSizes.id, productSizes.sizeId))
-      .where(and(inArray(productSizes.productId, [...ids]), eq(frameSizes.active, true)))
-      .groupBy(productSizes.productId);
-    return new Map(rows.flatMap((r) => (r.price === null ? [] : [[r.productId, r.price] as const])));
+    const [rows, linkedTypes] = await Promise.all([
+      db.select({ productId: productSizes.productId, sizeId: productSizes.sizeId, priceCents: productSizes.priceCents })
+        .from(productSizes).innerJoin(frameSizes, eq(frameSizes.id, productSizes.sizeId))
+        .where(and(inArray(productSizes.productId, [...ids]), eq(frameSizes.active, true))),
+      this.linkedFrameTypes(db, ids),
+    ]);
+    const out = new Map<string, number>();
+    for (const [productId, sizes] of groupBy(rows, (r) => r.productId, (r) => r)) {
+      const offered = offeredFrameTypes(sizes.map((s) => s.sizeId), linkedTypes.get(productId) ?? []);
+      const prices = sizes.flatMap((s) => {
+        const frame = frameTypeRangeAt(offered, s.sizeId);
+        return frame ? [s.priceCents + frame.min] : [];
+      });
+      if (prices.length > 0) out.set(productId, Math.min(...prices));
+    }
+    return out;
+  }
+
+  /** Each product's active, linked frame types in the shop's order, with every size price they have. */
+  private async linkedFrameTypes(db: DbOrTx, ids: readonly string[]): Promise<Map<string, ProductDetailRecord["frameTypes"][number][]>> {
+    const rows = await db
+      .select({ productId: productFrameTypes.productId, id: frameTypes.id, name: frameTypes.name, description: frameTypes.description, sizeId: frameTypePrices.sizeId, priceCents: frameTypePrices.priceCents })
+      .from(productFrameTypes).innerJoin(frameTypes, eq(frameTypes.id, productFrameTypes.frameTypeId))
+      .leftJoin(frameTypePrices, eq(frameTypePrices.frameTypeId, frameTypes.id))
+      .where(and(inArray(productFrameTypes.productId, [...ids]), eq(frameTypes.active, true)))
+      .orderBy(asc(frameTypes.sort), asc(frameTypes.name), asc(frameTypes.id));
+    const out = new Map<string, ProductDetailRecord["frameTypes"][number][]>();
+    for (const [productId, list] of groupBy(rows, (r) => r.productId, (r) => r)) {
+      const types = new Map<string, { id: string; name: string; description: string; prices: { sizeId: string; priceCents: number }[] }>();
+      for (const r of list) {
+        const type = types.get(r.id) ?? { id: r.id, name: r.name, description: r.description, prices: [] };
+        types.set(r.id, type);
+        if (r.sizeId !== null && r.priceCents !== null) type.prices.push({ sizeId: r.sizeId, priceCents: r.priceCents });
+      }
+      out.set(productId, [...types.values()]);
+    }
+    return out;
   }
 
   /** Cheapest active frame colour surcharge per product (for "From" prices). */

@@ -58,9 +58,9 @@ export class DrizzleCheckoutOrderStore implements CheckoutOrderStore {
     await tx.insert(orderEvents).values({ id: event.id, orderId: event.orderId, type: event.type, actorType: actor.type, actorId: actor.id, data: { ...event.data }, createdAt: event.now });
   }
 
-  async itemsFor(db: DbOrTx, orderId: string): Promise<{ productName: string; sizeLabel: string; colourName: string | null; qty: number }[]> {
+  async itemsFor(db: DbOrTx, orderId: string): Promise<{ productName: string; sizeLabel: string; colourName: string | null; frameTypeName: string | null; qty: number }[]> {
     return db
-      .select({ productName: orderItems.productName, sizeLabel: orderItems.sizeLabel, colourName: orderItems.colourName, qty: orderItems.qty })
+      .select({ productName: orderItems.productName, sizeLabel: orderItems.sizeLabel, colourName: orderItems.colourName, frameTypeName: orderItems.frameTypeName, qty: orderItems.qty })
       .from(orderItems)
       .where(eq(orderItems.orderId, orderId))
       .orderBy(asc(orderItems.createdAt), asc(orderItems.id));

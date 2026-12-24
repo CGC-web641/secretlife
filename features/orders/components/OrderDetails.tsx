@@ -28,7 +28,7 @@ export function OrderDetails({ order, actions, onConflict }: OrderDetailsProps) 
   return (
     <>
       <div className="space-y-5">
-        {order.items.map((item) => <ItemBlock key={item.id} item={item} onPhoto={openPhoto} />)}
+        {order.items.map((item, i) => <ItemBlock key={item.id} item={item} label={order.items.length > 1 ? `Item ${i + 1} of ${order.items.length}` : null} onPhoto={openPhoto} />)}
         {order.addOns.length > 0 && <p className="text-sm text-neutral-700">Add-ons: {order.addOns.map((a) => `${a.name} (${formatLkr(a.priceCents)})`).join(", ")}</p>}
         {order.giftMessage && <p className="flex gap-2 rounded-lg border border-dashed p-3 text-sm text-neutral-700"><Gift size={16} className="shrink-0 text-blush" /> Gift card: “{order.giftMessage}”</p>}
         {photoCount > 0 && (
@@ -43,14 +43,16 @@ export function OrderDetails({ order, actions, onConflict }: OrderDetailsProps) 
   );
 }
 
-function ItemBlock({ item, onPhoto }: { item: StaffOrderItemDto; onPhoto: (p: StaffOrderPhotoDto) => void }) {
+/** One order item. `label` numbers it when the order has several, matching its photos' file names (`…_item2_…`). */
+function ItemBlock({ item, label, onPhoto }: { item: StaffOrderItemDto; label: string | null; onPhoto: (p: StaffOrderPhotoDto) => void }) {
   const fields = Object.entries(item.personalisation);
   return (
     <div className="rounded-lg border p-4">
       <div className="flex gap-3 text-sm">
         <div className="flex-1">
+          {label && <p className="text-[11px] font-medium uppercase tracking-wider text-neutral-600">{label}</p>}
           <p className="font-medium">{item.productName}</p>
-          <p className="text-xs text-neutral-600">{item.sizeLabel} ({item.sizeDims}){item.colourName ? ` · ${item.colourName}` : ""} · Qty {item.qty}</p>
+          <p className="text-xs text-neutral-600">{item.sizeLabel} ({item.sizeDims}){item.colourName ? ` · ${item.colourName}` : ""}{item.frameTypeName ? ` · ${item.frameTypeName}` : ""} · Qty {item.qty}</p>
         </div>
         <span className="tabular-nums">{formatLkr(item.unitPriceCents * item.qty)}</span>
       </div>

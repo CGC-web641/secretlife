@@ -37,15 +37,21 @@ export interface CheckoutColourRecord {
   readonly hex: string;
 }
 
+export interface CheckoutFrameTypeRecord {
+  readonly id: string;
+  readonly name: string;
+}
+
 /** Catalogue snapshots. Implemented by the catalog module. Reads through the caller's transaction. */
 export interface CheckoutCatalog {
   snapshot(
     db: DbOrTx,
-    ids: { readonly productIds: readonly string[]; readonly sizeIds: readonly string[]; readonly colourIds: readonly string[] },
+    ids: { readonly productIds: readonly string[]; readonly sizeIds: readonly string[]; readonly colourIds: readonly string[]; readonly frameTypeIds: readonly string[] },
   ): Promise<{
     readonly products: readonly CheckoutProductRecord[];
     readonly sizes: readonly CheckoutSizeRecord[];
     readonly colours: readonly CheckoutColourRecord[];
+    readonly frameTypes: readonly CheckoutFrameTypeRecord[];
   }>;
 }
 
@@ -161,6 +167,8 @@ export interface NewOrderItemRecord {
   readonly sizeDims: string;
   readonly colourName: string;
   readonly colourHex: string;
+  /** Null when the product offered no frame types. */
+  readonly frameTypeName: string | null;
   readonly unitPriceCents: number;
   readonly qty: number;
   /** Pieces taken from the product's stock; null when it isn't counted. */
@@ -193,5 +201,5 @@ export interface CheckoutOrderStore {
   insertItems(tx: Tx, orderId: string, items: readonly NewOrderItemRecord[], now: Date): Promise<void>;
   insertAddOns(tx: Tx, orderId: string, addOns: readonly { readonly id: string; readonly addOnId: string; readonly name: string; readonly priceCents: number }[]): Promise<void>;
   addEvent(tx: Tx, event: { readonly id: string; readonly orderId: string; readonly type: string; readonly rc: RequestContext; readonly data: Readonly<Record<string, unknown>>; readonly now: Date }): Promise<void>;
-  itemsFor(db: DbOrTx, orderId: string): Promise<readonly { readonly productName: string; readonly sizeLabel: string; readonly colourName: string | null; readonly qty: number }[]>;
+  itemsFor(db: DbOrTx, orderId: string): Promise<readonly { readonly productName: string; readonly sizeLabel: string; readonly colourName: string | null; readonly frameTypeName: string | null; readonly qty: number }[]>;
 }

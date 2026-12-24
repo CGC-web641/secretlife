@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, max, ne } from "drizzle-orm";
 import type { DbOrTx, Tx } from "@/server/db/client";
-import { categories, productCategories, productColours, productImages, products, productSizes, uploads } from "@/server/db/schema";
+import { categories, productCategories, productColours, productFrameTypes, productImages, products, productSizes, uploads } from "@/server/db/schema";
 import { isForeignKeyViolation } from "@/server/lib/pg-errors";
 import type { ProductLinks, ProductRecord, ProductRepository } from "../ports";
 import { toProductRecord } from "./rows";
@@ -78,6 +78,13 @@ export class DrizzleProductRepository implements ProductRepository {
     });
   }
 
+  replaceFrameTypes(tx: Tx, productId: string, frameTypeIds: readonly string[]): Promise<boolean> {
+    return replace(tx, async (sp) => {
+      await sp.delete(productFrameTypes).where(eq(productFrameTypes.productId, productId));
+      if (frameTypeIds.length > 0) await sp.insert(productFrameTypes).values(frameTypeIds.map((frameTypeId) => ({ productId, frameTypeId })));
+    });
+  }
+
   replaceImages(tx: Tx, productId: string, images: readonly { readonly id: string; readonly uploadId: string; readonly alt: string }[]): Promise<boolean> {
     return replace(tx, async (sp) => {
       await sp.delete(productImages).where(eq(productImages.productId, productId));
@@ -88,18 +95,19 @@ export class DrizzleProductRepository implements ProductRepository {
   }
 
   private async linksFor(db: DbOrTx, ids: readonly string[]): Promise<Map<string, ProductLinks>> {
-    const out = new Map<string, { categoryIds: string[]; sizes: { sizeId: string; priceCents: number }[]; colourIds: string[]; images: { uploadId: string; alt: string; key: string }[] }>();
+    const out = new Map<string, { categoryIds: string[]; sizes: { sizeId: string; priceCents: number }[]; colourIds: string[]; frameTypeIds: string[]; images: { uploadId: string; alt: string; key: string }[] }>();
     if (ids.length === 0) return out;
     const entry = (id: string) => {
       let value = out.get(id);
-      if (!value) out.set(id, (value = { categoryIds: [], sizes: [], colourIds: [], images: [] }));
+      if (!value) out.set(id, (value = { categoryIds: [], sizes: [], colourIds: [], frameTypeIds: [], images: [] }));
       return value;
     };
     const list = [...ids];
-    const [cats, sizes, colours, images] = await Promise.all([
+    const [cats, sizes, colours, frameTypes, images] = await Promise.all([
       db.select().from(productCategories).where(inArray(productCategories.productId, list)),
       db.select().from(productSizes).where(inArray(productSizes.productId, list)),
       db.select().from(productColours).where(inArray(productColours.productId, list)),
+      db.select().from(productFrameTypes).where(inArray(productFrameTypes.productId, list)),
       db.select({ productId: productImages.productId, uploadId: productImages.uploadId, alt: productImages.alt, key: uploads.key })
         .from(productImages).innerJoin(uploads, eq(uploads.id, productImages.uploadId))
         .where(inArray(productImages.productId, list)).orderBy(asc(productImages.sort), asc(productImages.id)),
@@ -107,9 +115,10 @@ export class DrizzleProductRepository implements ProductRepository {
     for (const c of cats) entry(c.productId).categoryIds.push(c.categoryId);
     for (const s of sizes) entry(s.productId).sizes.push({ sizeId: s.sizeId, priceCents: s.priceCents });
     for (const c of colours) entry(c.productId).colourIds.push(c.colourId);
+    for (const f of frameTypes) entry(f.productId).frameTypeIds.push(f.frameTypeId);
     for (const i of images) entry(i.productId).images.push({ uploadId: i.uploadId, alt: i.alt, key: i.key });
     return out;
   }
 }
 
-const EMPTY_LINKS: ProductLinks = { categoryIds: [], sizes: [], colourIds: [], images: [] };
+const EMPTY_LINKS: ProductLinks = { categoryIds: [], sizes: [], colourIds: [], frameTypeIds: [], images: [] };

@@ -63,7 +63,7 @@ export function ProofReview({ proof, decide, orderHref }: ProofReviewProps) {
       <ProofPreview url={proof.previewUrl} version={proof.version} />
       {proof.message && <blockquote className="whitespace-pre-line border-l-2 border-burgundy pl-4 text-sm">{proof.message}</blockquote>}
       <ul className="text-sm text-stone">
-        {proof.items.map((item, i) => <li key={`${item.productName}-${i}`}>{item.qty} × {item.productName} ({item.sizeLabel}{item.colourName ? `, ${item.colourName}` : ""})</li>)}
+        {proof.items.map((item, i) => <li key={`${item.productName}-${i}`}>{item.qty} × {item.productName} ({item.sizeLabel}{item.colourName ? `, ${item.colourName}` : ""}{item.frameTypeName ? `, ${item.frameTypeName}` : ""})</li>)}
       </ul>
       <p className="text-sm text-stone">Revisions used: {proof.revisionsUsed} of {proof.freeRevisions} free.{extra && " Additional revisions may incur a fee."}</p>
 

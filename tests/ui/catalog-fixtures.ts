@@ -11,8 +11,8 @@ const cents = (rupees: number): number => Math.round(rupees * 100);
 function priceRange(sizes: number[], surcharges: number[], discountPct: number | null): ProductDto["priceRange"] {
   if (sizes.length === 0 || surcharges.length === 0) return null;
   return {
-    lowCents: previewUnitPrice(Math.min(...sizes), Math.min(...surcharges), discountPct).price,
-    highCents: previewUnitPrice(Math.max(...sizes), Math.max(...surcharges), discountPct).price,
+    lowCents: previewUnitPrice(Math.min(...sizes), Math.min(...surcharges), 0, discountPct).price,
+    highCents: previewUnitPrice(Math.max(...sizes), Math.max(...surcharges), 0, discountPct).price,
   };
 }
 
@@ -28,9 +28,9 @@ export function fakeGetQuote(lines: readonly CartLine[], adjust: (q: QuoteDto) =
     const options = checkoutOptions();
     const addOns = options.addOns.filter((a) => (input.addOnCodes ?? []).includes(a.code)).map(({ id, code, name, priceCents }) => ({ id, code, name, priceCents }));
     const lineDetails = input.items.map((item) => {
-      const l = lines.find((x) => x.productId === item.productId && x.sizeId === item.sizeId && x.colourId === item.colourId);
+      const l = lines.find((x) => x.productId === item.productId && x.sizeId === item.sizeId && x.colourId === item.colourId && x.frameTypeId === (item.frameTypeId ?? null));
       if (!l) throw new Error("fakeGetQuote: unknown line");
-      return { ...item, kind: l.kind, sizePriceCents: l.sizePriceCents, colourSurchargeCents: l.colourSurchargeCents, discountPct: l.discountPct };
+      return { ...item, kind: l.kind, sizePriceCents: l.sizePriceCents, colourSurchargeCents: l.colourSurchargeCents, frameTypeId: l.frameTypeId, frameTypeCents: l.frameTypeCents, discountPct: l.discountPct };
     });
     const breakdown = previewOrder({ lines: lineDetails, addOns, delivery: options.delivery });
     return { ok: true as const, data: adjust({ ...breakdown, lineDetails, addOns }) };
@@ -53,7 +53,7 @@ export function productDto(slug: string): ProductDto {
     description: p.description, included: p.included, photoSlots: p.photoSlots, textFields: p.textFields,
     isNew: p.isNew, discountPct: p.discountPct ?? null, discountEndsAt: null,
     images: p.images.map((url) => ({ url, alt: p.name })), categories: [],
-    sizes, colours, available: sizes.length > 0 && colours.length > 0,
+    sizes, colours, frameTypes: [], available: sizes.length > 0 && colours.length > 0,
     stock: p.kind === "wall-art" ? { soldOut: p.soldOut ?? false, quantity: p.soldOut ? null : (p.stockQuantity ?? null) } : null,
     priceRange: priceRange(sizes.map((x) => x.priceCents), colours.map((x) => x.surchargeCents), p.discountPct ?? null),
     seoTitle: null, seoDescription: null, updatedAt: p.createdAt,

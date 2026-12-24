@@ -4,6 +4,7 @@ import { CURRENT_TERMS } from "@/shared/legal/terms-versions";
 import { createTestDb, type TestDb } from "@/tests/setup/test-db";
 import { testRequestContext } from "@/tests/setup/test-container";
 import type { CustomerId } from "@/server/domain/ids";
+import { frameTypePrices, frameTypes, productFrameTypes } from "@/server/db/schema";
 import { createCheckoutHarness, type CheckoutHarness } from "./checkout-harness";
 
 let testDb: TestDb;
@@ -60,6 +61,21 @@ describe("createOrder", () => {
     const [item] = await h.items(order?.id ?? "");
     expect((await h.photos(item?.id ?? "")).map((p) => [p.slot, p.uploadId])).toEqual([[1, ids[2]], [2, ids[0]], [3, ids[1]]]);
     for (const id of ids) expect(await h.upload(id)).toMatchObject({ ownerType: "order", ownerRef: order?.id });
+  });
+
+  it("charges the chosen frame type's price at that size and keeps its name on the order line", async () => {
+    const line = await h.line({ priceCents: 549_000 });
+    const id = h.c.ports.random.uuid();
+    const now = h.c.ports.clock.now();
+    await testDb.db.insert(frameTypes).values({ id, name: "Glass", description: "", active: true, sort: 0, createdAt: now, updatedAt: now });
+    await testDb.db.insert(frameTypePrices).values({ frameTypeId: id, sizeId: line.sizeId, priceCents: 120_000 });
+    await testDb.db.insert(productFrameTypes).values({ productId: line.productId, frameTypeId: id });
+    await place({}, [{ ...line, frameTypeId: id }]);
+
+    const [order] = await h.orders();
+    const [item] = await h.items(order?.id ?? "");
+    expect(item).toMatchObject({ frameTypeName: "Glass", unitPriceCents: 669_000 });
+    expect(order?.subtotalCents).toBe(669_000);
   });
 
   it("stores add-ons as snapshots and includes them in the total", async () => {

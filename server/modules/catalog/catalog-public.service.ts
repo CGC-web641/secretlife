@@ -3,7 +3,7 @@ import type { Clock } from "@/server/adapters/clock";
 import type { DbOrTx } from "@/server/db/client";
 import { NotFoundError } from "@/server/lib/errors";
 import type { PublicAssetUrls } from "@/server/lib/public-asset-url";
-import { SPECIAL_COLLECTIONS, type CategoryDto, type ProductCardDto, type ProductDto, type ProductSort, type SpecialCollection, type StoreOptionsDto } from "@/shared/catalog";
+import { frameTypeRangeAt, offeredFrameTypes, SPECIAL_COLLECTIONS, type CategoryDto, type ProductCardDto, type ProductDto, type ProductSort, type SpecialCollection, type StoreOptionsDto } from "@/shared/catalog";
 import { SlugSchema } from "@/shared/schemas/catalog";
 import { fromPrice, unitPrice } from "@/server/modules/pricing";
 import { isSoldOut } from "./domain/stock";
@@ -38,14 +38,20 @@ function stockOf(p: ProductRecord): ProductDto["stock"] {
 
 const isSlug = (slug: string): boolean => SlugSchema.safeParse(slug).success;
 
-/** Lowest and highest unit price on offer (cheapest size and colour vs dearest), for JSON-LD offers. */
-function priceRange(detail: ProductDetailRecord, discountPct: number | null): ProductDto["priceRange"] {
-  if (detail.sizes.length === 0 || detail.colours.length === 0) return null;
-  const sizes = detail.sizes.map((s) => s.priceCents);
-  const surcharges = detail.colours.map((c) => c.surchargeCents);
+/** What the product page offers: frame types per `offeredFrameTypes`, and only the sizes that can be bought with them. */
+function offer(detail: ProductDetailRecord): Pick<ProductDto, "sizes" | "colours" | "frameTypes"> {
+  const frameTypes = offeredFrameTypes(detail.sizes.map((s) => s.id), detail.frameTypes);
+  return { sizes: detail.sizes.filter((s) => frameTypeRangeAt(frameTypes, s.id) !== null), colours: detail.colours, frameTypes };
+}
+
+/** Lowest and highest unit price on offer (cheapest size, frame type and colour vs dearest), for JSON-LD offers. */
+function priceRange(o: Pick<ProductDto, "sizes" | "colours" | "frameTypes">, discountPct: number | null): ProductDto["priceRange"] {
+  if (o.sizes.length === 0 || o.colours.length === 0) return null;
+  const withFrame = (pick: "min" | "max") => o.sizes.map((s) => s.priceCents + (frameTypeRangeAt(o.frameTypes, s.id)?.[pick] ?? 0));
+  const surcharges = o.colours.map((c) => c.surchargeCents);
   return {
-    lowCents: fromPrice(sizes, Math.min(...surcharges), discountPct),
-    highCents: unitPrice(Math.max(...sizes), Math.max(...surcharges), discountPct).price,
+    lowCents: fromPrice(withFrame("min"), Math.min(...surcharges), discountPct),
+    highCents: unitPrice(Math.max(...withFrame("max")), Math.max(...surcharges), 0, discountPct).price,
   };
 }
 
@@ -165,16 +171,17 @@ export class CatalogPublicService {
 
   private async productDto(p: ProductRecord): Promise<ProductDto> {
     const detail = await this.d.reads.productDetail(this.d.db, p.id);
+    const offered = offer(detail);
     const discountPct = liveDiscount(p, this.d.clock.now());
     return {
       id: p.id, slug: p.slug, name: p.name, kind: p.kind, description: p.description, included: p.included,
       photoSlots: p.photoSlots, textFields: p.textFields, isNew: p.isNew, discountPct,
       discountEndsAt: discountPct === null ? null : (p.discountEndsAt?.toISOString() ?? null),
       images: detail.images.map((i) => ({ url: this.d.assets.url(i.key), alt: i.alt })),
-      categories: detail.categories, sizes: detail.sizes, colours: detail.colours,
-      available: detail.sizes.length > 0 && detail.colours.length > 0,
+      categories: detail.categories, ...offered,
+      available: offered.sizes.length > 0 && offered.colours.length > 0,
       stock: stockOf(p),
-      priceRange: priceRange(detail, discountPct),
+      priceRange: priceRange(offered, discountPct),
       seoTitle: p.seoTitle, seoDescription: p.seoDescription, updatedAt: p.updatedAt.toISOString(),
     };
   }

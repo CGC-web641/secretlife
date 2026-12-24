@@ -7,7 +7,7 @@ import { OrderDetail, needsBankSlip, type OrderDetailView, type ProofLinkView, t
 function order(overrides: Partial<OrderDetailView> = {}): OrderDetailView {
   return {
     number: "SL2051", placedAt: "2026-12-09T04:30:00.000Z", stage: "shipped", paymentMethod: "card", paymentStatus: "paid", totalCents: 419_000, itemCount: 1,
-    items: [{ productName: "Classic Frame", sizeLabel: "A4", colourName: "Black", qty: 1, unitPriceCents: 399_000, personalisation: { Names: "Nimal & Kumari" },
+    items: [{ productName: "Classic Frame", sizeLabel: "A4", colourName: "Black", frameTypeName: null, qty: 1, unitPriceCents: 399_000, personalisation: { Names: "Nimal & Kumari" },
       photos: [{ slot: 1, thumbUrl: "https://files.example/thumb-1.webp" }, { slot: 2, thumbUrl: null }] }],
     timeline: [
       { type: "order.created", at: "2026-12-09T04:30:00.000Z" },

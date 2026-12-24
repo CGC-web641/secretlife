@@ -13,7 +13,7 @@ export type ProductDraft = {
   /** The quantity when the form was opened: orders may change it while the owner edits. */
   stockQuantityWas: number | null;
   seoTitle: string; seoDescription: string; status: "active" | "draft";
-  categoryIds: string[]; sizes: { sizeId: string; price: number }[]; colourIds: string[];
+  categoryIds: string[]; sizes: { sizeId: string; price: number }[]; colourIds: string[]; frameTypeIds: string[];
   images: { uploadId: string; url: string; alt: string }[];
 };
 
@@ -23,7 +23,7 @@ const endOfDayColombo = (date: string): string | null => (date ? `${date}T23:59:
 export const blankDraft = (): ProductDraft => ({
   id: null, savedSlug: "", live: false, name: "", slug: "", kind: "personalised", description: "", included: "",
   photoSlots: 1, textFields: [], isNew: true, discountPct: null, discountEnds: "", stockQuantity: "", soldOut: false, stockQuantityWas: null, seoTitle: "", seoDescription: "", status: "draft",
-  categoryIds: [], sizes: [], colourIds: [], images: [],
+  categoryIds: [], sizes: [], colourIds: [], frameTypeIds: [], images: [],
 });
 
 export const draftOf = (p: AdminProductDto): ProductDraft => ({
@@ -31,7 +31,7 @@ export const draftOf = (p: AdminProductDto): ProductDraft => ({
   included: p.included.join("\n"), photoSlots: p.photoSlots, textFields: [...p.textFields], isNew: p.isNew, discountPct: p.discountPct,
   discountEnds: p.discountEndsAt?.slice(0, 10) ?? "", stockQuantity: p.stockQuantity?.toString() ?? "", soldOut: p.soldOut, stockQuantityWas: p.stockQuantity, seoTitle: p.seoTitle ?? "", seoDescription: p.seoDescription ?? "",
   status: p.status === "active" ? "active" : "draft", categoryIds: [...p.categoryIds],
-  sizes: p.sizes.map((s) => ({ sizeId: s.sizeId, price: toRupees(s.priceCents) })), colourIds: [...p.colourIds], images: p.images.map((i) => ({ ...i })),
+  sizes: p.sizes.map((s) => ({ sizeId: s.sizeId, price: toRupees(s.priceCents) })), colourIds: [...p.colourIds], frameTypeIds: [...p.frameTypeIds], images: p.images.map((i) => ({ ...i })),
 });
 
 export const saveInputOf = (d: ProductDraft): SaveProductInput => ({
@@ -43,7 +43,7 @@ export const saveInputOf = (d: ProductDraft): SaveProductInput => ({
     ...(d.kind === "wall_art" ? { stockQuantity: d.stockQuantity.trim() === "" ? null : Number(d.stockQuantity), soldOut: d.soldOut } : {}),
     seoTitle: orNull(d.seoTitle), seoDescription: orNull(d.seoDescription),
   },
-  categoryIds: d.categoryIds, sizes: d.sizes.map((s) => ({ sizeId: s.sizeId, priceCents: toCents(s.price) })), colourIds: d.colourIds,
+  categoryIds: d.categoryIds, sizes: d.sizes.map((s) => ({ sizeId: s.sizeId, priceCents: toCents(s.price) })), colourIds: d.colourIds, frameTypeIds: d.frameTypeIds,
   images: d.images.map((i) => ({ uploadId: i.uploadId, alt: i.alt })), status: d.status,
   ...(d.id && d.kind === "wall_art" ? { stockQuantityWas: d.stockQuantityWas } : {}),
 });

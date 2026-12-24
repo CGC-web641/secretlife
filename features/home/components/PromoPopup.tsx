@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, X } from "lucide-react";
+import { isPageBusy } from "@/components/ui/page-busy";
 import { useDismiss } from "@/components/ui/useDismiss";
 import { CAMPAIGN_INFO } from "@/shared/schemas/marketing";
 import type { PromoPopupDto } from "@/shared/schemas/settings";
@@ -35,10 +36,6 @@ function remember(news: readonly string[]): void {
 const newsOf = ({ kind, picture }: PromoPopupDto, products: readonly PopupProduct[]): readonly string[] =>
   picture ? [`${kind}:${picture.id}`] : products.map((p) => (kind === "special_offers" ? `${kind}:${p.id}:${p.discountPct ?? 0}` : `${kind}:${p.id}`));
 
-/** Someone is typing, has the cart or a menu open, or is in another tab. */
-const isBusy = (): boolean =>
-  document.hidden || document.activeElement?.closest('input, textarea, select, [role="dialog"]') != null || document.querySelector('header [aria-expanded="true"]') !== null;
-
 /** The announcement over the home page: the new or discounted products (or the owner's picture) and one button. Shown once, until there is news. */
 export function PromoPopup({ popup, products }: { popup: PromoPopupDto; products: readonly PopupProduct[] }) {
   const { kind, picture, buttonLabel, note } = popup;
@@ -51,7 +48,7 @@ export function PromoPopup({ popup, products }: { popup: PromoPopupDto; products
     const known = seen();
     if (keys.every((key) => known.includes(key))) return;
     const timer = setInterval(() => {
-      if (isBusy()) return; // Tries again after the same wait.
+      if (isPageBusy()) return; // Tries again after the same wait.
       clearInterval(timer);
       remember(keys);
       setOpen(true);

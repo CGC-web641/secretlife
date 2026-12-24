@@ -30,7 +30,7 @@ describe("getOrderForCustomer", () => {
     const view = await h.c.checkout.status.getOrderForCustomer(h.rc, number);
     expect(view).toEqual({
       number, paymentMethod: "card", paymentStatus: "pending", stage: "awaiting_payment",
-      items: [{ productName: "Classic Photo Frame", sizeLabel: expect.any(String), colourName: expect.any(String), qty: 1 }],
+      items: [{ productName: "Classic Photo Frame", sizeLabel: expect.any(String), colourName: expect.any(String), frameTypeName: null, qty: 1 }],
       totals: { subtotalCents: 549_000, addonsCents: 0, shippingCents: 40_000, discountCents: 0, totalCents: 589_000 },
       neededBy: "2026-02-01", bank: null, slipOrderId: null,
     });

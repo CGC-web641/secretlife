@@ -49,7 +49,7 @@ describe("quote", () => {
     const q = await quotes().quote({ items: [item(ids, 2)] });
 
     expect(q.lines).toEqual([{ unitBaseCents: 579_000, unitDiscountCents: 0, unitPriceCents: 579_000, lineTotalCents: 1_158_000 }]);
-    expect(q.lineDetails).toEqual([{ ...ids, qty: 2, kind: "personalised", sizePriceCents: 549_000, colourSurchargeCents: 30_000, discountPct: null }]);
+    expect(q.lineDetails).toEqual([{ ...ids, frameTypeId: null, qty: 2, kind: "personalised", sizePriceCents: 549_000, colourSurchargeCents: 30_000, frameTypeCents: 0, discountPct: null }]);
     expect(q).toMatchObject({ subtotalCents: 1_158_000, shippingCents: 40_000, totalCents: 1_198_000 });
   });
 

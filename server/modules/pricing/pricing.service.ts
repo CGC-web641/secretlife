@@ -3,6 +3,7 @@ import type { Clock } from "@/server/adapters/clock";
 import type { DbOrTx, Tx } from "@/server/db/client";
 import { ValidationError } from "@/server/lib/errors";
 import { parseInput } from "@/server/lib/validation";
+import { offeredFrameTypes } from "@/shared/catalog";
 import { QuoteInput, type QuoteDto, type QuoteItemInput, type QuoteLineDetail } from "@/shared/schemas/pricing";
 import { priceOrder } from "./engine";
 import type { CatalogPriceSource, CheckoutPricingRecord, CheckoutPricingSource, ProductPriceRecord } from "./ports";
@@ -18,6 +19,8 @@ const UNAVAILABLE = {
   product: "This product is no longer available.",
   size: "This size is no longer available for this product.",
   colour: "This frame colour is no longer available for this product.",
+  frameType: "This frame type is no longer available in this size. Please choose another.",
+  chooseFrameType: "Choose a frame type.",
   addOn: "This extra is no longer available.",
 } as const;
 
@@ -39,8 +42,8 @@ export class PricingService {
 
   /**
    * Prices a cart from current catalogue data. Pass `tx` to read inside the caller's transaction.
-   * @throws ValidationError (with paths like `items.0.sizeId`) when a product, size, colour or extra
-   *   is unknown, inactive or not offered for that product.
+   * @throws ValidationError (with paths like `items.0.sizeId`) when a product, size, colour, frame
+   *   type or extra is unknown, inactive or not offered for that product, or a needed frame type is missing.
    */
   async quote(raw: QuoteInput, tx?: Tx): Promise<QuoteDto> {
     const input = parseInput(QuoteInput, raw);
@@ -67,8 +70,23 @@ export class PricingService {
     const colour = product.colours.find((c) => c.colourId === item.colourId && c.active);
     if (!size) this.fail(at, "sizeId", UNAVAILABLE.size);
     if (!colour) this.fail(at, "colourId", UNAVAILABLE.colour);
-    if (!size || !colour) return [];
-    return [{ ...item, kind: product.kind, sizePriceCents: size.priceCents, colourSurchargeCents: colour.surchargeCents, discountPct: liveDiscount(product, at.now) }];
+    const frameTypeCents = size ? this.frameTypeCents(item, product, at) : null;
+    if (!size || !colour || frameTypeCents === null) return [];
+    return [{ ...item, kind: product.kind, sizePriceCents: size.priceCents, colourSurchargeCents: colour.surchargeCents, frameTypeCents, discountPct: liveDiscount(product, at.now) }];
+  }
+
+  /**
+   * The chosen frame type's price at the chosen size: 0 when the product offers none (and none was
+   * sent); null after recording an error when one is needed but missing, or isn't offered in this size.
+   */
+  private frameTypeCents(item: QuoteItemInput, product: ProductPriceRecord, at: { readonly path: string; readonly errors: FieldErrors }): number | null {
+    const activeSizes = product.sizes.filter((s) => s.active).map((s) => s.sizeId);
+    const offered = offeredFrameTypes(activeSizes, product.frameTypes.filter((t) => t.active));
+    if (offered.length === 0 && item.frameTypeId === null) return 0;
+    const price = offered.find((t) => t.frameTypeId === item.frameTypeId)?.prices.find((p) => p.sizeId === item.sizeId);
+    if (price) return price.priceCents;
+    this.fail(at, "frameTypeId", item.frameTypeId === null ? UNAVAILABLE.chooseFrameType : UNAVAILABLE.frameType);
+    return null;
   }
 
   private addOns(codes: readonly string[], pricing: CheckoutPricingRecord, errors: FieldErrors): CheckoutPricingRecord["addOns"] {

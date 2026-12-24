@@ -4,7 +4,7 @@ import { auditLog, slugRedirects } from "@/server/db/schema";
 import type { AdminUserId } from "@/server/domain/ids";
 import type { Actor, RequestContext } from "@/server/domain/request-context";
 import type { AdminCategoryDto, AdminProductDto } from "@/shared/catalog";
-import type { CreateCategoryInput, ProductDetailsInput, UpdateCategoryInput, SaveFrameColourInput, SaveFrameSizeInput, SaveProductInput } from "@/shared/schemas/catalog";
+import type { CreateCategoryInput, ProductDetailsInput, UpdateCategoryInput, SaveFrameColourInput, SaveFrameSizeInput, SaveFrameTypeInput, SaveProductInput } from "@/shared/schemas/catalog";
 import { createFactories, type Factories } from "@/tests/setup/factories";
 import { createTestContainer, testRequestContext, type TestContainer } from "@/tests/setup/test-container";
 
@@ -38,6 +38,8 @@ export interface CatalogHarness {
   rc(actor: Actor): RequestContext;
   size(overrides?: Partial<SaveFrameSizeInput>): Promise<string>;
   colour(overrides?: Partial<SaveFrameColourInput>): Promise<string>;
+  /** A frame type priced at the given sizes. */
+  frameType(prices: SaveFrameTypeInput["prices"], overrides?: Partial<SaveFrameTypeInput>): Promise<string>;
   /** A verified product image upload (or any purpose/status via overrides). */
   image(overrides?: { purpose?: "product_image" | "photo" | "category_image"; status?: "verified" | "pending" | "deleted" | "rejected" }): Promise<string>;
   category(overrides?: Partial<CreateCategoryInput>): Promise<{ id: string; slug: string }>;
@@ -69,6 +71,7 @@ export async function createCatalogHarness(db: Db): Promise<CatalogHarness> {
     size: async (o = {}) =>
       (await c.settings.options.saveSize(owner, { label: next("Size"), widthIn: 12, heightIn: 16, basePriceCents: 549_000, ...o })).id,
     colour: async (o = {}) => (await c.settings.options.saveColour(owner, { name: next("Colour"), hex: "#1d1d1d", surchargeCents: 0, ...o })).id,
+    frameType: async (prices, o = {}) => (await c.settings.options.saveFrameType(owner, { name: next("Frame"), prices, ...o })).id,
     image: async (o = {}) => (await f.makeUpload({ purpose: o.purpose ?? "product_image", status: o.status ?? "verified", key: `catalog/${next("image")}.jpg`, ...(o.status === "rejected" ? { rejectReason: "bad" } : {}) })).id,
     category: async (o = {}) => {
       const slug = o.slug ?? next("occasion");

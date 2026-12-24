@@ -3,6 +3,7 @@ export type {
   AdminAddOnDto,
   AdminFrameColourDto,
   AdminFrameSizeDto,
+  AdminFrameTypeDto,
   AdminOptionsDto,
   AffectedProductDto,
   DeliverySettingsDto,

@@ -161,7 +161,35 @@ function SizesAndColours({ p, set, err, options }: Pick<Props, "p" | "set" | "er
         })}</div>
         <FieldError id="pf-colours-err" message={err("colourIds")} />
       </Section>
+      <FrameTypesOffered {...{ p, set, err, options }} />
     </>
+  );
+}
+
+/**
+ * Frame types the customer chooses from (prices are set per size in Sizes & Frames). When any is
+ * ticked, a size can only be bought if a ticked type has a price for it, so each chip says where it's priced.
+ */
+function FrameTypesOffered({ p, set, err, options }: Pick<Props, "p" | "set" | "err" | "options">) {
+  const types = options.frameTypes.filter((t) => t.active || p.frameTypeIds.includes(t.id));
+  if (types.length === 0) return null;
+  const chosen = new Set(p.sizes.map((s) => s.sizeId));
+  return (
+    <Section title="Frame types offered">
+      <p className="mb-2 text-xs text-neutral-600">Optional. If you tick any, customers must pick one, and its price for the chosen size is added.</p>
+      <div className="flex flex-wrap gap-2">{types.map((t) => {
+        const on = p.frameTypeIds.includes(t.id);
+        const prices = t.prices.filter((x) => chosen.has(x.sizeId)).map((x) => x.priceCents);
+        const range = prices.length === 0 ? null : Math.min(...prices) === Math.max(...prices) ? `+${formatLkr(Math.min(...prices))}` : `+${formatLkr(Math.min(...prices))}–${formatLkr(Math.max(...prices))}`;
+        return (
+          <button type="button" key={t.id} onClick={() => set({ ...p, frameTypeIds: toggleIn(p.frameTypeIds, t.id) })} aria-pressed={on} className={`flex items-center gap-2 rounded-full border px-3 py-2 text-sm ${on ? "border-ink" : "border-neutral-300 text-neutral-500"}`}>
+            {t.name}{!t.active && <span className="text-xs text-amber-700">(inactive)</span>}
+            {range ? <span className="text-xs text-neutral-600">{range}</span> : <span className="text-xs text-amber-700">no price for these sizes</span>}
+          </button>
+        );
+      })}</div>
+      <FieldError id="pf-frame-types-err" message={err("frameTypeIds")} />
+    </Section>
   );
 }
 

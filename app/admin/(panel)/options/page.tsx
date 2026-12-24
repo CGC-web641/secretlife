@@ -1,6 +1,6 @@
 import { OptionsManager } from "@/features/catalog-admin";
 import { loadAsAdmin } from "@/server/http/next-admin";
-import { deleteOptionAction, saveAddOnAction, saveColourAction, saveSizeAction } from "./actions";
+import { deleteOptionAction, saveAddOnAction, saveColourAction, saveFrameTypeAction, saveSizeAction } from "./actions";
 
 export default async function OptionsPage() {
   const { options, canEdit } = await loadAsAdmin(async (c, rc) => ({
@@ -9,6 +9,6 @@ export default async function OptionsPage() {
   }));
   return (
     <OptionsManager options={options} canEdit={canEdit}
-      actions={{ saveSize: saveSizeAction, saveColour: saveColourAction, saveAddOn: saveAddOnAction, deleteOption: deleteOptionAction }} />
+      actions={{ saveSize: saveSizeAction, saveColour: saveColourAction, saveFrameType: saveFrameTypeAction, saveAddOn: saveAddOnAction, deleteOption: deleteOptionAction }} />
   );
 }

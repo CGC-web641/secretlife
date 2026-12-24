@@ -9,7 +9,7 @@ import { PAYMENT_LABELS, STAGE_LABELS, type OrderSummaryView } from "./Orders";
 export interface OrderDetailView extends OrderSummaryView {
   readonly paymentStatus: string;
   readonly items: readonly {
-    productName: string; sizeLabel: string; colourName: string | null; qty: number; unitPriceCents: number;
+    productName: string; sizeLabel: string; colourName: string | null; frameTypeName: string | null; qty: number; unitPriceCents: number;
     personalisation: Readonly<Record<string, string>>;
     photos: readonly { slot: number; thumbUrl: string | null }[];
   }[];
@@ -113,7 +113,7 @@ export function OrderDetail({ order, whatsappUrl, proof, refunds, receiptHref }:
         <ul className="divide-y divide-line border-y border-line text-sm">
           {order.items.map((item, i) => (
             <li key={`${item.productName}-${i}`} className="py-3">
-              <p>{item.qty} × {item.productName} <span className="text-stone">({item.sizeLabel}{item.colourName && `, ${item.colourName}`})</span> · {formatLkr(item.unitPriceCents)}</p>
+              <p>{item.qty} × {item.productName} <span className="text-stone">({item.sizeLabel}{item.colourName && `, ${item.colourName}`}{item.frameTypeName && `, ${item.frameTypeName}`})</span> · {formatLkr(item.unitPriceCents)}</p>
               {Object.entries(item.personalisation).map(([key, value]) => <p key={key} className="text-stone">{key}: {value}</p>)}
               <Photos photos={item.photos} />
             </li>

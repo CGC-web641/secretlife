@@ -47,6 +47,20 @@ export interface FrameColourDto {
   readonly surchargeCents: number;
 }
 
+/** A frame type's price at one size (added to the size price). A size without one doesn't offer the type. */
+export interface FrameTypePriceDto {
+  readonly sizeId: string;
+  readonly priceCents: number;
+}
+
+/** Mats, glass, wood…: the customer picks one when the product offers any. */
+export interface FrameTypeDto {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  readonly prices: readonly FrameTypePriceDto[];
+}
+
 export interface AddOnDto {
   readonly id: string;
   readonly code: string;
@@ -64,6 +78,7 @@ export interface DeliverySettingsDto {
 export interface StoreOptionsDto {
   readonly sizes: readonly FrameSizeDto[];
   readonly colours: readonly FrameColourDto[];
+  readonly frameTypes: readonly FrameTypeDto[];
   readonly addOns: readonly AddOnDto[];
   readonly delivery: DeliverySettingsDto;
 }
@@ -101,7 +116,7 @@ export interface ProductCardDto {
   readonly isNew: boolean;
   /** Only while the discount runs (no end date, or an end date in the future). */
   readonly discountPct: number | null;
-  /** Cheapest active size plus cheapest active colour surcharge, before the discount. */
+  /** Cheapest active size (with its cheapest frame type, when the product offers any) plus cheapest active colour surcharge, before the discount. */
   readonly fromPriceCents: number;
   /** The same "From" price after the live discount (pricing engine). Equals `fromPriceCents` without one. */
   readonly fromSaleCents: number;
@@ -135,6 +150,11 @@ export interface ProductDto {
   /** Active sizes only, in the shop's size order. */
   readonly sizes: readonly ProductSizeDto[];
   readonly colours: readonly FrameColourDto[];
+  /**
+   * Active frame types the product offers, with prices for its active sizes only. Empty: the product
+   * has no frame type choice. Otherwise the customer must pick one that has a price at the chosen size.
+   */
+  readonly frameTypes: readonly FrameTypeDto[];
   /** False when every size is inactive: the page still renders, without "Add to cart". */
   readonly available: boolean;
   /** Null for personalised frames, which are made to order. Sold out still allows the cart, not checkout. */
@@ -144,6 +164,26 @@ export interface ProductDto {
   readonly seoTitle: string | null;
   readonly seoDescription: string | null;
   readonly updatedAt: string;
+}
+
+/**
+ * The frame types a product really offers: of its active, linked types, those with a price at one
+ * of its active sizes, each trimmed to those sizes. Empty means the product has no frame type
+ * choice; otherwise one must be picked. The catalogue, pricing and checkout all use this rule.
+ */
+export function offeredFrameTypes<T extends { readonly prices: readonly FrameTypePriceDto[] }>(activeSizeIds: readonly string[], frameTypes: readonly T[]): T[] {
+  const sizes = new Set(activeSizeIds);
+  return frameTypes.map((t) => ({ ...t, prices: t.prices.filter((p) => sizes.has(p.sizeId)) })).filter((t) => t.prices.length > 0);
+}
+
+/**
+ * The cheapest and dearest frame type at a size: { min: 0, max: 0 } when the product offers no frame
+ * types, null when it offers some but none comes in this size (the size can't be bought).
+ */
+export function frameTypeRangeAt(frameTypes: readonly { readonly prices: readonly FrameTypePriceDto[] }[], sizeId: string): { readonly min: number; readonly max: number } | null {
+  if (frameTypes.length === 0) return { min: 0, max: 0 };
+  const prices = frameTypes.flatMap((t) => t.prices.filter((p) => p.sizeId === sizeId).map((p) => p.priceCents));
+  return prices.length === 0 ? null : { min: Math.min(...prices), max: Math.max(...prices) };
 }
 
 /** "12 × 16 in", trimming trailing zeros ("8.3 × 11.7 in"). */
@@ -159,6 +199,9 @@ export interface AdminFrameSizeDto extends FrameSizeDto {
 export interface AdminFrameColourDto extends FrameColourDto {
   readonly active: boolean;
 }
+export interface AdminFrameTypeDto extends FrameTypeDto {
+  readonly active: boolean;
+}
 export interface AdminAddOnDto extends AddOnDto {
   readonly active: boolean;
 }
@@ -167,6 +210,7 @@ export interface AdminAddOnDto extends AddOnDto {
 export interface AdminOptionsDto {
   readonly sizes: readonly AdminFrameSizeDto[];
   readonly colours: readonly AdminFrameColourDto[];
+  readonly frameTypes: readonly AdminFrameTypeDto[];
   readonly addOns: readonly AdminAddOnDto[];
   readonly delivery: DeliverySettingsDto;
 }
@@ -217,6 +261,7 @@ export interface AdminProductDto {
   /** Every linked size (active or not) with this product's price. */
   readonly sizes: readonly { readonly sizeId: string; readonly priceCents: number }[];
   readonly colourIds: readonly string[];
+  readonly frameTypeIds: readonly string[];
   readonly images: readonly AdminImageDto[];
   readonly createdAt: string;
   readonly updatedAt: string;

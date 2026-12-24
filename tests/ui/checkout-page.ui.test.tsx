@@ -195,6 +195,31 @@ describe("Checkout page", () => {
     expect(keys[0]).toBe(keys[1]);
   });
 
+  it("places several items as one order, each item with its own options, photos and text", async () => {
+    const photo = (uploadId: string) => [{ name: `${uploadId}.jpg`, url: "blob:test/x", uploadId, lowResolution: false }];
+    const glass = line({ key: "item-1", frameTypeId: "ft-glass", frameTypeName: "Glass", frameTypeCents: 50_000, photos: photo("22222222-2222-4222-8222-222222222222"), personalisation: { names: "Amma & Thaththa" } });
+    const teak = line({ key: "item-2", frameTypeId: "ft-teak", frameTypeName: "Teak", frameTypeCents: 100_000, photos: photo("33333333-3333-4333-8333-333333333333"), personalisation: { names: "Nimali & Kasun" }, instructions: "Black and white" });
+    const print = line({ key: "item-3", productId: "00000000-0000-4000-8000-000000000009", name: "Sage Print", kind: "wall_art", photoSlots: 0, photos: [], qty: 2 });
+    const { user, props } = renderCheckout({ paymentMethods: ["bank"] }, [glass, teak, print]);
+
+    // Each item is listed on its own, with its frame type.
+    expect(await screen.findAllByText(/Matte Black · Glass/)).not.toHaveLength(0);
+    expect(screen.getAllByText(/Matte Black · Teak/)).not.toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "Continue to delivery" }));
+    await user.click(await screen.findByRole("button", { name: "Continue to payment" }));
+    await screen.findByRole("heading", { name: "Payment" });
+    await user.click(screen.getByLabelText(CURRENT_TERMS.text));
+    await user.click(screen.getByRole("button", { name: /^Place order/ }));
+
+    expect(props.createOrder).toHaveBeenCalledTimes(1);
+    const [input] = vi.mocked(props.createOrder).mock.calls[0] ?? [];
+    expect(input?.items.map((i) => [i.frameTypeId, i.qty, i.photoUploadIds, i.personalisation, i.instructions])).toEqual([
+      ["ft-glass", 1, ["22222222-2222-4222-8222-222222222222"], { names: "Amma & Thaththa" }, ""],
+      ["ft-teak", 1, ["33333333-3333-4333-8333-333333333333"], { names: "Nimali & Kasun" }, "Black and white"],
+      [null, 2, [], {}, ""],
+    ]);
+  });
+
   it("offers only bank transfer while card payments are off, and places the order with it", async () => {
     const { user, props } = await atPaymentStep({ paymentMethods: ["bank"] });
     expect(screen.queryByLabelText("Credit / Debit card", { exact: false })).toBeNull();
@@ -231,7 +256,7 @@ describe("Checkout page", () => {
       const getQuote = fakeGetQuote(seed);
       renderCheckout({ getQuote }, seed);
       await screen.findByText("Total");
-      expect(getQuote).toHaveBeenCalledWith({ items: [{ productId: seed[0]?.productId, sizeId: seed[0]?.sizeId, colourId: seed[0]?.colourId, qty: 2 }], addOnCodes: [] });
+      expect(getQuote).toHaveBeenCalledWith({ items: [{ productId: seed[0]?.productId, sizeId: seed[0]?.sizeId, colourId: seed[0]?.colourId, frameTypeId: null, qty: 2 }], addOnCodes: [] });
     });
 
     it("shows the server's total when it differs from the display price", async () => {

@@ -4,7 +4,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { PageHeader, Toggle } from "@/components/ui/admin";
 import type { AdminOptionsDto, OptionSaveResultDto } from "@/shared/catalog";
 import { formatLkr } from "@/shared/format";
-import type { OptionKind, SaveAddOnInput, SaveFrameColourInput, SaveFrameSizeInput } from "@/shared/schemas/catalog";
+import type { OptionKind, SaveAddOnInput, SaveFrameColourInput, SaveFrameSizeInput, SaveFrameTypeInput } from "@/shared/schemas/catalog";
+import { FrameTypesSection, frameTypeRows, type FrameTypeRow } from "./FrameTypesSection";
 import { SaveToast, toCents, toRupees, useCatalogSave, type CatalogAction } from "./save-status";
 
 /** Size preview: one scale for width and height so the rectangle keeps the real proportions (largest size, 30 in, = 40 px). */
@@ -17,6 +18,7 @@ type ExtraRow = { key: string; id: string | null; code: string; name: string; de
 export interface OptionsActions {
   readonly saveSize: CatalogAction<SaveFrameSizeInput, OptionSaveResultDto>;
   readonly saveColour: CatalogAction<SaveFrameColourInput, OptionSaveResultDto>;
+  readonly saveFrameType: CatalogAction<SaveFrameTypeInput, OptionSaveResultDto>;
   readonly saveAddOn: CatalogAction<SaveAddOnInput, OptionSaveResultDto>;
   readonly deleteOption: CatalogAction<{ kind: OptionKind; id: string }, void>;
 }
@@ -32,15 +34,20 @@ function changed<R extends { key: string; id: string | null }>(rows: readonly R[
   return rows.filter((r) => r.id === null || JSON.stringify(r) !== JSON.stringify(original.find((o) => o.key === r.key)));
 }
 
-/** "Sizes & Frames": shared print sizes, frame colours and checkout extras (owner edits; designers read). */
+/** The prices a frame type row sends: sizes with a price, in cents. */
+const frameTypePrices = (t: FrameTypeRow) =>
+  Object.entries(t.prices).flatMap(([sizeId, rupees]) => (rupees === null || Number.isNaN(rupees) ? [] : [{ sizeId, priceCents: toCents(rupees) }]));
+
+/** "Sizes & Frames": shared print sizes, frame colours, frame types and checkout extras (owner edits; designers read). */
 export function OptionsManager({ options, canEdit, actions }: { options: AdminOptionsDto; canEdit: boolean; actions: OptionsActions }) {
   const [sizes, setSizes] = useState(() => sizeRows(options));
   const [colours, setColours] = useState(() => colourRows(options));
+  const [frameTypes, setFrameTypes] = useState(() => frameTypeRows(options));
   const [extras, setExtras] = useState(() => extraRows(options));
   const next = useRef(0);
   const newKey = () => `new-${(next.current += 1)}`;
   const patch = <T extends { key: string }>(set: React.Dispatch<React.SetStateAction<T[]>>) => (key: string, p: Partial<T>) => set((l) => l.map((x) => (x.key === key ? { ...x, ...p } : x)));
-  const pSize = patch(setSizes), pColour = patch(setColours), pExtra = patch(setExtras);
+  const pSize = patch(setSizes), pColour = patch(setColours), pFrame = patch(setFrameTypes), pExtra = patch(setExtras);
   const { pending, status, run } = useCatalogSave();
 
   const save = () => {
@@ -49,6 +56,7 @@ export function OptionsManager({ options, canEdit, actions }: { options: AdminOp
     run([
       ...changed(sizes, sizeRows(options)).map((s) => () => track(actions.saveSize({ id: s.id, label: s.label, widthIn: s.widthIn, heightIn: s.heightIn, basePriceCents: toCents(s.price), active: s.active }))),
       ...changed(colours, colourRows(options)).map((c) => () => track(actions.saveColour({ id: c.id, name: c.name, hex: c.hex, surchargeCents: toCents(c.surcharge), active: c.active }))),
+      ...changed(frameTypes, frameTypeRows(options)).map((t) => () => track(actions.saveFrameType({ id: t.id, name: t.name, description: t.description, prices: frameTypePrices(t), active: t.active }))),
       ...changed(extras, extraRows(options)).map((a) => () => actions.saveAddOn({ id: a.id, code: a.code || codeFrom(a.name), name: a.name, description: a.description, priceCents: toCents(a.price), active: a.active })),
     ], () => (affected.size ? `no longer offered on: ${[...affected].join(", ")}` : undefined));
   };
@@ -60,7 +68,7 @@ export function OptionsManager({ options, canEdit, actions }: { options: AdminOp
 
   return (
     <>
-      <PageHeader title="Sizes & Frames" subtitle="Shared options used by every product: print sizes, frame colours and checkout extras."
+      <PageHeader title="Sizes & Frames" subtitle="Shared options used by every product: print sizes, frame colours, frame types and checkout extras."
         actions={<><SaveToast status={status} />{canEdit && <button className="abtn-dark" onClick={save} disabled={pending}>{pending ? "Saving…" : "Save changes"}</button>}</>} />
       {!canEdit && <p className="mb-4 text-sm text-neutral-600">You can view these options. Only the owner can change them.</p>}
 
@@ -137,6 +145,12 @@ export function OptionsManager({ options, canEdit, actions }: { options: AdminOp
             <p className="mt-3 text-xs text-neutral-600">Free delivery threshold: {formatLkr(options.delivery.freeThresholdCents)} · Standard delivery {formatLkr(options.delivery.feeCents)}</p>
           </section>
         </div>
+      </fieldset>
+      <fieldset disabled={!canEdit || pending}>
+        <FrameTypesSection rows={frameTypes} canEdit={canEdit}
+          sizes={sizes.flatMap((s) => (s.id === null ? [] : [{ id: s.id, label: s.label, active: s.active }]))}
+          onAdd={() => setFrameTypes([...frameTypes, { key: newKey(), id: null, name: "New frame type", description: "", prices: {}, active: false }])}
+          onChange={pFrame} onRemove={(t) => remove("frame_type", t, t.name, setFrameTypes)} />
       </fieldset>
     </>
   );

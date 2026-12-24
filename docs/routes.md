@@ -276,7 +276,7 @@ Slug redirects (renamed or archived products and categories) stay in the pages: 
 | `/api/uploads/sign` | POST | customer session or the signed cart cookie; UploadRequestService checks ownership | `operation === "sign" ? "write" : "api"` | RequestUploadInput |
 | `/feeds/products.xml` | GET | public: the product feed for Google Merchant Center and Meta | `none (cached)` | n/a (no body) |
 
-### Server actions (88)
+### Server actions (89)
 
 | Action | Auth | Edge | Schema | Turnstile | File |
 |---|---|---|---|---|---|
@@ -333,6 +333,7 @@ Slug redirects (renamed or archived products and categories) stay in the pages: 
 | `messages.retry` | staff | `api` | `RetryMessageInput` |  | `app/admin/(panel)/messages/actions.ts` |
 | `settings.size.save` | staff | `api` | `SaveFrameSizeInput` |  | `app/admin/(panel)/options/actions.ts` |
 | `settings.colour.save` | staff | `api` | `SaveFrameColourInput` |  | `app/admin/(panel)/options/actions.ts` |
+| `settings.frame_type.save` | staff | `api` | `SaveFrameTypeInput` |  | `app/admin/(panel)/options/actions.ts` |
 | `settings.add_on.save` | staff | `api` | `SaveAddOnInput` |  | `app/admin/(panel)/options/actions.ts` |
 | `settings.option.delete` | staff | `api` | `DeleteOptionInput` |  | `app/admin/(panel)/options/actions.ts` |
 | `uploads.download_url` | staff | `api` | `DownloadUrlInput` |  | `app/admin/(panel)/orders/actions.ts` |

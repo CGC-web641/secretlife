@@ -71,7 +71,7 @@ export class DrizzleStaffOrderReader implements StaffOrderReader {
     const items = await db
       .select({
         id: orderItems.id, productName: orderItems.productName, kind: orderItems.kind, sizeLabel: orderItems.sizeLabel,
-        sizeDims: orderItems.sizeDims, colourName: orderItems.colourName, qty: orderItems.qty, unitPriceCents: orderItems.unitPriceCents,
+        sizeDims: orderItems.sizeDims, colourName: orderItems.colourName, frameTypeName: orderItems.frameTypeName, qty: orderItems.qty, unitPriceCents: orderItems.unitPriceCents,
         personalisation: orderItems.personalisation, instructions: orderItems.instructions,
       })
       .from(orderItems)

@@ -6,7 +6,7 @@ import type { Db } from "@/server/db/client";
 import type { TransactionManager } from "@/server/db/transaction";
 import type { AuditLog } from "@/server/lib/audit/audit-log";
 import { extendDeps } from "@/server/lib/lazy-deps";
-import { DrizzleAddOnRepository, DrizzleFrameColourRepository, DrizzleFrameSizeRepository } from "./infra/drizzle-option.repositories";
+import { DrizzleAddOnRepository, DrizzleFrameColourRepository, DrizzleFrameSizeRepository, DrizzleFrameTypeRepository } from "./infra/drizzle-option.repositories";
 import { DrizzleStoreSettingsRepository } from "./infra/drizzle-store-settings.repository";
 import type { CatalogImageUrls, OptionUsage } from "./ports";
 import { StoreOptionsService } from "./store-options.service";
@@ -77,6 +77,7 @@ export function createSettingsModule(deps: SettingsModuleDeps): SettingsServices
     extendDeps(deps, {
       sizes: new DrizzleFrameSizeRepository(),
       colours: new DrizzleFrameColourRepository(),
+      frameTypes: new DrizzleFrameTypeRepository(),
       addOns: new DrizzleAddOnRepository(),
       settings,
       get usage() {

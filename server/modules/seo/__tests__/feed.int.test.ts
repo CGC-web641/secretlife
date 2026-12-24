@@ -65,7 +65,7 @@ describe("product feed", () => {
     const [item] = parse(await feedXml());
     if (!item) throw new Error("no item");
     expect(g(item, "price")).toBe("3490.00 LKR");
-    expect(g(item, "price")).toBe(feedPrice(unitPrice(349_000, 0, null).price));
+    expect(g(item, "price")).toBe(feedPrice(unitPrice(349_000, 0, 0, null).price));
     expect(g(item, "sale_price")).toBeNull();
     expect(g(item, "availability")).toBe("in_stock");
     expect(g(item, "brand")).toBe("Secret Life");
@@ -82,7 +82,7 @@ describe("product feed", () => {
     const [item] = parse(await feedXml());
     if (!item) throw new Error("no item");
     expect(g(item, "price")).toBe("3490.00 LKR");
-    expect(g(item, "sale_price")).toBe(feedPrice(unitPrice(349_000, 0, 20).price));
+    expect(g(item, "sale_price")).toBe(feedPrice(unitPrice(349_000, 0, 0, 20).price));
     expect(g(item, "sale_price_effective_date")).toBe("2026-12-10T08:00:00.000Z/2026-12-31T18:30:00.000Z");
   });
 

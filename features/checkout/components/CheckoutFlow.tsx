@@ -301,7 +301,7 @@ function CheckoutSteps({ options, getQuote, validateCart, createOrder, prefill, 
                 </div>
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="truncate">{l.name}</p>
-                  <p className="text-xs text-stone">{l.sizeLabel} · {l.colourName}</p>
+                  <p className="text-xs text-stone">{l.sizeLabel} · {l.colourName}{l.frameTypeName ? ` · ${l.frameTypeName}` : ""}</p>
                   {l.photoSlots > 0 && (
                     <p className={`mt-1 flex items-center gap-1 text-xs ${missing ? "text-burgundy" : "text-sage-deep"}`}>
                       {missing ? <><ImageIcon size={12} /> {l.photoSlots - missing}/{l.photoSlots} photos</> : <><CheckCircle2 size={12} /> Photos added</>}
@@ -345,7 +345,7 @@ function LinePhotos({ l, onChange, onRemove, onLowerQty, highlight, problems }: 
         <div className="relative h-20 w-16 shrink-0 bg-paper"><Image src={l.image} alt="" fill sizes="64px" className="object-cover" /></div>
         <div className="min-w-0 flex-1">
           <h3 id={`line-${l.key}`} className="text-xs uppercase tracking-[0.18em]">{l.name}</h3>
-          <p className="mt-1 text-xs text-stone">{l.sizeLabel} · <span className="inline-block h-2.5 w-2.5 rounded-full border align-middle" style={{ background: l.colourHex }} /> {l.colourName} · Qty {l.qty}</p>
+          <p className="mt-1 text-xs text-stone">{l.sizeLabel} · <span className="inline-block h-2.5 w-2.5 rounded-full border align-middle" style={{ background: l.colourHex }} /> {l.colourName}{l.frameTypeName ? ` · ${l.frameTypeName}` : ""} · Qty {l.qty}</p>
           {l.photoSlots > 0 && (
             <p className={`mt-2 text-xs ${missing ? "text-burgundy" : "text-sage-deep"}`}>
               {missing ? `${l.photoSlots - missing} of ${l.photoSlots} photos added${highlight && missing ? `. Add ${missing} more to continue.` : ""}` : "All photos added ✓"}

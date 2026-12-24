@@ -11,6 +11,8 @@ export const QuoteItemInput = z.strictObject({
   productId: uuid,
   sizeId: uuid,
   colourId: uuid,
+  /** Required when the product offers frame types; null otherwise. Older carts omit it. */
+  frameTypeId: uuid.nullable().default(null),
   qty: z.number().int("Use a whole number.").min(MIN_QTY, `Choose at least ${MIN_QTY}.`).max(MAX_QTY, `Choose at most ${MAX_QTY}.`),
 });
 
@@ -30,6 +32,8 @@ export interface QuoteLineDetail extends QuoteItemInput {
   readonly kind: "personalised" | "wall_art";
   readonly sizePriceCents: number;
   readonly colourSurchargeCents: number;
+  /** The frame type's price at this size; 0 without one. */
+  readonly frameTypeCents: number;
   /** The discount that applied (expired discounts are ignored). */
   readonly discountPct: number | null;
 }

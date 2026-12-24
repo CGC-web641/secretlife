@@ -157,6 +157,43 @@ export const frameColours = pgTable(
   ],
 );
 
+/**
+ * Frame types (mats, glass, wood…): the owner sets a price for each size it comes in; a size with
+ * no price row doesn't offer that type. The price adds to the size price like a colour surcharge.
+ */
+export const frameTypes = pgTable(
+  "frame_types",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    /** One line for the customer, e.g. "Solid teak with a glass front". May be empty. */
+    description: text("description").notNull(),
+    active: boolean("active").notNull().default(true),
+    sort: sort(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("frame_types_name_uq").on(t.name),
+    check("frame_types_name_length", lengthBetween(t.name, 2, 40)),
+    check("frame_types_description_length", sql`char_length(${t.description}) <= 160`),
+  ],
+);
+
+export const frameTypePrices = pgTable(
+  "frame_type_prices",
+  {
+    frameTypeId: uuid("frame_type_id").notNull().references(() => frameTypes.id, { onDelete: "cascade" }),
+    sizeId: uuid("size_id").notNull().references(() => frameSizes.id, { onDelete: "cascade" }),
+    priceCents: integer("price_cents").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.frameTypeId, t.sizeId] }),
+    index("frame_type_prices_size_idx").on(t.sizeId),
+    check("frame_type_prices_price_non_negative", sql`${t.priceCents} >= 0`),
+  ],
+);
+
 export const productSizes = pgTable(
   "product_sizes",
   {
@@ -177,6 +214,16 @@ export const productColours = pgTable(
     colourId: uuid("colour_id").notNull().references(() => frameColours.id, { onDelete: "restrict" }),
   },
   (t) => [primaryKey({ columns: [t.productId, t.colourId] })],
+);
+
+/** The frame types a product offers (the owner ticks them, like colours). */
+export const productFrameTypes = pgTable(
+  "product_frame_types",
+  {
+    productId: uuid("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+    frameTypeId: uuid("frame_type_id").notNull().references(() => frameTypes.id, { onDelete: "restrict" }),
+  },
+  (t) => [primaryKey({ columns: [t.productId, t.frameTypeId] }), index("product_frame_types_frame_type_idx").on(t.frameTypeId)],
 );
 
 export const addOns = pgTable(

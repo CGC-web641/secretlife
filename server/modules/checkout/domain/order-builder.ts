@@ -14,7 +14,7 @@ const inches = (value: string): string => String(Number(value));
 
 /**
  * Turns the validated cart, the server quote and the catalogue snapshot into order item rows.
- * Prices come only from the quote; names, sizes and colours are copied so later catalogue edits
+ * Prices come only from the quote; names, sizes, colours and frame types are copied so later catalogue edits
  * never rewrite the order.
  * @throws ValidationError when a line breaks its product's photo or text rules, or a photo is reused.
  */
@@ -29,9 +29,10 @@ export function buildOrderItems(
     const product = snapshot.products.find((p) => p.id === item.productId);
     const size = snapshot.sizes.find((s) => s.id === item.sizeId);
     const colour = snapshot.colours.find((c) => c.id === item.colourId);
+    const frameType = item.frameTypeId === null ? null : snapshot.frameTypes.find((f) => f.id === item.frameTypeId);
     const line = quote.lines[i];
     // The quote already refused unknown or inactive options, so these are present.
-    if (!product || !size || !colour || !line) throw new ValidationError("Some items in your cart have changed. Please review them.");
+    if (!product || !size || !colour || frameType === undefined || !line) throw new ValidationError("Some items in your cart have changed. Please review them.");
     Object.assign(errors, lineProblems(item, product, `items.${i}`));
     return [{
       id: newId(),
@@ -43,6 +44,7 @@ export function buildOrderItems(
       sizeDims: `${inches(size.widthIn)} × ${inches(size.heightIn)} in`,
       colourName: colour.name,
       colourHex: colour.hex,
+      frameTypeName: frameType?.name ?? null,
       unitPriceCents: line.unitPriceCents,
       qty: item.qty,
       stockTaken: null,

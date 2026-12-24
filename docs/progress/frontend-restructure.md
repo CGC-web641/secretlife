@@ -171,3 +171,17 @@ New palette, fonts, wordmark, header, footer and home page, applied to every sto
 
 ## Centred card rows (2026-12-22)
 - A row of occasion, wall art or product cards that isn't full now sits in the middle instead of on the left. One change to `.picture-grid`, so it covers the home page, collections, search and related products. Card sizes are the same.
+
+## Frame types and one panel per item (2026-12-23, ADR 0034)
+- **Admin → Sizes & Frames → Frame types:** name, description, a price for each size (empty = not offered), active. New action `saveFrameTypeAction`. The product form has a "Frame types offered" section, like colours, showing the price range at the product's sizes.
+- **Product page:** a frame type picker under the colour, showing only the types priced at the chosen size; the first one is preselected and its price added. Choosing a quantity of 2 or more shows Item 1…N, each with its own size, colour, frame type and photos. Personalised items go into the cart as separate lines; identical wall art stays one line.
+- **Pricing:** size + colour + frame type, discount over the sum. The server re-prices at checkout and refuses a missing or wrong-size type. The From price includes the cheapest type.
+- **Everywhere an item is listed** (cart, checkout, order pages, receipt, proof page, admin order) the frame type follows the colour.
+- Migration `0015_frame_types` (three tables, `order_items.frame_type_name`). No new dependencies.
+- TODO(client): confirm the discount also applies to the frame type; add the real frame types and prices.
+- **Several items in one checkout (checked 2026-12-23):** the customer pays once and staff get one order. Each item stays its own order line, in cart order, with its own size, colour, frame type, photos and text. Admin numbers the items ("Item 2 of 3") to match the photo file names (`SL…_item2_photo1.jpg`). Covered by `createOrder.multi-item.int.test.ts` and new checkout and orders page UI tests.
+
+## Christmas snow and greeting (2026-12-24, ADR 0035)
+- Snow falls on every storefront page (not checkout or admin) until the end of 28 December, Sri Lanka time, with a "Stop snow" button. It is left out for visitors who ask for reduced motion.
+- A "Happy Christmas!" message pops up once per visitor. The home page pop-up waits until it is closed.
+- Both switch off by themselves after 28 December. No routes, tables or dependencies. TODO: remove `features/seasonal` afterwards.

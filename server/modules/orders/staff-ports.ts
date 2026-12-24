@@ -50,6 +50,8 @@ export interface StaffOrderItemRecord {
   readonly sizeLabel: string;
   readonly sizeDims: string;
   readonly colourName: string | null;
+  /** Null when the product offered no frame types (and on older orders). */
+  readonly frameTypeName: string | null;
   readonly qty: number;
   readonly unitPriceCents: number;
   readonly personalisation: Readonly<Record<string, string>>;

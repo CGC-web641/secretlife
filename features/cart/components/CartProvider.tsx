@@ -22,6 +22,8 @@ type Ctx = {
 const CartCtx = createContext<Ctx | null>(null);
 
 const SERVER_CART: CartState = { lines: [], orderKey: "" };
+/** Several items can be added in the same millisecond (one line per item), so keys also count. */
+let added = 0;
 
 /** The cart, kept in this browser for 7 days after its last change (ADR 0026). */
 export function CartProvider({ children }: { children: React.ReactNode }) {
@@ -31,7 +33,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   // Stable functions, so effects may depend on them.
   const actions = useMemo(() => ({
-    add: (l: Omit<CartLine, "key">) => { store.setLines((p) => [...p, { ...l, key: `${l.slug}-${Date.now()}` }]); setOpen(true); },
+    add: (l: Omit<CartLine, "key">) => { store.setLines((p) => [...p, { ...l, key: `${l.slug}-${Date.now()}-${(added += 1)}` }]); setOpen(true); },
     update: (key: string, patch: Partial<CartLine>) => store.setLines((p) => p.map((l) => (l.key === key ? { ...l, ...patch } : l))),
     remove: (key: string) => store.setLines((p) => p.filter((l) => l.key !== key)),
     replaceAll: (l: CartLine[]) => store.setLines(() => l),

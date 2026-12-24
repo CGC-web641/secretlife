@@ -73,6 +73,8 @@ export interface ProofOrderItem {
   readonly productName: string;
   readonly sizeLabel: string;
   readonly colourName: string | null;
+  /** Null when the product offered no frame types (and on older orders). */
+  readonly frameTypeName: string | null;
   readonly qty: number;
 }
 

@@ -27,7 +27,7 @@ function detail(c: OrderCardDto, overrides: Partial<StaffOrderDto> = {}): StaffO
     ...c,
     customer: { name: c.customerName, email: "nethmi@example.com", phone: "+94771234567" },
     shipping: { address: "45/2, Temple Road", apartment: null, city: c.city, district: "Colombo", postalCode: "10250" },
-    items: [{ id: "item-1", productName: "Classic Frame", kind: "personalised", sizeLabel: "A4", sizeDims: "8×12 in", colourName: "Black", qty: 1, unitPriceCents: 399_000, personalisation: {}, instructions: null,
+    items: [{ id: "item-1", productName: "Classic Frame", kind: "personalised", sizeLabel: "A4", sizeDims: "8×12 in", colourName: "Black", frameTypeName: null, qty: 1, unitPriceCents: 399_000, personalisation: {}, instructions: null,
       photos: [1, 2].map((slot) => ({ uploadId: `00000000-0000-4000-8000-00000000010${slot}`, slot, thumbUrl: `https://files.example/thumb-${slot}.webp`, fileName: `${c.number}_item1_photo${slot}.jpg` })) }],
     bankSlips: null, addOns: [], giftMessage: null, proofChannel: "whatsapp",
     payment: { subtotalCents: 399_000, addonsCents: 0, shippingCents: 20_000, discountCents: 0, totalCents: c.totalCents },
@@ -89,6 +89,26 @@ describe("Admin orders board", () => {
 
     await user.type(screen.getByRole("searchbox", { name: "Search orders" }), "071 234 5678{Enter}");
     expect(actions.list).toHaveBeenLastCalledWith({ stage: "designing", q: "071 234 5678" });
+  });
+
+  it("lists each item of a multi-item order on its own, numbered, with its own options and photos", async () => {
+    const user = userEvent.setup();
+    const base = detail(card());
+    const [first] = base.items;
+    if (!first) throw new Error("fixture has no item");
+    const second = { ...first, id: "item-2", frameTypeName: "Teak", personalisation: { names: "Nimali & Kasun" },
+      photos: [{ uploadId: "00000000-0000-4000-8000-000000000201", slot: 1, thumbUrl: null, fileName: `${base.number}_item2_photo1.jpg` }] };
+    renderBoard({ ...base, items: [{ ...first, frameTypeName: "Glass" }, second] });
+    await user.click(screen.getByRole("button", { name: /Open order/ }));
+
+    expect(await screen.findByText("Item 1 of 2")).toBeTruthy();
+    expect(screen.getByText("Item 2 of 2")).toBeTruthy();
+    expect(screen.getAllByText("Classic Frame")).toHaveLength(2);
+    expect(screen.getByText(/Black · Glass · Qty 1/)).toBeTruthy();
+    expect(screen.getByText(/Black · Teak · Qty 1/)).toBeTruthy();
+    expect(screen.getByText("“Nimali & Kasun”")).toBeTruthy();
+    expect(screen.getByText("Customer photos (1)")).toBeTruthy();
+    expect(screen.getByText("Customer photos (2)")).toBeTruthy();
   });
 
   it("shows only the buttons for the stages this person may move the order to", async () => {

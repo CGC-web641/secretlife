@@ -24,6 +24,7 @@ export function productDto(overrides: Partial<ProductDto> = {}): ProductDto {
       { id: "22222222-bbbb-4bbb-8bbb-222222222222", label: "Medium", widthIn: 12, heightIn: 16, priceCents: 549_000 },
     ],
     colours: [{ id: "k1", name: "Black", hex: "#111111", surchargeCents: 0 }, { id: "k2", name: "Oak", hex: "#a0522d", surchargeCents: 50_000 }],
+    frameTypes: [],
     available: true,
     stock: null,
     priceRange: { lowCents: 349_000, highCents: 599_000 },

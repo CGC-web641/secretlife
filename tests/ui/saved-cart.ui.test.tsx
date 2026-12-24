@@ -26,6 +26,18 @@ describe("saved cart", () => {
     expect(parseCart(raw, NOW)?.lines[0]?.photos).toEqual([null, photo({ url: SAVED_PHOTO })]);
   });
 
+  it("keeps the chosen frame type through a reload", () => {
+    const raw = serialiseCart({ orderKey: "k", lines: [line({ frameTypeId: "ft-glass", frameTypeName: "Glass", frameTypeCents: 50_000 })] }, NOW);
+    expect(parseCart(raw, NOW)?.lines[0]).toMatchObject({ frameTypeId: "ft-glass", frameTypeName: "Glass", frameTypeCents: 50_000 });
+  });
+
+  it("reads a cart saved before frame types as having none", () => {
+    const { frameTypeId, frameTypeName, frameTypeCents, ...before } = line();
+    const raw = saved([before]);
+    expect(parseCart(raw, NOW)?.lines[0]).toMatchObject({ frameTypeId: null, frameTypeName: null, frameTypeCents: 0 });
+    expect([frameTypeId, frameTypeName, frameTypeCents]).toEqual([null, null, 0]);
+  });
+
   it("expires 7 days after the last change", () => {
     const raw = serialiseCart({ orderKey: "k", lines: [line()] }, NOW);
     expect(parseCart(raw, NOW + CART_TTL_MS)).not.toBeNull();

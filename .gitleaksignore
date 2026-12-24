@@ -1,0 +1,6 @@
+# Reviewed false positives, one exact finding each (commit:file:rule:line). Anything else still fails the scan.
+# A new entry needs a comment saying what the value is and why it isn't a secret.
+
+# GREETING_SEEN_KEY in features/seasonal/christmas.ts is a localStorage key name (ADR 0035), not a
+# credential: the generic-api-key rule reads the word "secret" in the shop's name prefix as a keyword.
+88e8b3c09abab11907155680cb80b242f8ce47b6:features/seasonal/christmas.ts:generic-api-key:13

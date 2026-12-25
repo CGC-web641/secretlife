@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Snowflake } from "lucide-react";
-import { isChristmasSeason, readFlag, SNOW_OFF_KEY, writeFlag } from "../christmas";
+import { isChristmasSeason, readFlag, SNOW_OFF_FLAG, writeFlag } from "../christmas";
 
 type Flake = { x: number; y: number; r: number; speed: number; sway: number; phase: number };
 
@@ -63,7 +63,7 @@ const listeners = new Set<() => void>();
 /** Hidden outside the season and for visitors who ask for less motion; otherwise their on/off choice. */
 function snowState(): SnowState {
   if (window.matchMedia?.(REDUCED_MOTION).matches || !isChristmasSeason(Date.now())) return "hidden";
-  return readFlag(SNOW_OFF_KEY) ? "off" : "on";
+  return readFlag(SNOW_OFF_FLAG) ? "off" : "on";
 }
 function subscribe(listener: () => void): () => void {
   const motion = window.matchMedia?.(REDUCED_MOTION);
@@ -75,7 +75,7 @@ function subscribe(listener: () => void): () => void {
   };
 }
 function setSnowOff(off: boolean): void {
-  writeFlag(SNOW_OFF_KEY, off);
+  writeFlag(SNOW_OFF_FLAG, off);
   listeners.forEach((listener) => listener());
 }
 

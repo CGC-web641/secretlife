@@ -1,0 +1,81 @@
+/* Christmas 2026 pop-up (ADR 0035), as supplied by the designer. Fonts: the site's next/font variables (app/layout.tsx). */
+.dialog {
+  --display: var(--font-cormorant), Georgia, serif;
+  --sans: var(--font-montserrat), system-ui, sans-serif;
+  width: min(880px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #1e1b19;
+  overflow: visible;
+}
+.dialog::backdrop { background: rgba(20, 12, 10, 0.62); }
+
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 400px minmax(0, 1fr);
+  min-height: 540px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  outline: none;
+  background: #fbf8f4;
+  border-radius: 4px;
+  box-shadow: 0 32px 80px rgba(20, 8, 8, 0.5);
+}
+.art { display: block; position: relative; min-height: 0; }
+.art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 48px;
+  text-align: center;
+}
+/* thin brass inner frame, like a mount */
+.body::before { content: ""; position: absolute; inset: 18px; border: 1px solid #d9c6a5; pointer-events: none; }
+
+.eyebrow { margin: 0; font: 500 11px/1.4 var(--sans); letter-spacing: 0.34em; margin-right: -0.34em; text-transform: uppercase; color: #7a2b36; }
+.title { margin: 16px 0 0; font: italic 400 58px/1.02 var(--display); letter-spacing: -0.01em; color: #1e1b19; }
+.rule { display: flex; align-items: center; gap: 14px; margin: 24px 0 22px; }
+.rule::before, .rule::after { content: ""; width: 44px; height: 1px; background: #a8875a; }
+.text { margin: 0; text-wrap: balance; max-width: 320px; font: 400 15px/1.8 var(--sans); color: #5c534d; }
+.button {
+  margin-top: 32px; min-height: 52px; padding: 0 44px; border: 0; border-radius: 0; cursor: pointer;
+  background: #7a2b36; color: #fbf8f4; font: 500 12px/1 var(--sans); letter-spacing: 0.24em; text-transform: uppercase;
+  transition: background 0.2s;
+}
+.button:hover { background: #5e1f29; }
+.close {
+  position: absolute; top: 24px; right: 24px; width: 44px; height: 44px; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: transparent; color: #1e1b19; cursor: pointer;
+}
+.close:hover { color: #7a2b36; }
+.button:focus-visible, .close:focus-visible { outline: 2px solid #7a2b36; outline-offset: 3px; }
+
+.dialog[open] .card { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.dialog[open]::backdrop { animation: fade 0.4s ease; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px) scale(0.985); } }
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open] .card, .dialog[open]::backdrop { animation: none; }
+}
+
+@media (max-width: 767px) {
+  .dialog { width: min(420px, calc(100vw - 32px)); }
+  .card { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .art { aspect-ratio: 960 / 560; }
+  .body { padding: 38px 30px 40px; }
+  .body::before { inset: 12px; }
+  .title { font-size: 44px; margin-top: 12px; }
+  .rule { margin: 18px 0 16px; }
+  .text { font-size: 14px; line-height: 1.7; }
+  .button { margin-top: 24px; }
+  .close { top: 10px; right: 10px; background: rgba(251, 248, 244, 0.94); }
+}

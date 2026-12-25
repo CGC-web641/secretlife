@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { GREETING_SEEN_KEY } from "./features/seasonal/christmas";
+import { GREETING_SEEN_FLAG } from "./features/seasonal/christmas";
 
 const PORT = 3100;
 
@@ -14,7 +14,7 @@ const serverEnv: Record<string, string> = process.env.E2E_ADMIN_INVITE_URL ? {} 
  * Every test browser has already seen the Christmas greeting (ADR 0035), so it never opens over a
  * page under test. Reduced motion (below) already keeps the snow off.
  */
-const seenSeasonal = { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: GREETING_SEEN_KEY, value: "1" }] }] };
+const seenSeasonal = { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: GREETING_SEEN_FLAG, value: "1" }] }] };
 
 /**
  * End-to-end and visual smoke tests. They run against a production build (`npm run build` first),

@@ -10,7 +10,8 @@ For Christmas the owner wants snow falling on the site until 28 December, and a 
 2. **Storefront pages only** (`app/(store)/layout.tsx`). Checkout and the admin panel stay as they are, so nothing moves while people pay or work.
 3. **Snow is a canvas drawn in the browser**, with no new dependency. It never catches a click, sits under dialogs and the cart drawer, has fewer flakes on phones, and pauses with the tab.
 4. **Accessibility (WCAG 2.2):** visitors whose device asks for reduced motion get no snow. Everyone else gets a "Stop snow" button (2.2.2 Pause, Stop, Hide), and the choice is remembered in the browser.
-5. **The greeting shows once per browser** (localStorage), 1.5 seconds after a storefront page opens. It is a proper dialog: Esc, focus trap, close button. The home page pop-up (ADR 0031) waits while any modal is open, so the two never stack.
+5. **The greeting is the designer's "Merry Christmas" pop-up** (`ChristmasPopup.tsx` + CSS module, pictures in `public/christmas/`), used as supplied apart from the fonts (the site's Cormorant Garamond and Montserrat variables) and the season window. It is a native modal `<dialog>` (Esc, focus, backdrop), opens as the page loads, and shows once per browser (localStorage `sl-christmas-2026`). The pictures stay plain `<img>` in `<picture>`: a landscape one under 768 px, a portrait one above.
+5a. **Pop-ups never stack:** the home page pop-up (ADR 0031) waits while any modal is open: an open `<dialog>`, or an ARIA dialog that isn't inside an `inert` part of the page. (The cart drawer is always in the page, inert while closed; counting it once kept every pop-up from opening. Fixed 2026-12-25.)
 6. **Server HTML has neither part.** The date, the motion setting and the visitor's choices are read in the browser, so cached pages stay the same for everyone.
 
 ## Consequences

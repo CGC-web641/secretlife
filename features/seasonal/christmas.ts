@@ -10,9 +10,9 @@ export const CHRISTMAS_ENDS = Date.UTC(2026, 11, 28, 18, 30);
 export const isChristmasSeason = (now: number): boolean => now >= CHRISTMAS_STARTS && now < CHRISTMAS_ENDS;
 
 /** This browser has seen the greeting (it shows once per visitor). */
-export const GREETING_SEEN_KEY = "secretlife:christmas-2026-greeting";
+export const GREETING_SEEN_FLAG = "sl-christmas-2026";
 /** The visitor stopped the snow (WCAG 2.2.2: moving content can be stopped). */
-export const SNOW_OFF_KEY = "secretlife:christmas-2026-snow-off";
+export const SNOW_OFF_FLAG = "secretlife:christmas-2026-snow-off";
 
 export function readFlag(key: string): boolean {
   try {

@@ -186,3 +186,12 @@ New palette, fonts, wordmark, header, footer and home page, applied to every sto
 - A "Happy Christmas!" message pops up once per visitor. The home page pop-up waits until it is closed.
 - Both switch off by themselves after 28 December. No routes, tables or dependencies. TODO: remove `features/seasonal` afterwards.
 - **2026-12-25:** the greeting never opened on the live site: the always-present (closed) cart drawer counted as an open dialog, so it waited forever. The home page pop-up was blocked the same way. Fixed in `components/ui/page-busy.ts` (inert dialogs don't count), with tests that render the cart drawer like a real page. The greeting is now the designer's "Merry Christmas" pop-up (native `<dialog>`, `public/christmas/*.svg`), checked at 390, 768 and 1440 px. It keeps the 24–28 December window; the designer's README said 24–26.
+
+## Product reviews and customer bans (2026-12-26, ADR 0036)
+- **Product page → Reviews:** the average, how many reviews have each number of stars, and the newest 20 reviews, each with a "Verified buyer" badge when the author bought it. Any signed-in customer with a verified email can rate with one tap (1–5 stars, each with a word: Poor … Excellent) and add words if they like. One review per product; posting again updates it. Signed-out visitors get a "Sign in" link that brings them back. The Product JSON-LD gets `aggregateRating` when there are reviews.
+- **Admin → Reviews** (owner only): every review, newest first, filtered by status and stars, with Hide / Show again (audited). The studio inbox gets an email for each new review (star count and a link only).
+- **Ban a customer** (Admin → Customers → a customer): it replaces "Disable account" and needs a reason, which only staff see. A banned customer is signed out, can't sign in, order or review, their reviews leave the shop, and their email can't sign up again. "Lift ban" undoes it. Lists show the status as "banned".
+- Account deletion (self-service and by the owner) deletes the customer's reviews; the data export includes them.
+- New module `server/modules/reviews`, migration `0016_product_reviews` (table `product_reviews`, column `customers.ban_reason`), actions `reviews.mine`, `reviews.save`, `reviews.set_hidden`. No new dependencies.
+- **Before deploying:** run migration 0016 on the Neon branch the build uses (`pre-release-2026-12-18`) and on `dev`.
+- TODO(client): whether to block by IP or phone as well as by account (not built: shared mobile IPs); review rules in the Terms.

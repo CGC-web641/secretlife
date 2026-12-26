@@ -19,7 +19,14 @@ export type AdminCustomerSearchInput = z.input<typeof AdminCustomerSearchInput>;
 export const AdminCustomerIdInput = z.strictObject({ customerId: z.uuid() });
 export type AdminCustomerIdInput = z.input<typeof AdminCustomerIdInput>;
 
-export const SetCustomerDisabledInput = z.strictObject({ customerId: z.uuid(), disabled: z.boolean() });
+/** Banning (disabling) an account needs the owner's reason; unbanning clears it. */
+export const SetCustomerDisabledInput = z
+  .strictObject({
+    customerId: z.uuid(),
+    disabled: z.boolean(),
+    reason: optional(z.string().trim().min(3, "Give a reason of at least 3 characters.").max(300, "Keep the reason under 300 characters.")),
+  })
+  .refine((v) => !v.disabled || v.reason !== undefined, { message: "Say why you're banning this customer.", path: ["reason"] });
 export type SetCustomerDisabledInput = z.input<typeof SetCustomerDisabledInput>;
 
 /** Erasing an account on the customer's verified request; the owner types DELETE to confirm. */
@@ -34,6 +41,8 @@ export interface AdminCustomerRowDto {
   readonly fullName: string;
   readonly email: string;
   readonly status: CustomerStatus;
+  /** The owner's reason while the account is banned (disabled), else null. */
+  readonly banReason: string | null;
   readonly verified: boolean;
   /** ISO timestamps. */
   readonly createdAt: string;

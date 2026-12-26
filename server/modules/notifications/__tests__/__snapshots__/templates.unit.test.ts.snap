@@ -359,6 +359,21 @@ Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email
 }
 `;
 
+exports[`email templates > review.posted matches its snapshot (HTML and text) 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">A customer reviewed a product</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">A new 4 stars review is on the shop now. You can hide it from Admin → Reviews if it breaks the rules.</p><p style="margin:8px 0 24px"><a href="https://www.secretlife.lk/admin/reviews" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Open reviews</a></p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life admin · Sent automatically by the shop.</td></tr></table></td></tr></table></body></html>",
+  "subject": "New review: 4 stars",
+  "text": "A CUSTOMER REVIEWED A PRODUCT
+
+A new 4 stars review is on the shop now. You can hide it from Admin → Reviews if it breaks the rules.
+
+Open reviews: https://www.secretlife.lk/admin/reviews
+
+Secret Life admin · Sent automatically by the shop.
+",
+}
+`;
+
 exports[`email templates > review.request matches its snapshot (HTML and text) 1`] = `
 {
   "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Life</title></head><body style="margin:0;padding:0;background:#faf6f1"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f1"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff"><tr><td align="center" style="padding:28px 24px 8px;font-family:Arial,Helvetica,sans-serif;font-size:18px;letter-spacing:6px;color:#1f1a17">SECRET LIFE <span style="color:#E8505B">&#9829;</span></td></tr><tr><td style="padding:24px 32px 8px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:normal;color:#1f1a17;margin:0 0 16px">How did we do?</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a17;margin:0 0 16px">Hi Nethmi, we hope you love your frame from order #SL2051. A short review helps other customers find us, and it means a lot to our small team.</p><p style="margin:8px 0 24px"><a href="https://g.page/r/secretlife/review" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#1f1a17;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">Leave a Google review</a></p></td></tr><tr><td style="padding:16px 32px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5c5552">Secret Life · Personalised photo frames, made in Sri Lanka. Reply to this email if you need help.</td></tr></table></td></tr></table></body></html>",

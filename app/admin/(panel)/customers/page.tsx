@@ -20,7 +20,7 @@ export default async function CustomersPage({ searchParams }: Props) {
   const page = await loadAsAdmin((container, rc) => container.customers.admin.search(rc, { ...filters, ...(cursor ? { cursor } : {}) }));
   return (
     <>
-      <PageHeader title="Customers" subtitle="Customer accounts: search, view, disable, and handle data requests. Owners only." />
+      <PageHeader title="Customers" subtitle="Customer accounts: search, view, ban, and handle data requests. Owners only." />
       <form method="get" className="card mb-4 flex flex-wrap items-end gap-3 p-4" aria-label="Search customers">
         <div className="min-w-60 flex-1">
           <label htmlFor="customer-q" className="block text-sm font-medium">Name or email</label>
@@ -30,7 +30,7 @@ export default async function CustomersPage({ searchParams }: Props) {
           <label htmlFor="customer-status" className="block text-sm font-medium">Status</label>
           <select id="customer-status" name="status" defaultValue={status ?? ""} className="mt-1 rounded-lg border px-3 py-2 text-sm">
             <option value="">Any</option>
-            {CUSTOMER_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+            {CUSTOMER_STATUSES.map((s) => <option key={s} value={s}>{s === "disabled" ? "banned" : s}</option>)}
           </select>
         </div>
         <button type="submit" className="abtn-dark">Search</button>
@@ -46,7 +46,7 @@ export default async function CustomersPage({ searchParams }: Props) {
               <tr key={c.id}>
                 <td className="px-4 py-3 font-medium"><Link href={`/admin/customers/${c.id}`} className="hover:underline">{c.fullName}</Link></td>
                 <td className="px-4 py-3">{c.email}</td>
-                <td className="px-4 py-3">{c.status}</td>
+                <td className="px-4 py-3">{c.status === "disabled" ? "banned" : c.status}</td>
                 <td className="px-4 py-3">{c.verified ? "Yes" : "No"}</td>
                 <td className="px-4 py-3 tabular-nums">{DATE.format(new Date(c.createdAt))}</td>
               </tr>

@@ -60,6 +60,7 @@ describe("message catalogue", () => {
     [messages.orderCancelled, { ...ORDER, refundSuggested: true }, { orderId: "nope", number: "SL1", refundSuggested: true }],
     [messages.reviewRequest, ORDER, { number: "SL1" }],
     [messages.slipSubmitted, { ...ORDER, uploadId: ID }, ORDER],
+    [messages.reviewPosted, { reviewId: ID, rating: 5 }, { reviewId: ID, rating: 6 }],
     [messages.proofApproved, { ...ORDER, proofId: ID, version: 2 }, { ...ORDER, proofId: ID, version: 0 }],
     [messages.adminInvite, { userId: ID, tokenEnc: "v1.x" }, { userId: ID }],
     [messages.accountEmailChanged, { customerId: ID, previousEmailEnc: "v1.x" }, { customerId: "x" }],

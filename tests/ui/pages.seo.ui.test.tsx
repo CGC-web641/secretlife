@@ -1,5 +1,5 @@
 import { storeNav } from "@/components/layout/store-nav";
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import type { Metadata } from "next";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,9 +13,14 @@ import { renderWithCart } from "./helpers";
 // title, a meta description and a clean canonical; a collection's intro and outro copy is in the
 // server-rendered HTML.
 
-const catalog = vi.hoisted(() => ({ home: vi.fn(), highlights: vi.fn(), collection: vi.fn(), product: vi.fn(), related: vi.fn(), storeOptions: vi.fn(), slugs: vi.fn() }));
+const catalog = vi.hoisted(() => ({ home: vi.fn(), highlights: vi.fn(), collection: vi.fn(), product: vi.fn(), related: vi.fn(), storeOptions: vi.fn(), slugs: vi.fn(), reviews: vi.fn() }));
 const content = vi.hoisted(() => ({ homeContent: vi.fn() }));
 vi.mock("@/server/http/home-content", () => content);
+// The review form asks who is signed in after it mounts; here nobody is.
+vi.mock("@/app/(store)/products/reviews-actions", () => ({
+  loadMyReviewAction: () => Promise.resolve({ ok: true, data: { signedIn: false } }),
+  saveReviewAction: vi.fn(),
+}));
 vi.mock("@/server/http/catalog-pages", async (importOriginal) => ({ ...(await importOriginal<object>()), catalogPages: catalog }));
 
 const card = (slug: string, name: string): ProductCardDto => ({
@@ -41,6 +46,10 @@ beforeEach(() => {
   catalog.collection.mockResolvedValue(found<CollectionView>({ slug: "birthday", name: "Birthday", description: BIRTHDAY.description, category: BIRTHDAY, products: [card("a", "Alpha Frame"), card("b", "Bravo Frame")] }));
   catalog.product.mockResolvedValue(found<ProductDto>(productDto("classic-photo-frame")));
   catalog.related.mockResolvedValue([card("b", "Bravo Frame")]);
+  catalog.reviews.mockResolvedValue({
+    count: 2, average: 4.5, distribution: [1, 1, 0, 0, 0],
+    reviews: [{ id: "r1", rating: 5, comment: "Lovely.", authorName: "Nimali P.", verifiedBuyer: true, date: "2026-12-20T00:00:00.000Z" }, { id: "r2", rating: 4, comment: null, authorName: "Kasun", verifiedBuyer: false, date: "2026-12-19T00:00:00.000Z" }],
+  });
   catalog.storeOptions.mockResolvedValue({ sizes: [], colours: [], addOns: [], delivery: { feeCents: 40_000, freeThresholdCents: 1_200_000 } });
 });
 
@@ -200,5 +209,17 @@ describe("storefront pages", () => {
     const productLd = docs.find((d) => d["@type"] === "Product");
     expect(productLd?.offers?.length).toBe(productDto("classic-photo-frame").sizes.length);
     expect(docs.some((d) => d["@type"] === "BreadcrumbList")).toBe(true);
+  });
+
+  it("rates the product in its JSON-LD from the reviews the page shows, and only when it shows some", async () => {
+    const { product } = await pages();
+    const productLd = () => Array.from(document.querySelectorAll('script[type="application/ld+json"]')).map((s) => JSON.parse(s.textContent ?? "null") as { "@type"?: string; aggregateRating?: unknown }).find((d) => d["@type"] === "Product");
+    const first = renderWithCart(product.ui);
+    expect(productLd()?.aggregateRating).toEqual({ "@type": "AggregateRating", ratingValue: 4.5, reviewCount: 2, bestRating: 5, worstRating: 1 });
+    expect(screen.getByText("Lovely.")).toBeTruthy();
+    first.unmount();
+    catalog.reviews.mockResolvedValue({ count: 0, average: null, distribution: [0, 0, 0, 0, 0], reviews: [] });
+    renderWithCart(await (await import("@/app/(store)/products/[slug]/page")).default(params("classic-photo-frame")));
+    expect(productLd()?.aggregateRating).toBeUndefined();
   });
 });

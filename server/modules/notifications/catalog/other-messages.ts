@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { outboxTokenContext } from "@/server/lib/outbox/outbox";
 import { emailChangedEmail, newsletterConfirmEmail, passwordChangedEmail } from "../templates/account";
-import { alertEmail, deadlineDigestEmail, proofDecidedEmail, settlementSummaryEmail, slipSubmittedEmail, staffInviteEmail, staffPasswordResetEmail } from "../templates/staff";
+import { alertEmail, deadlineDigestEmail, proofDecidedEmail, reviewPostedEmail, settlementSummaryEmail, slipSubmittedEmail, staffInviteEmail, staffPasswordResetEmail } from "../templates/staff";
 import { defineMessage, type MessageEnv, type RecipientEnv } from "./definition";
 import { OrderRef } from "./customer-messages";
 
@@ -32,6 +32,13 @@ export const proofChangesRequested = defineMessage({
   payload: ProofDecided,
   load: async (p, env) => ({ ...p, appUrl: env.appUrl, decision: "changes_requested" as const, note: await env.proofs.decisionNote(env.db, p.proofId) }),
   recipients: toStudio, render: proofDecidedEmail,
+});
+
+/** A new product review (reviews module), to the studio inbox. */
+export const reviewPosted = defineMessage({
+  type: "review.posted", audience: "staff",
+  payload: z.object({ reviewId: z.uuid(), rating: z.number().int().min(1).max(5) }),
+  load: withUrl, recipients: toStudio, render: reviewPostedEmail,
 });
 
 /** Staff sign-in links: the token is encrypted in the payload, decrypted only here, then redacted. */
@@ -158,7 +165,7 @@ export const settlementSummary = defineMessage({
 });
 
 export const OTHER_MESSAGES = [
-  slipSubmitted, proofApproved, proofChangesRequested, adminInvite, adminPasswordReset, accountEmailChanged, accountPasswordChanged, newsletterConfirm,
+  slipSubmitted, proofApproved, proofChangesRequested, reviewPosted, adminInvite, adminPasswordReset, accountEmailChanged, accountPasswordChanged, newsletterConfirm,
   loginFailuresAlert, paymentReviewAlert, extraRevisionAlert, outboxDeadAlert, deadlineDigest, settlementSummary,
   cspNewDirectiveAlert, floodAlert, otpSpikeAlert,
 ] as const;

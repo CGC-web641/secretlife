@@ -35,11 +35,11 @@ export class DrizzleCustomerDirectory implements CustomerDirectory {
     return rows.map(toCustomerRecord);
   }
 
-  async setStatus(tx: Tx, id: CustomerId, status: "active" | "disabled", now: Date): Promise<boolean> {
+  async setStatus(tx: Tx, id: CustomerId, change: { readonly status: "active" | "disabled"; readonly banReason: string | null }, now: Date): Promise<boolean> {
     const live: CustomerStatus[] = ["active", "disabled"];
     const rows = await tx
       .update(customers)
-      .set({ status, updatedAt: now })
+      .set({ status: change.status, banReason: change.status === "disabled" ? change.banReason : null, updatedAt: now })
       .where(and(eq(customers.id, id), inArray(customers.status, live)))
       .returning({ id: customers.id });
     return rows.length > 0;

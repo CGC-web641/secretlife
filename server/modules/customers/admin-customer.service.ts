@@ -24,7 +24,7 @@ export interface AdminCustomerDeps extends CustomerDataDeps {
 const ORDERS_SHOWN = 50;
 
 const toRow = (c: CustomerRecord): AdminCustomerRowDto => ({
-  id: c.id, fullName: c.fullName, email: c.email, status: c.status, verified: c.emailVerifiedAt !== null,
+  id: c.id, fullName: c.fullName, email: c.email, status: c.status, banReason: c.banReason, verified: c.emailVerifiedAt !== null,
   createdAt: c.createdAt.toISOString(), lastLoginAt: c.lastLoginAt?.toISOString() ?? null,
 });
 
@@ -68,17 +68,20 @@ export class AdminCustomerService {
   }
 
   /**
-   * Disables (signing the customer out everywhere) or re-enables an account. A deleted account
-   * can't be changed. @throws UnauthorizedError, ForbiddenError, ValidationError, NotFoundError.
+   * Bans an account with the owner's reason (disabled: signed out everywhere, can't sign in, order
+   * or review, and their reviews are hidden), or lifts the ban. A deleted account can't be changed.
+   * @throws UnauthorizedError, ForbiddenError, ValidationError, NotFoundError.
    */
   async setDisabled(rc: RequestContext, raw: unknown): Promise<AdminCustomerRowDto> {
     await this.d.staff.requireRole(rc, "owner");
     const input = parseInput(SetCustomerDisabledInput, raw);
     const id = input.customerId as CustomerId;
     await this.d.tx.run(async (tx) => {
-      const changed = await this.d.directory.setStatus(tx, id, input.disabled ? "disabled" : "active", this.d.clock.now());
+      const change = { status: input.disabled ? "disabled" : "active", banReason: input.reason ?? null } as const;
+      const changed = await this.d.directory.setStatus(tx, id, change, this.d.clock.now());
       if (!changed) throw new NotFoundError("That customer account doesn't exist or was deleted.");
       if (input.disabled) await this.d.sessions.revokeAll(tx, id);
+      await this.d.reviews.setAuthorBanned(tx, id, input.disabled);
       await this.d.audit.record(tx, rc, { action: input.disabled ? "customer.disabled" : "customer.enabled", entityType: "customer", entityId: id });
     });
     return toRow(await this.load(id));

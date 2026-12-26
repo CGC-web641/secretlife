@@ -17,6 +17,7 @@ import { DrizzlePaymentOrderStore } from "./infra/drizzle-payment-order.store";
 import { DrizzleStaffOrderReader } from "./infra/drizzle-staff-order.reader";
 import { DrizzleStaffOrderWriter } from "./infra/drizzle-staff-order.writer";
 import { DrizzleOrderMaintenanceRepository } from "./infra/drizzle-order-maintenance.repository";
+import { DrizzleReviewPurchaseCheck } from "./infra/drizzle-review-purchase.check";
 import type { ReviewLinkSource } from "./maintenance-ports";
 import { OrderExportService } from "./order-export.service";
 import { OrderFollowUpService } from "./order-follow-up.service";
@@ -77,6 +78,8 @@ export interface OrdersServices {
   /** Jobs (prompt 12): address retention, review requests and the deadline digest. */
   readonly addressRetention: OrderRetentionService;
   readonly followUp: OrderFollowUpService;
+  /** Implements the reviews module's `ReviewPurchases` port ("Verified buyer"). */
+  readonly forReviews: DrizzleReviewPurchaseCheck;
 }
 
 export interface OrdersModuleDeps {
@@ -125,6 +128,7 @@ export function createOrdersModule(deps: OrdersModuleDeps): OrdersServices {
     stock,
     forProofs: new ProofOrderAccess({ orders: reader, customerOrders: repository, transitions }),
     forNotifications: new NotificationOrderAccess({ orders: reader, get settings() { return deps.settings; } }),
+    forReviews: new DrizzleReviewPurchaseCheck(),
     ...maintenanceServices(deps, writer),
   };
 }

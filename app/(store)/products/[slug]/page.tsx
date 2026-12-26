@@ -8,6 +8,10 @@ import { SITE_URL } from "@/lib/site";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { breadcrumbJsonLd, productJsonLd, productMeta } from "@/server/modules/seo";
+import { ProductReviews } from "@/features/reviews";
+import { loadMyReviewAction, saveReviewAction } from "../reviews-actions";
+
+const REVIEW_ACTIONS = { loadMine: loadMyReviewAction, save: saveReviewAction };
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -27,9 +31,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Props) {
   const p = settle(await catalogPages.product((await params).slug));
-  const [related, { delivery }] = await Promise.all([catalogPages.related(p.id), catalogPages.storeOptions()]);
+  const [related, { delivery }, reviews] = await Promise.all([catalogPages.related(p.id), catalogPages.storeOptions(), catalogPages.reviews(p.id)]);
   const cat = p.categories[0];
-  const jsonLd = productJsonLd(p, { origin: SITE_URL, delivery });
+  const jsonLd = productJsonLd(p, { origin: SITE_URL, delivery, rating: reviews });
   const crumbs = breadcrumbJsonLd([{ name: "Home", path: "/" }, ...(cat ? [{ name: cat.name, path: `/collections/${cat.slug}` }] : []), { name: p.name }], SITE_URL);
 
   return (
@@ -63,6 +67,8 @@ export default async function ProductPage({ params }: Props) {
           </div>
         </div>
       </section>
+
+      <ProductReviews productId={p.id} slug={p.slug} data={reviews} actions={REVIEW_ACTIONS} />
 
       <section className="wide py-16 md:pb-24" aria-label="Related products">
         <SectionHeading eyebrow="More to love" title="You may also like" />

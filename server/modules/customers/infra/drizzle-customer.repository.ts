@@ -15,6 +15,7 @@ export function toCustomerRecord(row: Row): CustomerRecord {
     fullName: row.fullName,
     passwordHash: row.passwordHash,
     status: row.status,
+    banReason: row.banReason,
     marketingConsentAt: row.marketingConsentAt,
     termsVersion: row.termsVersion,
     termsAcceptedAt: row.termsAcceptedAt,
@@ -116,7 +117,7 @@ export class DrizzleCustomerRepository implements CustomerRepository {
     await tx
       .update(customers)
       .set({
-        email: r.email, fullName: r.fullName, passwordHash: r.passwordHash, status: "deleted", deletedAt: now,
+        email: r.email, fullName: r.fullName, passwordHash: r.passwordHash, status: "deleted", deletedAt: now, banReason: null,
         marketingConsentAt: null, marketingConsentVersion: null, lastLoginAt: null, updatedAt: now,
       })
       .where(and(eq(customers.id, id), sql`${customers.status} <> 'deleted'`));

@@ -20,6 +20,8 @@ export const customers = pgTable(
     fullName: text("full_name").notNull(),
     passwordHash: text("password_hash").notNull(),
     status: customerStatusEnum("status").notNull().default("active"),
+    /** Why the owner banned (disabled) the account; staff-only, cleared on unban and on deletion. */
+    banReason: text("ban_reason"),
     /** Current marketing opt-in. The full grant/withdraw history is in `consents`. */
     marketingConsentAt: timestamptz("marketing_consent_at"),
     marketingConsentVersion: text("marketing_consent_version"),
@@ -44,6 +46,7 @@ export const customers = pgTable(
       "customers_marketing_consent_pair",
       sql`(${t.marketingConsentAt} is null) = (${t.marketingConsentVersion} is null)`,
     ),
+    check("customers_ban_reason_length", sql`${t.banReason} is null or char_length(${t.banReason}) between 3 and 300`),
     check("customers_deleted_has_time", sql`(${t.status} = 'deleted') = (${t.deletedAt} is not null)`),
   ],
 );

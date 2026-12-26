@@ -12,3 +12,4 @@ export * from "./payments";
 export * from "./proofs";
 export * from "./consents";
 export * from "./marketing";
+export * from "./reviews";

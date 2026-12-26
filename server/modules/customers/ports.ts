@@ -13,6 +13,8 @@ export interface CustomerRecord {
   readonly fullName: string;
   readonly passwordHash: string;
   readonly status: CustomerStatus;
+  /** The owner's reason while banned (disabled). */
+  readonly banReason: string | null;
   readonly marketingConsentAt: Date | null;
   readonly termsVersion: string;
   readonly termsAcceptedAt: Date;
@@ -57,6 +59,14 @@ export interface CustomerRepository {
   /** Active, verified accounts with a current marketing opt-in. */
   listOptedIn(db: DbOrTx): Promise<readonly { readonly id: string; readonly email: string }[]>;
   anonymise(tx: Tx, id: CustomerId, replacement: AnonymisedCustomer, now: Date): Promise<void>;
+}
+
+/** The customer's product reviews (the reviews module owns them). */
+export interface CustomerReviews {
+  /** A ban hides every review by the customer from the shop; an unban shows them again. */
+  setAuthorBanned(tx: Tx, customerId: CustomerId, banned: boolean): Promise<void>;
+  eraseForCustomer(tx: Tx, customerId: CustomerId): Promise<void>;
+  exportForCustomer(db: DbOrTx, customerId: CustomerId): Promise<readonly Record<string, unknown>[]>;
 }
 
 /** Newsletter sign-ups of the same person (the marketing module owns the list). */
@@ -212,6 +222,9 @@ export interface CustomerDirectoryCursor {
 export interface CustomerDirectory {
   /** Newest first; `q` matches part of the name or email, case-insensitive. */
   search(db: DbOrTx, filter: { readonly q: string | null; readonly status: CustomerStatus | null; readonly cursor: CustomerDirectoryCursor | null; readonly limit: number }): Promise<CustomerRecord[]>;
-  /** Switches an account between active and disabled. @returns false when it is deleted or missing. */
-  setStatus(tx: Tx, id: CustomerId, status: "active" | "disabled", now: Date): Promise<boolean>;
+  /**
+   * Bans (disables, with the owner's reason) or re-enables an account; re-enabling clears the reason.
+   * @returns false when it is deleted or missing.
+   */
+  setStatus(tx: Tx, id: CustomerId, change: { readonly status: "active" | "disabled"; readonly banReason: string | null }, now: Date): Promise<boolean>;
 }

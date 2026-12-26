@@ -72,13 +72,30 @@ describe("disable and enable", () => {
   it("disabling signs the customer out everywhere and blocks login; enabling restores it; both audited", async () => {
     const customer = await h.customer();
     const token = await h.signIn(customer);
-    expect(await admin().setDisabled(owner, { customerId: customer.id, disabled: true })).toMatchObject({ status: "disabled" });
+    expect(await admin().setDisabled(owner, { customerId: customer.id, disabled: true, reason: "Abusive messages" })).toMatchObject({ status: "disabled" });
     expect((await h.c.customers.sessions.resolve(token)).actor.type).toBe("anonymous");
     await expect(h.signIn(customer)).rejects.toBeDefined();
     await admin().setDisabled(owner, { customerId: customer.id, disabled: false });
     await expect(h.signIn(customer)).resolves.toEqual(expect.any(String));
     expect((await actionsAudited("customer.disabled"))[0]).toMatchObject({ actorType: "admin", entityId: customer.id });
     expect(await actionsAudited("customer.enabled")).toHaveLength(1);
+  });
+
+  it("a ban needs the owner's reason, keeps it while banned and clears it when lifted", async () => {
+    const customer = await h.customer();
+    await expect(admin().setDisabled(owner, { customerId: customer.id, disabled: true })).rejects.toThrow(ValidationError);
+    await expect(admin().setDisabled(owner, { customerId: customer.id, disabled: true, reason: "  " })).rejects.toThrow(ValidationError);
+    expect((await h.row(customer)).status).toBe("active");
+    expect(await admin().setDisabled(owner, { customerId: customer.id, disabled: true, reason: " Fake orders " })).toMatchObject({ status: "disabled", banReason: "Fake orders" });
+    expect((await admin().get(owner, { customerId: customer.id })).banReason).toBe("Fake orders");
+    expect(await admin().setDisabled(owner, { customerId: customer.id, disabled: false })).toMatchObject({ status: "active", banReason: null });
+  });
+
+  it("a banned customer's email can't be used to sign up again", async () => {
+    const customer = await h.customer({ email: "banned@example.test" });
+    await admin().setDisabled(owner, { customerId: customer.id, disabled: true, reason: "Abusive messages" });
+    await h.c.customers.registration.register(h.rc(), h.registerInput({ email: "banned@example.test" }));
+    expect(await testDb.db.select().from(customers).where(eq(customers.email, "banned@example.test"))).toEqual([expect.objectContaining({ id: customer.id, status: "disabled" })]);
   });
 
   it("can't change a deleted account", async () => {
@@ -122,7 +139,7 @@ describe("access", () => {
     const customer = await h.customer();
     await expect(admin().search(rc, {})).rejects.toThrow(error);
     await expect(admin().get(rc, { customerId: customer.id })).rejects.toThrow(error);
-    await expect(admin().setDisabled(rc, { customerId: customer.id, disabled: true })).rejects.toThrow(error);
+    await expect(admin().setDisabled(rc, { customerId: customer.id, disabled: true, reason: "Abusive messages" })).rejects.toThrow(error);
     await expect(admin().exportData(rc, { customerId: customer.id })).rejects.toThrow(error);
     await expect(admin().deleteAccount(rc, { customerId: customer.id, confirm: "DELETE" })).rejects.toThrow(error);
     expect((await h.row(customer)).status).toBe("active");

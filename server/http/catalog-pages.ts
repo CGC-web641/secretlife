@@ -5,6 +5,7 @@ import { createPublicContainer, type Container } from "@/server/container";
 import { NotFoundError } from "@/server/lib/errors";
 import { SlugSchema } from "@/shared/schemas/catalog";
 import type { CampaignKind } from "@/shared/schemas/marketing";
+import { productReviewsTag, REVIEWS_TAG, type ProductReviewsDto } from "@/shared/schemas/reviews";
 import { SPECIAL_COLLECTION_COPY, type CategoryDto, type ImageDto, type ProductCardDto, type ProductDto, type SpecialCollection, type StoreOptionsDto } from "@/shared/catalog";
 
 // Storefront catalogue reads (prompt 04). Every read is anonymous, cached with `unstable_cache`
@@ -89,14 +90,16 @@ export function lookupCollection(catalog: Catalog, slug: string): Promise<PageRe
   });
 }
 
-async function withCatalog<T>(read: (catalog: Catalog) => Promise<T>): Promise<T> {
+async function withPublic<T>(read: (container: Container) => Promise<T>): Promise<T> {
   const container = createPublicContainer();
   try {
-    return await read(container.catalog.public);
+    return await read(container);
   } finally {
     await container.dispose();
   }
 }
+
+const withCatalog = <T>(read: (catalog: Catalog) => Promise<T>): Promise<T> => withPublic((container) => read(container.catalog.public));
 
 /**
  * Bump when a cached DTO changes shape (fields added, renamed or removed). The data cache outlives
@@ -175,5 +178,10 @@ export const catalogPages = {
   /** Active product and visible category slugs (prerendering and the sitemap). */
   slugs: (): Promise<{ readonly products: string[]; readonly categories: string[] }> =>
     cached(["catalog", "slugs"], ["catalog"], (catalog) => catalog.listPublicSlugs()),
+  /** A product's shown reviews; purged by `reviews:<productId>` (a review written or hidden) and `reviews` (a ban). */
+  reviews: (productId: string): Promise<ProductReviewsDto> =>
+    unstable_cache(() => withPublic((c) => c.reviews.product.forProduct({ productId })), catalogCacheKey(["reviews", productId]), {
+      tags: [REVIEWS_TAG, productReviewsTag(productId)], revalidate: REVALIDATE_SECONDS,
+    })(),
   storeOptions: (): Promise<StoreOptionsDto> => cached(["catalog", "store-options"], ["catalog", "store-options"], (catalog) => catalog.getStoreOptions()),
 };

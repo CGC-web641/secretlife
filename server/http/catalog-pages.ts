@@ -5,7 +5,7 @@ import { createPublicContainer, type Container } from "@/server/container";
 import { NotFoundError } from "@/server/lib/errors";
 import { SlugSchema } from "@/shared/schemas/catalog";
 import type { CampaignKind } from "@/shared/schemas/marketing";
-import { SPECIAL_COLLECTION_COPY, type CategoryDto, type ImageDto, type ProductCardDto, type ProductDto, type SpecialCollection, type StoreOptionsDto } from "@/shared/catalog";
+import { HOME_NEW_ARRIVALS, SPECIAL_COLLECTION_COPY, type CategoryDto, type ImageDto, type ProductCardDto, type ProductDto, type SpecialCollection, type StoreOptionsDto } from "@/shared/catalog";
 
 // Storefront catalogue reads (prompt 04). Every read is anonymous, cached with `unstable_cache`
 // under the `catalog` tag (plus `product:<slug>` / `category:<slug>`), and purged by the admin
@@ -156,7 +156,7 @@ export const catalogPages = {
     cached(["catalog", "home"], ["catalog"], async (catalog) => {
       const [categories, arrivals, offers] = await Promise.all([
         catalog.listCategories(),
-        catalog.listProducts({ special: "new-arrivals", limit: 4 }),
+        catalog.listProducts({ special: "new-arrivals", limit: HOME_NEW_ARRIVALS }),
         allProducts(catalog, "special-offers"),
       ]);
       return { categories, newArrivals: arrivals.items, topOffer: biggestOffer(offers) };

@@ -25,6 +25,8 @@
   /* Two in a row on phones, four from 768 px. Flex, not grid, so a row that isn't full sits in the middle. */
   .picture-grid { @apply flex flex-wrap justify-center gap-x-3 gap-y-10 md:gap-x-6 xl:gap-x-[38px]; }
   .picture-grid > * { @apply w-[calc((100%-12px)/2)] min-w-0 shrink-0 md:w-[calc((100%-72px)/4)] xl:w-[calc((100%-114px)/4)]; }
+  /* Three across from 768 px, for counts that would leave one card alone on the last row. */
+  .picture-grid-3 > * { @apply md:w-[calc((100%-48px)/3)] xl:w-[calc((100%-76px)/3)]; }
   /* admin */
   .card { @apply bg-white rounded-xl border border-neutral-200; }
   .input { @apply min-h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 disabled:bg-neutral-50 disabled:text-neutral-500; }

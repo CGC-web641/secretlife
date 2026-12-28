@@ -68,14 +68,15 @@ export default async function ProductPage({ params }: Props) {
         </div>
       </section>
 
-      <ProductReviews productId={p.id} slug={p.slug} data={reviews} actions={REVIEW_ACTIONS} />
-
-      <section className="wide py-16 md:pb-24" aria-label="Related products">
+      <section className="wide pt-16 pb-4 md:pb-8" aria-label="Related products">
         <SectionHeading eyebrow="More to love" title="You may also like" />
         <div className="picture-grid">
           {related.map((r) => <ProductCard key={r.id} p={r} />)}
         </div>
       </section>
+
+      {/* The owner wants reviews last, below "You may also like". */}
+      <ProductReviews productId={p.id} slug={p.slug} data={reviews} actions={REVIEW_ACTIONS} />
 
       <JsonLd data={jsonLd} />
       <JsonLd data={crumbs} />

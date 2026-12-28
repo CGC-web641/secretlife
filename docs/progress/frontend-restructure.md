@@ -204,6 +204,10 @@ New palette, fonts, wordmark, header, footer and home page, applied to every sto
 - Phones keep two across (5 → 2 + 2 + 1, centred).
 - Tests: `shared/__tests__/balanced-columns.unit.test.ts`.
 
+## Product page: reviews below "You may also like" (2026-12-28)
+
+- At the owner's request, the Reviews section now comes last on the product page, after the related products. Only the order and spacing changed (`app/(store)/products/[slug]/page.tsx`, `features/reviews/components/ProductReviews.tsx`).
+
 ## CSP: uploads failed after in-app navigation (2026-12-28, ADR 0038)
 
 - With `csp_enforce` on, a photo upload on a product page failed when the shopper had arrived from the home page, and worked after a reload: the browser kept the home page's CSP, which had no R2 (ADR 0022 had flagged this).

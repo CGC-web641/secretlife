@@ -1,6 +1,6 @@
 # ADR 0022: Per-route CSP, nonces on dynamic pages, and `'unsafe-inline'` scripts on static catalogue pages
 
-- Status: accepted (prompt 15)
+- Status: accepted (prompt 15); the per-class extra sources, decision 7 and the `csp_enforce` blocker are superseded by ADR 0038 (2026-12-28)
 - Related: security guide §3.1–3.4 (SEC-3.1 … SEC-3.4), ADR 0023 (bot protection), `server/http/security-headers.ts`, `proxy.ts`
 
 ## Context

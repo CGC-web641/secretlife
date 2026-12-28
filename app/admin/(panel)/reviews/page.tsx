@@ -45,7 +45,8 @@ export default async function ReviewsPage({ searchParams }: Props) {
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 <Stars rating={r.rating} /><span className="sr-only">{starsLabel(r.rating)}</span>
-                {r.product.slug ? <Link href={`/products/${r.product.slug}#reviews`} className="font-medium hover:underline">{r.product.name}</Link> : <span className="font-medium">{r.product.name}</span>}
+                {/* A full page load: shop pages need the shop CSP (ADR 0038). */}
+                {r.product.slug ? <a href={`/products/${r.product.slug}#reviews`} className="font-medium hover:underline">{r.product.name}</a> : <span className="font-medium">{r.product.name}</span>}
                 <span className="text-neutral-600">by <Link href={`/admin/customers/${r.customerId}`} className="hover:underline">{r.authorName}</Link></span>
                 {r.verifiedBuyer && <span className="rounded bg-sage-soft px-2 py-0.5 text-xs text-sage-deep">Verified buyer</span>}
                 {r.status === "hidden" && <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs">Hidden</span>}

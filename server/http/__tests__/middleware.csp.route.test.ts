@@ -46,38 +46,48 @@ afterEach(() => {
 });
 
 describe("route classes", () => {
-  it("puts PayHere only in checkout's form-action", async () => {
-    expect(directive(cspOf(await get("/checkout")), "form-action")).toBe(`form-action 'self' ${SANDBOX}`);
-    for (const path of ["/", "/products/classic-frame", "/account/orders/SL1", "/admin/orders", "/login"]) {
+  // ADR 0038: in-app navigation keeps the first page's CSP, so a whole area shares its allowances.
+  const SHOP_PAGES = ["/", "/search", "/collections/birthday", "/pages/shipping", "/products/classic-frame", "/login", "/register", "/verify-email", "/checkout", "/checkout/success", "/account", "/account/orders/SL1", "/proof/tok", "/newsletter/confirm/tok", "/unknown"];
+  const ADMIN_PAGES = ["/admin", "/admin/orders", "/admin/login", "/admin/forgot-password"];
+
+  it("lets every page reach R2, so uploads work however the visitor arrived (home → product, sign-in → admin)", async () => {
+    for (const path of [...SHOP_PAGES, ...ADMIN_PAGES]) {
+      const csp = cspOf(await get(path));
+      expect({ path, connect: directive(csp, "connect-src"), img: directive(csp, "img-src") }).toEqual({
+        path, connect: `connect-src 'self' ${R2}`, img: `img-src 'self' data: blob: ${R2}`,
+      });
+    }
+  });
+
+  it("lets every shop page post to PayHere (sign-in returns to checkout in-app), and no admin page", async () => {
+    for (const path of SHOP_PAGES) {
+      expect({ path, form: directive(cspOf(await get(path)), "form-action") }).toEqual({ path, form: `form-action 'self' ${SANDBOX}` });
+    }
+    for (const path of ADMIN_PAGES) {
       expect({ path, csp: cspOf(await get(path)) }).toEqual({ path, csp: expect.not.stringContaining("payhere") });
     }
   });
 
-  it("keeps PayHere out of checkout's form-action while card payments are disabled", async () => {
+  it("keeps PayHere out of form-action while card payments are disabled", async () => {
     vi.stubEnv("PAYHERE_MODE", "disabled");
-    expect(directive(cspOf(await get("/checkout")), "form-action")).toBe("form-action 'self'");
-  });
-
-  it("allows R2 only where the browser talks to the buckets", async () => {
-    for (const path of ["/checkout", "/admin/orders", "/account/orders/SL1", "/proof/tok", "/products/classic-frame"]) {
-      expect({ path, connect: directive(cspOf(await get(path)), "connect-src") }).toEqual({ path, connect: `connect-src 'self' ${R2}` });
-    }
-    for (const path of ["/", "/search", "/collections/birthday", "/pages/shipping", "/login", "/admin/login"]) {
-      expect({ path, csp: cspOf(await get(path)) }).toEqual({ path, csp: expect.not.stringContaining("r2.cloudflarestorage") });
+    for (const path of ["/", "/products/classic-frame", "/checkout"]) {
+      expect({ path, form: directive(cspOf(await get(path)), "form-action") }).toEqual({ path, form: "form-action 'self'" });
     }
   });
 
-  it("allows Turnstile only on the sign-in forms and pages with the shop footer (newsletter form, ADR 0030)", async () => {
-    const footerPages = ["/", "/search", "/collections/birthday", "/pages/shipping", "/products/classic-frame", "/account", "/proof/tok", "/newsletter/confirm/tok"];
-    for (const path of ["/login", "/register", "/forgot-password", "/reset-password", "/verify-email", "/admin/login", "/admin/forgot-password", ...footerPages]) {
+  it("allows Turnstile on every page, for the sign-in forms and the shop footer's newsletter form (ADR 0030)", async () => {
+    for (const path of [...SHOP_PAGES, ...ADMIN_PAGES]) {
       const csp = cspOf(await get(path));
       expect({ path, script: directive(csp, "script-src"), frame: directive(csp, "frame-src") }).toEqual({
         path, script: expect.stringContaining(TURNSTILE), frame: `frame-src ${TURNSTILE}`,
       });
     }
-    for (const path of ["/checkout", "/checkout/success", "/admin/orders", "/api/health", "/unknown"]) {
-      expect({ path, csp: cspOf(await get(path)) }).toEqual({ path, csp: expect.not.stringContaining("challenges.cloudflare.com") });
-    }
+  });
+
+  it("names R2 by its exact account host, never a wildcard, and leaves it out when R2 isn't configured", async () => {
+    expect(cspOf(await get("/"))).not.toContain("*.r2.cloudflarestorage.com");
+    vi.stubEnv("R2_ACCOUNT_ID", "");
+    expect(cspOf(await get("/products/classic-frame"))).not.toContain("r2.cloudflarestorage");
   });
 
   it("gives dynamic pages a nonce with strict-dynamic, and static catalogue pages none", async () => {

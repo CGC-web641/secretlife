@@ -203,3 +203,7 @@ New palette, fonts, wordmark, header, footer and home page, applied to every sto
 - `ProductCard` takes `columns` so its image `sizes` hint matches the wider three-across cards.
 - Phones keep two across (5 → 2 + 2 + 1, centred).
 - Tests: `shared/__tests__/balanced-columns.unit.test.ts`.
+
+## Product page: reviews below "You may also like" (2026-12-28)
+
+- At the owner's request, the Reviews section now comes last on the product page, after the related products. Only the order and spacing changed (`app/(store)/products/[slug]/page.tsx`, `features/reviews/components/ProductReviews.tsx`).

@@ -186,3 +186,11 @@ New palette, fonts, wordmark, header, footer and home page, applied to every sto
 - A "Happy Christmas!" message pops up once per visitor. The home page pop-up waits until it is closed.
 - Both switch off by themselves after 28 December. No routes, tables or dependencies. TODO: remove `features/seasonal` afterwards.
 - **2026-12-25:** the greeting never opened on the live site: the always-present (closed) cart drawer counted as an open dialog, so it waited forever. The home page pop-up was blocked the same way. Fixed in `components/ui/page-busy.ts` (inert dialogs don't count), with tests that render the cart drawer like a real page. The greeting is now the designer's "Merry Christmas" pop-up (native `<dialog>`, `public/christmas/*.svg`), checked at 390, 768 and 1440 px. It keeps the 24–28 December window; the designer's README said 24–26.
+
+## New arrivals: up to 8, in balanced rows (2026-12-27)
+
+- The home page now shows up to 8 new arrivals (`HOME_NEW_ARRIVALS` in `shared/catalog.ts`, fetched in `server/http/catalog-pages.ts`), was 4.
+- `balancedColumns(count)` picks the cards per row from tablet up so the last row is never a lone card: 5 → 3 + 2, 6 → 3 + 3, 7 → 4 + 3, 8 → 4 + 4, 1–4 on one row. Three across uses the new `.picture-grid-3` modifier in `app/globals.css`; the short row stays centred as before.
+- `ProductCard` takes `columns` so its image `sizes` hint matches the wider three-across cards.
+- Phones keep two across (5 → 2 + 2 + 1, centred).
+- Tests: `shared/__tests__/balanced-columns.unit.test.ts`.

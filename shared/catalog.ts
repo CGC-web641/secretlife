@@ -290,3 +290,14 @@ export const SPECIAL_COLLECTION_COPY: Record<SpecialCollection, { readonly name:
   "special-offers": { name: "Special Offers", description: "Limited-time prices on selected frames and wall art." },
   "wall-art": { name: "Wall Art", description: "Ready-made prints to style your walls." },
 };
+
+/** How many of the newest products the home page shows: two rows of four at most. */
+export const HOME_NEW_ARRIVALS = 8;
+
+/**
+ * Cards per row (from tablet up) so a short last row never looks stranded: 5 and 6 sit three
+ * across (3 + 2, 3 + 3), everything else four across (7 = 4 + 3, 8 = 4 + 4, 1–4 on one row).
+ */
+export function balancedColumns(count: number): 3 | 4 {
+  return count === 5 || count === 6 ? 3 : 4;
+}

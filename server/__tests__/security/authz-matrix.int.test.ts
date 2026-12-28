@@ -32,6 +32,9 @@ const OWNER_ONLY: Capability["rules"] = { anonymous: "deny", customer: "deny", d
 let testDb: TestDb;
 let h: OrdersHarness;
 
+/** An id nothing has: an allowed call reaches NotFound, a denied one never gets that far. */
+const NO_PRODUCT = "00000000-0000-4000-8000-000000000000";
+
 const CAPABILITIES: Record<string, Capability> = {
   // View catalogue
   "catalogue: list categories": { call: () => h.c.catalog.public.listCategories(), rules: PUBLIC },
@@ -88,6 +91,11 @@ const CAPABILITIES: Record<string, Capability> = {
   "marketing: send campaign": { call: (rc) => h.c.marketing.campaigns.send(rc, {}), rules: OWNER_ONLY },
   "marketing: stop campaign": { call: (rc) => h.c.marketing.campaigns.stop(rc, {}), rules: OWNER_ONLY },
   "customers admin: search": { call: (rc) => h.c.customers.admin.search(rc, {}), rules: OWNER_ONLY },
+  "reviews: read a product's": { call: () => h.c.reviews.product.forProduct({ productId: NO_PRODUCT }), rules: PUBLIC },
+  "reviews: own review for the form": { call: (rc) => h.c.reviews.product.mine(rc, { productId: NO_PRODUCT }), rules: PUBLIC },
+  "reviews: write one": { call: (rc) => h.c.reviews.product.save(rc, { productId: NO_PRODUCT, rating: 5 }), rules: CUSTOMER_ONLY },
+  "reviews admin: search": { call: (rc) => h.c.reviews.admin.search(rc, {}), rules: OWNER_ONLY },
+  "reviews admin: hide": { call: (rc) => h.c.reviews.admin.setHidden(rc, { reviewId: NO_PRODUCT, hidden: true }), rules: OWNER_ONLY },
 };
 
 beforeAll(async () => {

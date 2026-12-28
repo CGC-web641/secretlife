@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { performAction } from "@/server/http/next-admin";
 import type { ActionResult } from "@/shared/action-result";
+import { REVIEWS_TAG } from "@/shared/schemas/reviews";
 import {
   AdminCustomerIdInput, AdminDeleteCustomerInput, SetCustomerDisabledInput, type AdminCustomerRowDto,
 } from "@/shared/schemas/admin-customers";
@@ -11,10 +12,10 @@ import {
 
 const pathOf = (customerId: string) => `/admin/customers/${customerId}`;
 
-/** Disables (signing the customer out everywhere) or re-enables an account. */
+/** Bans an account with a reason (signed out everywhere, reviews hidden) or lifts the ban. */
 export async function setCustomerDisabledAction(input: unknown): Promise<ActionResult<AdminCustomerRowDto>> {
   const result = await performAction({
-    name: "customers.set_disabled", schema: SetCustomerDisabledInput, auth: "staff",
+    name: "customers.set_disabled", schema: SetCustomerDisabledInput, auth: "staff", invalidates: [REVIEWS_TAG],
     handler: ({ container, rc }, data) => container.customers.admin.setDisabled(rc, data),
   }, input);
   if (result.ok) revalidatePath(pathOf(result.data.id));
@@ -32,7 +33,7 @@ export async function exportCustomerDataAction(input: unknown): Promise<ActionRe
 /** Erases the account on the customer's verified request (typed DELETE confirmation). */
 export async function deleteCustomerAction(input: unknown): Promise<ActionResult<null>> {
   const result = await performAction({
-    name: "customers.delete", notifies: true, schema: AdminDeleteCustomerInput, auth: "staff",
+    name: "customers.delete", notifies: true, schema: AdminDeleteCustomerInput, auth: "staff", invalidates: [REVIEWS_TAG],
     handler: async ({ container, rc }, data) => {
       await container.customers.admin.deleteAccount(rc, data);
       return null;

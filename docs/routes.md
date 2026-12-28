@@ -276,7 +276,7 @@ Slug redirects (renamed or archived products and categories) stay in the pages: 
 | `/api/uploads/sign` | POST | customer session or the signed cart cookie; UploadRequestService checks ownership | `operation === "sign" ? "write" : "api"` | RequestUploadInput |
 | `/feeds/products.xml` | GET | public: the product feed for Google Merchant Center and Meta | `none (cached)` | n/a (no body) |
 
-### Server actions (89)
+### Server actions (92)
 
 | Action | Auth | Edge | Schema | Turnstile | File |
 |---|---|---|---|---|---|
@@ -307,6 +307,8 @@ Slug redirects (renamed or archived products and categories) stay in the pages: 
 | `newsletter.check` | public | `api` | `EmptyInput` |  | `app/(store)/newsletter/actions.ts` |
 | `newsletter.confirm` | public | `write` | `NewsletterTokenInput` |  | `app/(store)/newsletter/actions.ts` |
 | `newsletter.unsubscribe` | public | `write` | `NewsletterTokenInput` |  | `app/(store)/newsletter/actions.ts` |
+| `reviews.mine` | public | `api` | `ReviewProductInput` |  | `app/(store)/products/reviews-actions.ts` |
+| `reviews.save` | customer | `write` | `SaveReviewInput` |  | `app/(store)/products/reviews-actions.ts` |
 | `proofs.decide` | customer | `api` | `ProofTokenDecisionInput` |  | `app/(store)/proof/actions.ts` |
 | `proofs.decide_for_order` | customer | `api` | `ProofOrderDecisionInput` |  | `app/(store)/proof/actions.ts` |
 | `admin.login` | public | `auth` | `LoginInput` | yes | `app/admin/(auth)/actions.ts` |
@@ -358,6 +360,7 @@ Slug redirects (renamed or archived products and categories) stay in the pages: 
 | `catalog.product.set_status` | staff | `api` | `SetStatusInput` |  | `app/admin/(panel)/products/actions.ts` |
 | `catalog.product.archive` | staff | `api` | `IdInput` |  | `app/admin/(panel)/products/actions.ts` |
 | `catalog.product.duplicate` | staff | `api` | `IdInput` |  | `app/admin/(panel)/products/actions.ts` |
+| `reviews.set_hidden` | staff | `api` | `SetReviewHiddenInput` |  | `app/admin/(panel)/reviews/actions.ts` |
 | `admin.session.revoke` | staff | `api` | `SessionIdInput` |  | `app/admin/(panel)/settings/actions.ts` |
 | `admin.logout_all` | staff | `api` | `EmptyInput` |  | `app/admin/(panel)/settings/actions.ts` |
 | `admin.user.invite` | staff | `api` | `InviteInput` |  | `app/admin/(panel)/settings/actions.ts` |

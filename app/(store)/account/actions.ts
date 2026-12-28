@@ -19,6 +19,7 @@ import { performCustomerAction } from "@/server/http/next-customer";
 import { loginPath } from "@/server/http/customer-gate";
 import type { ActionResult, ActionState } from "@/shared/action-result";
 import { SubmitBankSlipInput, type PaymentStateDto } from "@/shared/schemas/payments";
+import { REVIEWS_TAG } from "@/shared/schemas/reviews";
 
 // Account actions (`auth: "customer"`): a customer session is required before any work, and each
 // service method checks the actor again and scopes every lookup to that customer.
@@ -148,7 +149,7 @@ export async function exportDataAction(_prev: ActionState<{ json: string }>, for
 
 export async function deleteAccountAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await performCustomerAction({
-    name: "customer.privacy.delete", schema: DeleteAccountInput, auth: "customer",
+    name: "customer.privacy.delete", schema: DeleteAccountInput, auth: "customer", invalidates: [REVIEWS_TAG],
     handler: async ({ container, rc, cookie }, input) => {
       await container.customers.privacy.deleteAccount(rc, input);
       cookie.clear();

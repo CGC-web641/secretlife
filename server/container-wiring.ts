@@ -10,6 +10,7 @@ import { createDashboardModule, type DashboardServices } from "@/server/modules/
 import { createHealthModule } from "@/server/modules/health";
 import { createJobsModule, type JobsServices } from "@/server/modules/jobs";
 import { createMarketingModule, type MarketingServices } from "@/server/modules/marketing";
+import { createReviewsModule, type ReviewsServices } from "@/server/modules/reviews";
 import { createNotificationsModule, type NotificationsServices } from "@/server/modules/notifications";
 import { createOrdersModule, type OrdersServices } from "@/server/modules/orders";
 import { createPaymentsModule, type PaymentsServices } from "@/server/modules/payments";
@@ -174,6 +175,33 @@ function wireMessaging(
   return { notifications, marketing };
 }
 
+/** Customers use orders (deletion, export), the newsletter list, the staff guard and reviews (bans, erasure). */
+function wireCustomers(
+  ports: Ports,
+  m: { readonly auth: () => AuthServices; readonly orders: () => OrdersServices; readonly marketing: () => MarketingServices; readonly reviews: () => ReviewsServices },
+): CustomersServices {
+  return createCustomersModule(extendDeps(ports, {
+    get orders() { return m.orders().forCustomers; },
+    get newsletter() { return m.marketing().newsletter; },
+    get staff() { return m.auth().guard; },
+    get reviews() { return m.reviews().forCustomers; },
+  }));
+}
+
+/** Reviews read product names from catalog, purchases from orders and names from customers. */
+function wireReviews(
+  ports: Ports,
+  m: { readonly auth: () => AuthServices; readonly customers: () => CustomersServices; readonly catalog: () => CatalogServices; readonly orders: () => OrdersServices },
+): ReviewsServices {
+  return createReviewsModule(extendDeps(ports, {
+    get guard() { return m.customers().guard; },
+    get authors() { return m.customers().forNotifications; },
+    get staff() { return m.auth().guard; },
+    get products() { return m.catalog().forReviews; },
+    get purchases() { return m.orders().forReviews; },
+  }));
+}
+
 /** The read-only owner views (prompt 13): the dashboard and the audit-log viewer. */
 /** Read-only views: the owner's dashboard and audit log, and the public SEO data (prompt 14). */
 function wireViews(
@@ -188,6 +216,20 @@ function wireViews(
   };
 }
 
+/** Catalog and settings each need a small port from the other; the getters resolve on first use. */
+function wireStore(
+  ports: Ports,
+  m: { readonly auth: () => AuthServices; readonly uploads: () => UploadsServices },
+): { catalog: () => CatalogServices; settings: () => SettingsServices } {
+  const catalog: () => CatalogServices = lazy(() =>
+    createCatalogModule(extendDeps(ports, { get guard() { return m.auth().guard; }, get storeOptions() { return settings().options; }, get images() { return m.uploads().forCatalog; } })),
+  );
+  const settings: () => SettingsServices = lazy(() =>
+    createSettingsModule(extendDeps(ports, { get guard() { return m.auth().guard; }, get optionUsage() { return catalog().optionUsage; }, get images() { return m.uploads().access; } })),
+  );
+  return { catalog, settings };
+}
+
 /**
  * Wires module services from ports, each built on first use so a request only constructs
  * (and connects) what it touches. Shared by production and test containers.
@@ -197,14 +239,9 @@ export function wireServices(ports: Ports): Services {
   const auth = lazy(() => createAuthModule(ports));
   const orders: () => OrdersServices = lazy(() => wireOrders(ports, { auth, catalog, uploads, settings, proofs }));
   const proofs: () => ProofsServices = lazy(() => wireProofs(ports, { auth, orders, uploads, settings }));
-  const customers: () => CustomersServices = lazy(() => createCustomersModule(extendDeps(ports, { get orders() { return orders().forCustomers; }, get newsletter() { return marketing().newsletter; }, get staff() { return auth().guard; } })));
-  // Catalog and settings each need a small port from the other; the getters resolve on first use.
-  const catalog: () => CatalogServices = lazy(() =>
-    createCatalogModule(extendDeps(ports, { get guard() { return auth().guard; }, get storeOptions() { return settings().options; }, get images() { return uploads().forCatalog; } })),
-  );
-  const settings: () => SettingsServices = lazy(() =>
-    createSettingsModule(extendDeps(ports, { get guard() { return auth().guard; }, get optionUsage() { return catalog().optionUsage; }, get images() { return uploads().access; } })),
-  );
+  const customers: () => CustomersServices = lazy(() => wireCustomers(ports, { auth, orders, marketing, reviews }));
+  const reviews: () => ReviewsServices = lazy(() => wireReviews(ports, { auth, customers, catalog, orders }));
+  const { catalog, settings } = wireStore(ports, { auth, uploads: () => uploads() });
   const pricing = lazy(() => createPricingModule(extendDeps(ports, { get catalog() { return catalog().prices; }, get settings() { return settings().options; } })));
   const uploads: () => UploadsServices = lazy(() => wireUploads(ports, { auth, orders, settings }));
   const payments: () => PaymentsServices = lazy(() => wirePayments(ports, { auth, customers, orders, uploads }));
@@ -228,6 +265,7 @@ export function wireServices(ports: Ports): Services {
     get proofs() { return proofs(); },
     get notifications() { return notifications(); },
     get marketing() { return marketing(); },
+    get reviews() { return reviews(); },
     get jobs() { return jobs(); },
     get seo() { return seo(); },
     get security() { return security(); },

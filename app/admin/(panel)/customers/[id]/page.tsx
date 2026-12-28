@@ -55,7 +55,7 @@ export default async function CustomerPage({ params }: Props) {
         <section aria-labelledby="customer-account" className="card space-y-3 p-5 text-sm">
           <h2 id="customer-account" className="text-lg font-semibold">Account</h2>
           <dl className="space-y-2">
-            <div><dt className="text-neutral-600">Status</dt><dd className="font-medium">{customer.status}{customer.verified ? " · email verified" : " · email not verified"}</dd></div>
+            <div><dt className="text-neutral-600">Status</dt><dd className="font-medium">{customer.status === "disabled" ? "banned" : customer.status}{customer.verified ? " · email verified" : " · email not verified"}</dd></div>
             <div><dt className="text-neutral-600">Joined</dt><dd>{DATE.format(new Date(customer.createdAt))}</dd></div>
             <div><dt className="text-neutral-600">Last sign-in</dt><dd>{customer.lastLoginAt ? DATE.format(new Date(customer.lastLoginAt)) : "Never"}</dd></div>
             <div><dt className="text-neutral-600">Terms accepted</dt><dd>Version {customer.termsVersion} on {DATE.format(new Date(customer.termsAcceptedAt))} · privacy {customer.privacyVersion}</dd></div>

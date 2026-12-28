@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/ui/Logo";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FolderTree, Frame, SlidersHorizontal, PackageCheck, ExternalLink, UserRound, Mail, Settings } from "lucide-react";
+import { LayoutDashboard, FolderTree, Frame, SlidersHorizontal, PackageCheck, ExternalLink, UserRound, Star, Mail, Settings } from "lucide-react";
 
 const items = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
@@ -11,6 +11,7 @@ const items = [
   { href: "/admin/categories", label: "Categories", icon: FolderTree },
   { href: "/admin/options", label: "Sizes & Frames", icon: SlidersHorizontal },
   { href: "/admin/customers", label: "Customers", icon: UserRound, ownerOnly: true },
+  { href: "/admin/reviews", label: "Reviews", icon: Star, ownerOnly: true },
   { href: "/admin/emails", label: "Emails", icon: Mail, ownerOnly: true },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];

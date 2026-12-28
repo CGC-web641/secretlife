@@ -1,4 +1,5 @@
 import "server-only";
+import { DrizzleReviewProductSource } from "./infra/drizzle-review-product.source";
 import type { CacheInvalidator } from "@/server/adapters/cache/types";
 import type { Clock } from "@/server/adapters/clock";
 import type { Random } from "@/server/adapters/random";
@@ -44,6 +45,8 @@ export interface CatalogServices {
   readonly forCheckout: DrizzleCheckoutCatalogSource;
   /** The checkout and orders modules' stock ports (wall art quantities). */
   readonly stock: DrizzleProductStock;
+  /** Implements the reviews module's `ReviewProducts` port. */
+  readonly forReviews: DrizzleReviewProductSource;
 }
 
 export interface CatalogModuleDeps {
@@ -77,5 +80,6 @@ export function createCatalogModule(deps: CatalogModuleDeps): CatalogServices {
     prices: new DrizzleProductPriceSource(),
     forCheckout: new DrizzleCheckoutCatalogSource(),
     stock: new DrizzleProductStock(),
+    forReviews: new DrizzleReviewProductSource(),
   };
 }

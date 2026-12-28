@@ -81,7 +81,14 @@ export function lastDayBefore(endsAt: string): string {
 }
 
 /** Product with one Offer per active size, each with shipping and (where stated) the return policy. */
-export function productJsonLd(product: ProductDto, ctx: { readonly origin: string; readonly delivery: DeliverySettingsDto }): WithContext<Product> {
+/**
+ * Product structured data. `rating` is the page's shown reviews (count and average); it adds
+ * `aggregateRating` only when the page shows at least one review, so the markup matches the page.
+ */
+export function productJsonLd(
+  product: ProductDto,
+  ctx: { readonly origin: string; readonly delivery: DeliverySettingsDto; readonly rating?: { readonly count: number; readonly average: number | null } },
+): WithContext<Product> {
   const url = absoluteUrl(ctx.origin, `/products/${product.slug}`);
   const shipping = shippingDetails(product.kind, ctx.delivery);
   const policy = returnPolicy(product.kind);
@@ -110,6 +117,9 @@ export function productJsonLd(product: ProductDto, ctx: { readonly origin: strin
     brand: { "@type": "Brand", name: BRAND },
     category: product.kind === "personalised" ? "Personalised Photo Frames" : "Wall Art",
     ...(offers.length > 0 ? { offers } : {}),
+    ...(ctx.rating && ctx.rating.count > 0 && ctx.rating.average !== null
+      ? { aggregateRating: { "@type": "AggregateRating", ratingValue: ctx.rating.average, reviewCount: ctx.rating.count, bestRating: 5, worstRating: 1 } }
+      : {}),
   };
 }
 

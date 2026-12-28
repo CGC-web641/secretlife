@@ -11,7 +11,35 @@ export interface CustomerActionSet {
 
 type Notice = { readonly text: string; readonly error: boolean } | null;
 
-/** Disable/enable, data export and erasure for one account. Every action is audited on the server. */
+/** Ban (with a reason) or lift a ban: a banned customer can't sign in, order or review; their reviews are hidden. */
+function BanControl({ status, banReason, busy, onChange }: {
+  readonly status: AdminCustomerRowDto["status"];
+  readonly banReason: string | null;
+  readonly busy: boolean;
+  readonly onChange: (disabled: boolean, reason?: string) => void;
+}) {
+  const [reason, setReason] = useState("");
+  if (status === "disabled") {
+    return (
+      <div className="space-y-2 rounded-lg border border-blush/40 bg-blush-soft p-3">
+        <p className="text-sm font-medium text-blush-deep">This customer is banned.</p>
+        {banReason && <p className="text-sm"><span className="text-neutral-600">Reason:</span> {banReason}</p>}
+        <button type="button" className="abtn-light" disabled={busy} onClick={() => onChange(false)}>Lift ban</button>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); onChange(true, reason); }} className="space-y-2">
+      <label htmlFor="ban-reason" className="block text-sm font-medium">Ban this customer</label>
+      <p id="ban-reason-help" className="text-xs text-neutral-600">They are signed out everywhere and can&apos;t sign in, order or review. Their reviews are hidden from the shop. Their email can&apos;t be used to sign up again. Only staff see the reason.</p>
+      <textarea id="ban-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} rows={2} required minLength={3}
+        aria-describedby="ban-reason-help" placeholder="Why? For example: abusive messages to staff" className="w-full rounded-lg border px-3 py-2 text-sm" />
+      <button type="submit" className="abtn-dark" disabled={busy || reason.trim().length < 3}>Ban customer</button>
+    </form>
+  );
+}
+
+/** Ban/unban, data export and erasure for one account. Every action is audited on the server. */
 export function CustomerActions({ customer, actions }: { customer: AdminCustomerRowDto; actions: CustomerActionSet }) {
   const [status, setStatus] = useState(customer.status);
   const [busy, setBusy] = useState(false);
@@ -25,9 +53,11 @@ export function CustomerActions({ customer, actions }: { customer: AdminCustomer
     setBusy(false);
     setNotice(result.ok ? { text: done(result.data), error: false } : { text: result.error.message, error: true });
   };
-  const toggle = () => run(() => actions.setDisabled({ customerId: customer.id, disabled: status === "active" }), (row) => {
+  const [banReason, setBanReason] = useState(customer.banReason);
+  const setBanned = (disabled: boolean, reason?: string) => run(() => actions.setDisabled({ customerId: customer.id, disabled, ...(reason ? { reason } : {}) }), (row) => {
     setStatus(row.status);
-    return row.status === "disabled" ? "Account disabled. The customer is signed out everywhere." : "Account enabled.";
+    setBanReason(row.banReason);
+    return row.status === "disabled" ? "Customer banned. They are signed out everywhere and their reviews are hidden." : "Ban lifted. They can sign in again and their reviews are back.";
   });
   const download = () => run(() => actions.exportData({ customerId: customer.id }), (data) => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
@@ -47,8 +77,8 @@ export function CustomerActions({ customer, actions }: { customer: AdminCustomer
   return (
     <section aria-labelledby="customer-actions" className="card space-y-4 p-5">
       <h2 id="customer-actions" className="text-lg font-semibold">Account actions</h2>
+      <BanControl status={status} banReason={banReason} busy={busy} onChange={(disabled, reason) => void setBanned(disabled, reason)} />
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="abtn-light" disabled={busy} onClick={() => void toggle()}>{status === "active" ? "Disable account" : "Enable account"}</button>
         <button type="button" className="abtn-light" disabled={busy} onClick={() => void download()}>Export data (JSON)</button>
       </div>
       <form onSubmit={(e) => { e.preventDefault(); void erase(); }} className="space-y-2 border-t pt-4">

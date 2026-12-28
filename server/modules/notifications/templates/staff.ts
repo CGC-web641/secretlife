@@ -35,6 +35,16 @@ export function proofDecidedEmail(v: { readonly appUrl: string; readonly number:
   ], STAFF_FOOTER);
 }
 
+/** A new product review. No reviewer details: the owner reads it in Admin → Reviews. */
+export function reviewPostedEmail(v: { readonly appUrl: string; readonly rating: number }): RenderedEmail {
+  const stars = `${v.rating} star${v.rating === 1 ? "" : "s"}`;
+  return renderEmail(`New review: ${stars}`, [
+    { kind: "heading", text: "A customer reviewed a product" },
+    { kind: "p", text: `A new ${stars} review is on the shop now. You can hide it from Admin → Reviews if it breaks the rules.` },
+    { kind: "button", label: "Open reviews", href: `${v.appUrl}/admin/reviews` },
+  ], STAFF_FOOTER);
+}
+
 export function staffInviteEmail(v: { readonly name: string; readonly link: string }): RenderedEmail {
   return renderEmail("You're invited to the Secret Life admin", [
     { kind: "heading", text: `Hi ${v.name}` },

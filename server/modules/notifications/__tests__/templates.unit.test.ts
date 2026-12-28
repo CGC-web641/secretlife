@@ -5,7 +5,7 @@ import {
   proofReminderEmail, proofSentEmail, reviewRequestEmail, type CustomerView,
 } from "../templates/customer";
 import { checkedHref, cleanSubject, escapeHtml, renderEmail, type RenderedEmail } from "../templates/email";
-import { alertEmail, proofDecidedEmail, slipSubmittedEmail, staffInviteEmail, staffPasswordResetEmail, staffPaymentEmail } from "../templates/staff";
+import { alertEmail, proofDecidedEmail, reviewPostedEmail, slipSubmittedEmail, staffInviteEmail, staffPasswordResetEmail, staffPaymentEmail } from "../templates/staff";
 
 const APP = "https://www.secretlife.lk";
 const BANK = { bank: "Commercial Bank", branch: "Nugegoda", accountName: "Secret Life (Pvt) Ltd", accountNumber: "1234567890" };
@@ -35,6 +35,7 @@ const TEMPLATES: Readonly<Record<string, () => RenderedEmail>> = {
   "review.request": () => reviewRequestEmail({ ...view(), reviewUrl: "https://g.page/r/secretlife/review" }),
   "payment.succeeded (studio)": () => staffPaymentEmail({ appUrl: APP, number: "SL2051", method: "card" }),
   "payment.slip_submitted": () => slipSubmittedEmail({ appUrl: APP, number: "SL2051" }),
+  "review.posted": () => reviewPostedEmail({ appUrl: APP, rating: 4 }),
   "proof.changes_requested": () => proofDecidedEmail({ appUrl: APP, number: "SL2051", version: 1, decision: "changes_requested", note: "Bigger names please" }),
   "admin.invite": () => staffInviteEmail({ name: "Kasun", link: `${APP}/admin/invite/abc` }),
   "admin.password_reset": () => staffPasswordResetEmail({ name: "Kasun", link: `${APP}/admin/reset/abc` }),

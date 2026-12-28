@@ -30,6 +30,7 @@ import type { SeoServices } from "@/server/modules/seo";
 import type { JobsServices } from "@/server/modules/jobs";
 import type { PasswordHasher } from "@/server/modules/identity-shared";
 import type { MarketingServices } from "@/server/modules/marketing";
+import type { ReviewsServices } from "@/server/modules/reviews";
 import type { NotificationsServices } from "@/server/modules/notifications";
 import type { OrdersServices } from "@/server/modules/orders";
 import type { PaymentsServices, PayHereConfig } from "@/server/modules/payments";
@@ -101,6 +102,7 @@ export interface Services {
   readonly proofs: ProofsServices;
   readonly notifications: NotificationsServices;
   readonly marketing: MarketingServices;
+  readonly reviews: ReviewsServices;
   readonly jobs: JobsServices;
   readonly seo: SeoServices;
   readonly security: SecurityServices;

@@ -29,7 +29,7 @@ import { DrizzleCustomerRepository } from "./infra/drizzle-customer.repository";
 import { OtpService } from "./otp.service";
 import { PendingVerification } from "./pending-verification";
 import { MarketingCustomerReader } from "./marketing-customers";
-import type { CustomerNewsletter, CustomerOrders } from "./ports";
+import type { CustomerNewsletter, CustomerOrders, CustomerReviews } from "./ports";
 
 // Customer accounts (prompt 03B). Separate from staff auth: own tables, cookie, guard and pages.
 // Outbox messages for the notifications module:
@@ -48,7 +48,7 @@ export { AdminCustomerService, type StaffRoleGuard } from "./admin-customer.serv
 export { OTP_LIMITS, OTP_EXPIRED_MESSAGE } from "./otp.service";
 export { CUSTOMER_SESSION_ABSOLUTE_MS, CUSTOMER_SESSION_IDLE_MS } from "./domain/session-policy";
 export { OTP_TTL_MS, OTP_RESEND_COOLDOWN_MS, type OtpPurpose } from "./domain/otp";
-export type { CustomerOrders, CustomerOrderSummary } from "./ports";
+export type { CustomerOrders, CustomerOrderSummary, CustomerReviews } from "./ports";
 export * from "./schemas";
 
 export interface CustomersServices {
@@ -87,6 +87,8 @@ export interface CustomersModuleDeps {
   readonly orders: CustomerOrders;
   /** From the marketing module: the newsletter list, for opt-out, export and erasure. */
   readonly newsletter: CustomerNewsletter;
+  /** From the reviews module: hidden on a ban, erased with the account, listed in the export. */
+  readonly reviews: CustomerReviews;
   /** The staff guard (auth module), for Admin → Customers. */
   readonly staff: StaffRoleGuard;
 }

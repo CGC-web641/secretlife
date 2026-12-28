@@ -207,3 +207,9 @@ New palette, fonts, wordmark, header, footer and home page, applied to every sto
 ## Product page: reviews below "You may also like" (2026-12-28)
 
 - At the owner's request, the Reviews section now comes last on the product page, after the related products. Only the order and spacing changed (`app/(store)/products/[slug]/page.tsx`, `features/reviews/components/ProductReviews.tsx`).
+
+## CSP: uploads failed after in-app navigation (2026-12-28, ADR 0038)
+
+- With `csp_enforce` on, a photo upload on a product page failed when the shopper had arrived from the home page, and worked after a reload: the browser kept the home page's CSP, which had no R2 (ADR 0022 had flagged this).
+- `policyFor()` now gives every shop page R2, PayHere `form-action` (when card payments are on) and Turnstile, and every admin page R2 and Turnstile. R2 stays the exact account host. Script rules (nonce or not) are unchanged.
+- Tests: `server/http/__tests__/middleware.csp.route.test.ts` (every shop and admin page; no PayHere in admin; none while card payments are disabled; no wildcard).

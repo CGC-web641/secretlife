@@ -17,11 +17,11 @@ export interface CspPolicy {
    * (SEC-3.4, prompt 17 step 4), where no nonce can exist; see ADR 0022 for their script-src.
    */
   readonly nonce: boolean;
-  /** Browser → R2 signed PUT/GET (photo uploads, slips, proofs, admin media). */
+  /** Browser → R2 signed PUT/GET (photo uploads, slips, proofs, admin media). Every page today (ADR 0038). */
   readonly r2: boolean;
-  /** The card-payment form posts to PayHere's hosted checkout. */
+  /** The card-payment form posts to PayHere's hosted checkout. Every shop page, never admin (ADR 0038). */
   readonly payhere: boolean;
-  /** Pages that can render the Turnstile widget: the sign-in forms, and the shop footer's newsletter form (ADR 0030). */
+  /** The Turnstile widget: sign-in forms and the shop footer's newsletter form (ADR 0030); every page today (ADR 0038). */
   readonly turnstile: boolean;
 }
 
@@ -47,19 +47,27 @@ const isCatalogPage = (pathname: string): boolean => CATALOG_PAGES.has(pathname)
 
 const under = (pathname: string, prefix: string): boolean => pathname === prefix || pathname.startsWith(`${prefix}/`);
 
-/** The route's CSP needs, from its path. Unknown paths get the strictest dynamic policy. */
+/**
+ * Next swaps pages inside one document on in-app navigation, and the browser keeps the CSP of the
+ * page that loaded first. So every page in an area allows what any page in that area needs (ADR 0038):
+ * a shopper who opens the home page and taps through to a product must still be able to upload
+ * photos, and one sent back to checkout after signing in must still be able to post to PayHere.
+ * Only the nonce differs per page: static pages cannot carry one (ADR 0022).
+ */
+const SHOP: Partial<Omit<CspPolicy, "name">> = { r2: true, payhere: true, turnstile: true };
+/** Staff pages: media and slip uploads, and Turnstile on the admin sign-in forms. Never PayHere. */
+const ADMIN: Partial<Omit<CspPolicy, "name">> = { r2: true, turnstile: true };
+
+/** The route's CSP needs, from its path. Unknown paths count as shop pages with a nonce. */
 export function policyFor(pathname: string): CspPolicy {
   if (under(pathname, "/api")) return policy("api", { nonce: false });
-  if (isHumanCheckPath(pathname)) return policy("human", { turnstile: true });
-  if (under(pathname, "/admin")) return policy("admin", { r2: true });
-  if (under(pathname, "/checkout")) return policy("checkout", { r2: true, payhere: true });
-  // Below: pages with the shop footer, whose newsletter form loads Turnstile once someone uses it.
-  if (under(pathname, "/account") || under(pathname, "/proof")) return policy("account", { r2: true, turnstile: true });
-  // The product page's configurator uploads customer photos straight to R2.
-  if (pathname.startsWith("/products/")) return policy("catalog", { nonce: false, r2: true, turnstile: true });
-  if (isCatalogPage(pathname)) return policy("catalog", { nonce: false, turnstile: true });
-  if (under(pathname, "/newsletter")) return policy("store", { turnstile: true });
-  return policy("store", {});
+  if (under(pathname, "/admin")) return policy(isHumanCheckPath(pathname) ? "human" : "admin", ADMIN);
+  if (isHumanCheckPath(pathname)) return policy("human", SHOP);
+  if (under(pathname, "/checkout")) return policy("checkout", SHOP);
+  if (under(pathname, "/account") || under(pathname, "/proof")) return policy("account", SHOP);
+  // Static/ISR pages: no per-request nonce can exist (ADR 0022).
+  if (pathname.startsWith("/products/") || isCatalogPage(pathname)) return policy("catalog", { ...SHOP, nonce: false });
+  return policy("store", SHOP);
 }
 
 /** JSON and other API responses: nothing to load, nothing to frame. */

@@ -203,3 +203,9 @@ New palette, fonts, wordmark, header, footer and home page, applied to every sto
 - `ProductCard` takes `columns` so its image `sizes` hint matches the wider three-across cards.
 - Phones keep two across (5 → 2 + 2 + 1, centred).
 - Tests: `shared/__tests__/balanced-columns.unit.test.ts`.
+
+## CSP: uploads failed after in-app navigation (2026-12-28, ADR 0038)
+
+- With `csp_enforce` on, a photo upload on a product page failed when the shopper had arrived from the home page, and worked after a reload: the browser kept the home page's CSP, which had no R2 (ADR 0022 had flagged this).
+- `policyFor()` now gives every shop page R2, PayHere `form-action` (when card payments are on) and Turnstile, and every admin page R2 and Turnstile. R2 stays the exact account host. Script rules (nonce or not) are unchanged.
+- Tests: `server/http/__tests__/middleware.csp.route.test.ts` (every shop and admin page; no PayHere in admin; none while card payments are disabled; no wildcard).

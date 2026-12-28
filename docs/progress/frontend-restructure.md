@@ -195,3 +195,11 @@ New palette, fonts, wordmark, header, footer and home page, applied to every sto
 - New module `server/modules/reviews`, migration `0016_product_reviews` (table `product_reviews`, column `customers.ban_reason`), actions `reviews.mine`, `reviews.save`, `reviews.set_hidden`. No new dependencies.
 - **Before deploying:** run migration 0016 on the Neon branch the build uses (`pre-release-2026-12-18`) and on `dev`.
 - TODO(client): whether to block by IP or phone as well as by account (not built: shared mobile IPs); review rules in the Terms.
+
+## New arrivals: up to 8, in balanced rows (2026-12-27)
+
+- The home page now shows up to 8 new arrivals (`HOME_NEW_ARRIVALS` in `shared/catalog.ts`, fetched in `server/http/catalog-pages.ts`), was 4.
+- `balancedColumns(count)` picks the cards per row from tablet up so the last row is never a lone card: 5 → 3 + 2, 6 → 3 + 3, 7 → 4 + 3, 8 → 4 + 4, 1–4 on one row. Three across uses the new `.picture-grid-3` modifier in `app/globals.css`; the short row stays centred as before.
+- `ProductCard` takes `columns` so its image `sizes` hint matches the wider three-across cards.
+- Phones keep two across (5 → 2 + 2 + 1, centred).
+- Tests: `shared/__tests__/balanced-columns.unit.test.ts`.

@@ -8,7 +8,7 @@ import { HOME_SECTIONS } from "@/components/layout/store-nav";
 import { catalogPages, type HomeView } from "@/server/http/catalog-pages";
 import { homeContent } from "@/server/http/home-content";
 import { homeMeta } from "@/server/modules/seo";
-import type { CategoryDto, CategoryType, ProductCardDto } from "@/shared/catalog";
+import { balancedColumns, type CategoryDto, type CategoryType, type ProductCardDto } from "@/shared/catalog";
 import type { HomeContentDto } from "@/shared/schemas/settings";
 
 export const metadata: Metadata = homeMeta();
@@ -116,11 +116,13 @@ function CategoryTiles({ id, eyebrow, title, categories, className }: { id: stri
 }
 
 function NewArrivals({ products }: { products: readonly ProductCardDto[] }) {
+  const columns = balancedColumns(products.length);
   return (
     <section id={HOME_SECTIONS.newArrivals} className={`wide ${anchor} pb-16 pt-10 md:pb-24`} aria-labelledby="new-arrivals-title">
       <SectionHeading id="new-arrivals-title" eyebrow="Just landed" title="New arrivals" href="/collections/new-arrivals" />
-      <div className="picture-grid">
-        {products.map((p) => <ProductCard key={p.id} p={p} />)}
+      {/* Up to 8 cards; 5 and 6 go three across so the second row isn't a lone card. */}
+      <div className={`picture-grid ${columns === 3 ? "picture-grid-3" : ""}`}>
+        {products.map((p) => <ProductCard key={p.id} p={p} columns={columns} />)}
       </div>
     </section>
   );

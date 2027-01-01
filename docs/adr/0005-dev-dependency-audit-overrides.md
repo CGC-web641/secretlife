@@ -32,3 +32,10 @@ Install scripts stay blocked (npm 11 `allowScripts`). The esbuild and workerd bi
   - **Remove the esbuild override** when drizzle-kit drops `@esbuild-kit` (drizzle-kit 1.0 stable).
   - **Remove the terser override** once `@opennextjs/aws` / `@node-minify/terser` and `vite` resolve terser ≥ 5.51.3 on their own.
 - **`package-lock.json` is git-ignored** (`TODO(client)`), so CI resolves versions fresh. The overrides still apply, because they live in `package.json`.
+
+## Update 2027-01-01: `ws`
+The CI production audit (`npm audit --omit=dev --audit-level=high`) failed on four high-severity denial-of-service advisories in `ws` 8.0.0–8.23.3 ([GHSA-rx28-c24h-x234](https://github.com/advisories/GHSA-rx28-c24h-x234), [GHSA-w7p6-25gg-jppr](https://github.com/advisories/GHSA-w7p6-25gg-jppr), [GHSA-8862-65x6-997w](https://github.com/advisories/GHSA-8862-65x6-997w), [GHSA-25qv-j4h4-x525](https://github.com/advisories/GHSA-25qv-j4h4-x525)).
+
+- **Reached through:** `@sentry/cloudflare` → `wrangler` → `miniflare`, the local Workers simulator. It counts as a production dependency only because `@sentry/cloudflare` is one. The newest `miniflare` still pins `ws` 8.23.1, and `npm audit fix --force` would downgrade `wrangler` to v3.
+- **Decision:** override `ws: ^8.23.4`, the first patched version, within the same major version.
+- **Remove it** once `miniflare` depends on `ws` ≥ 8.23.4 on its own.

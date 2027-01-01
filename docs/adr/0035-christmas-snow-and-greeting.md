@@ -1,6 +1,6 @@
 # ADR 0035: Christmas snow and greeting
 
-**Status:** accepted (2026-12-24) · Temporary: remove after 28 December 2026. Requested by the client.
+**Status:** superseded by ADR 0039 (2027-01-01), which removed this code; rule 5a still applies. Accepted 2026-12-24, requested by the client.
 
 ## Context
 For Christmas the owner wants snow falling on the site until 28 December, and a "Happy Christmas" message that pops up once for every visitor.
@@ -18,4 +18,4 @@ For Christmas the owner wants snow falling on the site until 28 December, and a 
 - No new routes, actions, tables, migrations or dependencies.
 - Playwright marks the greeting as seen and uses reduced motion, so end-to-end tests and screenshots are unaffected.
 - A visitor whose device clock is wrong sees the season by that clock. That's acceptable for a decoration.
-- `TODO`: delete `features/seasonal`, its two lines in the store layout and the Playwright `storageState` after 28 December.
+- Done 2027-01-01: the snow, the greeting and their pictures were removed (ADR 0039).

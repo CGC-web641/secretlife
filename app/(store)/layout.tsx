@@ -4,7 +4,7 @@ import { storeNav } from "@/components/layout/store-nav";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/features/cart";
 import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
-import { ChristmasPopup, Snowfall } from "@/features/seasonal";
+import { NewYearPopup } from "@/features/seasonal";
 import { SITE_URL } from "@/lib/site";
 import { whatsappLink } from "@/shared/whatsapp";
 import { catalogPages } from "@/server/http/catalog-pages";
@@ -27,9 +27,8 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <Footer email={shop.supportEmail} phone={shop.whatsappNumber} whatsapp={whatsapp} social={shop.socialLinks} subscribe={subscribeAction} loadCheck={subscribeCheckAction} />
       <CartDrawer delivery={delivery} />
       <WhatsAppButton href={whatsapp} />
-      {/* Christmas 2026: both switch themselves off after 28 December (ADR 0035). */}
-      <Snowfall />
-      <ChristmasPopup />
+      {/* New Year 2027: switches itself off after 7 January (ADR 0039). */}
+      <NewYearPopup />
       <JsonLd data={organizationGraph(shop, SITE_URL)} />
     </>
   );

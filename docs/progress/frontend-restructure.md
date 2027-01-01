@@ -184,7 +184,7 @@ New palette, fonts, wordmark, header, footer and home page, applied to every sto
 ## Christmas snow and greeting (2026-12-24, ADR 0035)
 - Snow falls on every storefront page (not checkout or admin) until the end of 28 December, Sri Lanka time, with a "Stop snow" button. It is left out for visitors who ask for reduced motion.
 - A "Happy Christmas!" message pops up once per visitor. The home page pop-up waits until it is closed.
-- Both switch off by themselves after 28 December. No routes, tables or dependencies. TODO: remove `features/seasonal` afterwards.
+- Both switch off by themselves after 28 December. No routes, tables or dependencies. Removed 2027-01-01 (ADR 0039).
 - **2026-12-25:** the greeting never opened on the live site: the always-present (closed) cart drawer counted as an open dialog, so it waited forever. The home page pop-up was blocked the same way. Fixed in `components/ui/page-busy.ts` (inert dialogs don't count), with tests that render the cart drawer like a real page. The greeting is now the designer's "Merry Christmas" pop-up (native `<dialog>`, `public/christmas/*.svg`), checked at 390, 768 and 1440 px. It keeps the 24–28 December window; the designer's README said 24–26.
 
 ## Product reviews and customer bans (2026-12-26, ADR 0036)
@@ -213,3 +213,10 @@ New palette, fonts, wordmark, header, footer and home page, applied to every sto
 - With `csp_enforce` on, a photo upload on a product page failed when the shopper had arrived from the home page, and worked after a reload: the browser kept the home page's CSP, which had no R2 (ADR 0022 had flagged this).
 - `policyFor()` now gives every shop page R2, PayHere `form-action` (when card payments are on) and Turnstile, and every admin page R2 and Turnstile. R2 stays the exact account host. Script rules (nonce or not) are unchanged.
 - Tests: `server/http/__tests__/middleware.csp.route.test.ts` (every shop and admin page; no PayHere in admin; none while card payments are disabled; no wildcard).
+
+## New Year greeting, Christmas removed (2027-01-01, ADR 0039)
+
+- The designer's "Happy New Year" pop-up with fireworks shows once per visitor on storefront pages, 1–7 January 2027, Sri Lanka time, then switches itself off. Fireworks run for 12 seconds, stop on close, and are left out for visitors who ask for reduced motion.
+- The Christmas snow, greeting, pictures and tests are deleted.
+- Tests: `tests/ui/new-year.ui.test.tsx`. No routes, tables, dependencies or CSP changes.
+- TODO: remove `features/seasonal` and `public/new-year` after 7 January.
